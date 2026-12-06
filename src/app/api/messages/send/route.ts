@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendWhatsAppText, sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { isWithin24h } from "@/lib/utils";
+import { getSettings } from "@/lib/bk/settings";
 
 // Manual staff reply from the WhatsApp Inbox. Both roles may send.
 // Inside the 24h customer-service window → free-form text.
@@ -86,6 +87,20 @@ export async function POST(req: Request) {
       .single();
     if (logErr) {
       console.error("Failed to log outbound message:", logErr);
+    }
+
+    // A person has answered: the assistant stays quiet on this conversation
+    // for a while (see src/lib/bot). Best effort — never fails the send.
+    if (result.ok) {
+      try {
+        const { bot } = await getSettings();
+        if (bot.enabled) {
+          const until = new Date(Date.now() + Math.max(1, bot.pause_hours) * 3600_000).toISOString();
+          await admin.from("contacts").update({ bot_paused_until: until }).eq("id", contact.id);
+        }
+      } catch (e) {
+        console.error("Could not pause the assistant:", e);
+      }
     }
 
     if (!result.ok) {

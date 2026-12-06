@@ -44,6 +44,11 @@ vi.mock("@/lib/bk/settings", () => ({
   updateSetting: (key: string, patch: Record<string, unknown>) => updateSetting(key, patch),
 }));
 
+// The assistant is exercised in src/lib/bot/__tests__; here only "which
+// messages are offered to it" matters.
+const respondToInbound = vi.fn(async (_ref: { contactId: string; providerMsgId: string | null }) => "skipped");
+vi.mock("@/lib/bot/respond", () => ({ respondToInbound: (ref: { contactId: string; providerMsgId: string | null }) => respondToInbound(ref) }));
+
 const SECRET = "app-secret";
 const ADMIN = "96877332220";
 const GUEST = "96899123456";
@@ -90,6 +95,7 @@ describe("POST /api/webhooks/whatsapp (shared number)", () => {
     inserted.length = 0;
     settingsState.whatsapp_business_account_id = "";
     updateSetting.mockClear();
+    respondToInbound.mockClear();
     process.env = {
       ...env,
       WHATSAPP_APP_SECRET: SECRET,
@@ -130,6 +136,10 @@ describe("POST /api/webhooks/whatsapp (shared number)", () => {
     );
     expect(res.status).toBe(200);
 
+    // The assistant is offered the guest's message — never the SAAS admin's.
+    expect(respondToInbound).toHaveBeenCalledTimes(1);
+    expect(respondToInbound).toHaveBeenCalledWith({ contactId: "contact-1", providerMsgId: "wamid.guest" });
+
     // Hotel inbox: only the guest's message was stored.
     const stored = inserted.filter((i) => i.table === "messages").map((i) => i.row);
     expect(stored).toHaveLength(1);
@@ -145,6 +155,40 @@ describe("POST /api/webhooks/whatsapp (shared number)", () => {
     expect(value.contacts.map((c: { wa_id: string }) => c.wa_id)).toEqual([ADMIN]);
     expect(value.statuses).toHaveLength(1);
     expect((init.headers as Record<string, string>)["X-Hub-Signature-256"]).toBe(sign(String(init.body)));
+  });
+
+  it("does not offer opt-outs or reactions to the assistant", async () => {
+    process.env.WHATSAPP_FORWARD_URL = "";
+    const { POST } = await import("../route");
+    const body = JSON.stringify({
+      entry: [
+        {
+          id: "112233445566778",
+          changes: [
+            {
+              value: {
+                messaging_product: "whatsapp",
+                metadata: { phone_number_id: "PHONE" },
+                messages: [
+                  { id: "wamid.stop", from: GUEST, type: "text", text: { body: "STOP" }, timestamp: "1700000000" },
+                  { id: "wamid.react", from: GUEST, type: "reaction", timestamp: "1700000001" },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const res = await POST(
+      new Request("https://hotel.example/api/webhooks/whatsapp", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-hub-signature-256": sign(body) },
+        body,
+      })
+    );
+    expect(res.status).toBe(200);
+    expect(inserted.filter((i) => i.table === "messages")).toHaveLength(2);
+    expect(respondToInbound).not.toHaveBeenCalled();
   });
 
   it("rejects a bad signature before doing anything", async () => {

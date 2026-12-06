@@ -26,6 +26,11 @@ const STR = {
   openProfile: { en: "Open profile", ar: "فتح الملف الشخصي" },
   langAr: { en: "Arabic", ar: "العربية" },
   langEn: { en: "English", ar: "الإنجليزية" },
+  assistant: { en: "Assistant", ar: "المساعد الآلي" },
+  assistantPaused: { en: "Paused — staff are handling this chat", ar: "متوقف — الموظفون يتولّون هذه المحادثة" },
+  assistantActive: { en: "Answers this guest when switched on", ar: "يردّ على هذا الضيف عند تفعيله" },
+  assistantResume: { en: "Let the assistant answer", ar: "السماح للمساعد بالرد" },
+  assistantPause: { en: "Pause for this guest", ar: "إيقافه لهذا الضيف" },
 } satisfies Strings;
 
 export function GuestPanel({
@@ -41,6 +46,7 @@ export function GuestPanel({
 
   const [nextBooking, setNextBooking] = useState<Booking | null>(null);
   const [savingConsent, setSavingConsent] = useState(false);
+  const [savingAssistant, setSavingAssistant] = useState(false);
 
   const contactId = contact?.id ?? null;
 
@@ -83,6 +89,23 @@ export function GuestPanel({
       .single();
     if (data) onContactChange(data);
     setSavingConsent(false);
+  }
+
+  const assistantPaused = Boolean(contact?.bot_paused_until && new Date(contact.bot_paused_until).getTime() > Date.now());
+
+  // Pause = a far-future date (staff keep the chat until they hand it back);
+  // resume clears it together with the hand-over note.
+  async function setAssistantPaused(paused: boolean) {
+    if (!contact || savingAssistant) return;
+    setSavingAssistant(true);
+    const { data } = await supabase
+      .from("contacts")
+      .update(paused ? { bot_paused_until: "2099-01-01T00:00:00Z" } : { bot_paused_until: null, bot_handoff_reason: null })
+      .eq("id", contact.id)
+      .select("*")
+      .single();
+    if (data) onContactChange(data);
+    setSavingAssistant(false);
   }
 
   const tags = contact?.tags ?? [];
@@ -145,6 +168,23 @@ export function GuestPanel({
               </div>
             </div>
           )}
+
+          {/* WhatsApp assistant */}
+          <div className="rounded-lg border border-maroon-100 bg-maroon-50/50 px-3 py-2.5" data-testid="assistant-state">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-maroon-400">{STR.assistant[lang]}</p>
+              <Badge variant={assistantPaused ? "gray" : "green"}>{assistantPaused ? COMMON.off[lang] : COMMON.on[lang]}</Badge>
+            </div>
+            <p className="mt-1 text-xs text-maroon-500">{assistantPaused ? STR.assistantPaused[lang] : STR.assistantActive[lang]}</p>
+            {assistantPaused && contact.bot_handoff_reason && (
+              <p className="mt-1 text-xs italic text-maroon-700" dir="auto">
+                {contact.bot_handoff_reason}
+              </p>
+            )}
+            <Button variant="outline" size="sm" className="mt-2 w-full" loading={savingAssistant} onClick={() => setAssistantPaused(!assistantPaused)}>
+              {assistantPaused ? STR.assistantResume[lang] : STR.assistantPause[lang]}
+            </Button>
+          </div>
 
           {/* Consent */}
           <div className="flex items-center justify-between gap-2 rounded-lg border border-maroon-100 bg-maroon-50/50 px-3 py-2.5">

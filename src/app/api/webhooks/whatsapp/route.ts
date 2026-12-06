@@ -6,6 +6,8 @@ import { logger } from "@/lib/logger";
 import { getSettings, updateSetting } from "@/lib/bk/settings";
 import { whatsappEnv, type WhatsAppEnv } from "@/lib/whatsapp-env";
 import { forwardWebhook, signWebhookBody, splitWebhookPayload, type SplitResult } from "@/lib/whatsapp-forward";
+import { waitUntil } from "@vercel/functions";
+import { respondToInbound, type InboundRef } from "@/lib/bot/respond";
 
 // Meta WhatsApp Cloud API webhook.
 // GET  = subscription verification handshake.
@@ -13,9 +15,10 @@ import { forwardWebhook, signWebhookBody, splitWebhookPayload, type SplitResult 
 //        never throw — Meta retries + eventually disables slow/erroring hooks.
 
 export const dynamic = "force-dynamic";
-// Relaying to the other app sharing this number can take a few seconds; keep
-// headroom above the forward timeout so Meta always gets our ACK.
-export const maxDuration = 30;
+// Relaying to the other app sharing this number can take a few seconds, and the
+// WhatsApp assistant (src/lib/bot) writes its reply after the ACK has gone out
+// (waitUntil), so the function may outlive the response by up to a minute.
+export const maxDuration = 60;
 
 // ---------------------------------------------------------------------------
 // Minimal payload shapes (Meta sends much more; we only read what we need).
@@ -111,6 +114,8 @@ function isOptOut(body: string): boolean {
   return OPT_OUT_KEYWORDS.some((k) => words.includes(k));
 }
 
+const ANSWERABLE_TYPES = new Set(["text", "button", "interactive", "image", "audio", "video", "document", "location", "contacts"]);
+
 const RECEIPT_STATUSES = ["sent", "delivered", "read", "failed"];
 
 // ---------------------------------------------------------------------------
@@ -173,6 +178,7 @@ export async function POST(req: Request) {
     ? splitWebhookPayload(received, new Set(env.forwardSenders))
     : { local: received, forward: null, forwardedMessages: 0, forwardedStatuses: 0 };
 
+  const toAnswer = new Map<string, InboundRef>();
   try {
     const admin = createAdminClient();
 
@@ -185,9 +191,11 @@ export async function POST(req: Request) {
         const value = change?.value;
         if (!value || value.messaging_product !== "whatsapp") continue;
 
-        // ---- a) Inbound messages (human replies only — never auto-respond).
+        // ---- a) Inbound messages: store them for the inbox; the assistant
+        // (when switched on) answers after the ACK, see below.
         for (const msg of value.messages ?? []) {
-          await handleInboundMessage(admin, value, msg);
+          const ref = await handleInboundMessage(admin, value, msg);
+          if (ref) toAnswer.set(ref.contactId, ref); // newest message per guest
         }
 
         // ---- b) Delivery receipts → patch message statuses, grouped so a
@@ -215,6 +223,12 @@ export async function POST(req: Request) {
   } catch (err) {
     // Never bubble errors back to Meta — log and ACK.
     console.error("WhatsApp webhook processing failed:", err);
+  }
+
+  // The assistant replies in the background: Meta gets its 200 immediately and
+  // a slow answer can never cause a webhook retry. respondToInbound never throws.
+  for (const ref of Array.from(toAnswer.values())) {
+    waitUntil(respondToInbound(ref));
   }
 
   if (env.forwardUrl && split.forward) {
@@ -287,9 +301,9 @@ async function handleInboundMessage(
   admin: ReturnType<typeof createAdminClient>,
   value: WaValue,
   msg: WaMessage
-): Promise<void> {
+): Promise<InboundRef | null> {
   const phone = fromWaId(msg.from ?? "");
-  if (!phone) return;
+  if (!phone) return null;
 
   // Meta retries deliveries — the same message id must never be stored twice.
   if (msg.id) {
@@ -299,7 +313,7 @@ async function handleInboundMessage(
       .eq("provider_msg_id", msg.id)
       .limit(1)
       .maybeSingle();
-    if (dup) return;
+    if (dup) return null;
   }
 
   const now = new Date().toISOString();
@@ -387,7 +401,8 @@ async function handleInboundMessage(
   });
 
   // Opt-out keywords revoke marketing consent immediately.
-  if (isOptOut(body)) {
+  const optOut = isOptOut(body);
+  if (optOut) {
     await admin
       .from("contacts")
       .update({
@@ -397,4 +412,9 @@ async function handleInboundMessage(
       })
       .eq("id", contactId);
   }
+
+  // What the assistant may answer: things a guest wrote or sent. Not opt-outs
+  // (a reply to "STOP" would be unwelcome), reactions, stickers or system events.
+  if (optOut || !ANSWERABLE_TYPES.has(msg.type ?? "")) return null;
+  return { contactId, providerMsgId: msg.id ?? null };
 }

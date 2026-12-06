@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { getSettings } from "@/lib/bk/settings";
+import { assistantConfigured, assistantDatabaseReady } from "@/lib/bot/respond";
 import { guardPage, loadErrorMessage } from "@/components/admin/server";
 import { NoAccess } from "@/components/admin/no-access";
 import { LoadError } from "@/components/admin/load-error";
@@ -8,6 +9,8 @@ import { MessagingView, type PreviewMap, type QueueRow } from "@/components/admi
 import { renderPreviewSafe, type PreviewChannel, type PreviewKind, type PreviewLocale } from "@/components/admin/messaging/preview-adapter";
 
 export const dynamic = "force-dynamic";
+// The "Try the assistant" box on this page calls the AI model from a server action.
+export const maxDuration = 60;
 
 const KINDS: PreviewKind[] = ["confirmation", "pre_arrival", "post_stay"];
 const CHANNELS: PreviewChannel[] = ["email", "whatsapp"];
@@ -28,6 +31,7 @@ export default async function MessagingPage() {
       admin.from("bk_message_log").select("*").order("created_at", { ascending: false }).limit(200),
       getSettings(),
     ]);
+    const dbReady = await assistantDatabaseReady();
     if (queue.error) throw new Error(queue.error.message);
     if (log.error) throw new Error(log.error.message);
 
@@ -58,6 +62,7 @@ export default async function MessagingPage() {
         testPhone={settings.messaging.test_phone}
         testEmail={settings.messaging.test_email}
         staffAlert={{ enabled: settings.messaging.notify_new_booking, email: settings.messaging.notify_email }}
+        assistant={{ ...settings.bot, keySet: assistantConfigured(), dbReady }}
         previews={previews}
       />
     );

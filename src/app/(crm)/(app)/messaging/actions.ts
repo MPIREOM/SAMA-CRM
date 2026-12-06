@@ -12,6 +12,9 @@ import type { ActionResult } from "@/components/admin/shared";
 import { sendTestSafe } from "@/components/admin/messaging/preview-adapter";
 import { invalidRecipients, MAX_STAFF_RECIPIENTS, parseRecipients } from "@/lib/messaging/recipients";
 import { sendStaffNewBookingTest } from "@/lib/messaging/staff-notify";
+import { assistantConfigured, assistantDatabaseReady, previewReply } from "@/lib/bot/respond";
+import { parseOnlyPhones } from "@/lib/bot/prompt";
+import { logger } from "@/lib/logger";
 
 const uuid = z.string().uuid();
 
@@ -144,5 +147,59 @@ export async function sendStaffAlertTest(input: unknown): Promise<ActionResult<{
     if (result.stubbed) return { ok: true, data: { stubbed: true } };
     if (!result.ok) return { ok: false, error: result.error ?? "send_failed" };
     return { ok: true, data: { stubbed: false } };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp assistant (AI replies to guests) — src/lib/bot
+// ---------------------------------------------------------------------------
+
+const AssistantSchema = z.object({
+  enabled: z.boolean(),
+  only_phones: z.string().trim().max(500),
+  extra_knowledge: z.string().trim().max(8000),
+  pause_hours: z.number().int().min(1).max(168),
+  max_replies_per_day: z.number().int().min(1).max(200),
+});
+
+export async function saveAssistant(input: unknown): Promise<ActionResult> {
+  return runAction("messaging.assistant", async () => {
+    const { actor } = await requireStaff(ADMIN_ROLES);
+    const patch = AssistantSchema.parse(input);
+    // Switching it on with a missing key or schema would leave guests unanswered
+    // while the page says "on" — refuse with the reason instead.
+    if (patch.enabled) {
+      if (!assistantConfigured()) return { ok: false, error: "assistant_no_key" };
+      if (!(await assistantDatabaseReady())) return { ok: false, error: "assistant_no_db" };
+    }
+    const only_phones = parseOnlyPhones(patch.only_phones).join(", ");
+    await updateSetting("bot", { ...patch, only_phones }, actor.userId);
+    await audit(actor, "settings.update", "bk_settings", "bot", { enabled: patch.enabled, only_phones, pause_hours: patch.pause_hours, max_replies_per_day: patch.max_replies_per_day });
+    revalidateAll();
+    return { ok: true };
+  });
+}
+
+const TryAssistantSchema = z.object({
+  history: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(2000) }))
+    .min(1)
+    .max(20),
+});
+
+/** Ask the assistant a question from the back-office. Nothing is sent to WhatsApp and nothing is stored. */
+export async function tryAssistant(input: unknown): Promise<ActionResult<{ text: string | null; handoff: string | null }>> {
+  return runAction<{ text: string | null; handoff: string | null }>("messaging.assistant_try", async () => {
+    await requireStaff(ADMIN_ROLES);
+    const { history } = TryAssistantSchema.parse(input);
+    if (history[history.length - 1].role !== "user") return { ok: false, error: "assistant_failed" };
+    if (!assistantConfigured()) return { ok: false, error: "assistant_no_key" };
+    try {
+      const result = await previewReply(history);
+      return { ok: true, data: { text: result.text, handoff: result.handoff ? `${result.handoff.reason.replace(/_/g, " ")}${result.handoff.summary ? ` — ${result.handoff.summary}` : ""}` : null } };
+    } catch (e) {
+      logger.error("messaging.assistant_try", (e as Error).message);
+      return { ok: false, error: "assistant_failed" };
+    }
   });
 }

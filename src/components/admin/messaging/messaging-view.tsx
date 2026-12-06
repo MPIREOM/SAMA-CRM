@@ -31,6 +31,7 @@ import {
   type MessageChannel,
 } from "../shared";
 import type { PreviewResult } from "./preview-adapter";
+import { AssistantCard, type AssistantState } from "./assistant-card";
 import { invalidRecipients, MAX_STAFF_RECIPIENTS, parseRecipients } from "@/lib/messaging/recipients";
 
 export type QueueRow = BkScheduledMessage & {
@@ -90,10 +91,11 @@ interface Props {
   testPhone: string;
   testEmail: string;
   staffAlert: { enabled: boolean; email: string };
+  assistant: AssistantState;
   previews: PreviewMap;
 }
 
-export function MessagingView({ role, queue, log, emailEnabled, whatsappEnabled, testPhone, testEmail, staffAlert, previews }: Props) {
+export function MessagingView({ role, queue, log, emailEnabled, whatsappEnabled, testPhone, testEmail, staffAlert, assistant, previews }: Props) {
   const { lang } = useLang();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -216,6 +218,9 @@ export function MessagingView({ role, queue, log, emailEnabled, whatsappEnabled,
           <p className="basis-full text-xs text-maroon-400">{STR.switchHint[lang]}</p>
         </CardContent>
       </Card>
+
+      {/* WhatsApp assistant */}
+      <AssistantCard assistant={assistant} isAdmin={isAdmin} />
 
       {/* New-booking alert to the desk */}
       <Card className="mb-6" data-testid="staff-alert">

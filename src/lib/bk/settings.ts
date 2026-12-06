@@ -67,6 +67,7 @@ export const SETTINGS_DEFAULTS: AllSettings = {
   },
   promo: { codes: [] },
   cron: { secret: "", dispatch_url: "" },
+  bot: { enabled: false, only_phones: "", extra_knowledge: "", pause_hours: 12, max_replies_per_day: 30 },
   site: SITE_DEFAULTS,
 };
 
@@ -95,6 +96,7 @@ export const getSettings = cache(async (): Promise<AllSettings> => {
     messaging: merge("messaging", map.get("messaging")),
     promo: merge("promo", map.get("promo")),
     cron: merge("cron", map.get("cron")),
+    bot: merge("bot", map.get("bot")),
     site: merge("site", map.get("site")),
   };
 });

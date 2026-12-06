@@ -1,0 +1,196 @@
+import "server-only";
+
+import Anthropic from "@anthropic-ai/sdk";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getSettings } from "@/lib/bk/settings";
+import { getAddons, getQuote, getRoomTypes, searchAvailability } from "@/lib/bk/catalogue";
+import type { AllSettings } from "@/lib/bk/types";
+import { muscatToday } from "@/lib/booking-engine/dates";
+import { appOrigin } from "@/lib/app-url";
+import { sendWhatsAppText } from "@/lib/whatsapp";
+import { sendEmail } from "@/lib/email";
+import { parseRecipients } from "@/lib/messaging/recipients";
+import { logger } from "@/lib/logger";
+import { buildHistory, buildSystemPrompt, phoneAllowed, type ChatTurn } from "./prompt";
+import { generateReply, HANDOFF_FALLBACK_TEXT, type CreateMessage, type ReplyResult } from "./reply";
+import type { Handoff, ToolDeps } from "./tools";
+
+// The WhatsApp assistant's side effects: decide whether to answer an inbound
+// message, generate the reply, send it, and hand over to staff when needed.
+// Every failure ends in silence + a log line — the message is still in the
+// inbox for staff, exactly as before the assistant existed.
+
+type Admin = ReturnType<typeof createAdminClient>;
+
+// Guests often send a thought as several quick messages. Each one starts a
+// run; every run waits this long and only the run for the newest message
+// answers, with all of them in view.
+const DEBOUNCE_MS = 2500;
+const HISTORY_DAYS = 3;
+const HISTORY_ROWS = 40;
+
+export function assistantConfigured(): boolean {
+  const key = process.env.ANTHROPIC_API_KEY;
+  return Boolean(key && !key.includes("YOUR_"));
+}
+
+/** True when migration 0016 (the assistant's columns) is on this database. */
+export async function assistantDatabaseReady(): Promise<boolean> {
+  const admin = createAdminClient();
+  const [contacts, messages] = await Promise.all([
+    admin.from("contacts").select("bot_paused_until").limit(1),
+    admin.from("messages").select("sent_by").limit(1),
+  ]);
+  return !contacts.error && !messages.error;
+}
+
+function createMessage(): CreateMessage {
+  const client = new Anthropic({ timeout: 45_000, maxRetries: 1 });
+  return (params) => client.beta.messages.create(params);
+}
+
+async function loadKnowledge(settings: AllSettings): Promise<{ system: string; deps: Omit<ToolDeps, "onHandoff"> }> {
+  const [roomTypes, addons] = await Promise.all([getRoomTypes(), getAddons()]);
+  const siteOrigin = appOrigin();
+  return {
+    system: buildSystemPrompt({ settings, roomTypes, addons, siteOrigin }),
+    deps: {
+      searchAvailability,
+      getQuote,
+      roomNames: new Map(roomTypes.map((r) => [r.slug, { en: r.name_en, ar: r.name_ar }])),
+      siteOrigin,
+    },
+  };
+}
+
+/** Generate a reply without sending anything — the "Try the assistant" box in the back-office. */
+export async function previewReply(history: ChatTurn[]): Promise<ReplyResult> {
+  const settings = await getSettings();
+  const { system, deps } = await loadKnowledge(settings);
+  return generateReply({ system, today: muscatToday(), history, deps, create: createMessage() });
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+async function notifyStaff(settings: AllSettings, contact: { id: string; name: string; phone: string }, handoff: Handoff, lastMessage: string): Promise<void> {
+  const recipients = parseRecipients(settings.messaging.notify_email, 5);
+  if (recipients.length === 0) return;
+  const link = `${appOrigin()}/inbox?contact=${contact.id}`;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#2e1215">
+<p><strong>A WhatsApp guest needs a person.</strong> The assistant has stopped answering this conversation.</p>
+<p><strong>Guest:</strong> ${esc(contact.name)} (${esc(contact.phone)})<br/>
+<strong>Why:</strong> ${esc(handoff.reason.replace(/_/g, " "))}<br/>
+<strong>Summary:</strong> ${esc(handoff.summary || "—")}<br/>
+<strong>Last message:</strong> ${esc(lastMessage.slice(0, 500))}</p>
+<p><a href="${link}">Open the conversation</a></p></div>`;
+  await Promise.all(recipients.map((to) => sendEmail(to, `WhatsApp: ${contact.name} needs a reply`, html)));
+}
+
+export interface InboundRef {
+  contactId: string;
+  /** Meta's id of the inbound message that triggered this run. */
+  providerMsgId: string | null;
+}
+
+/**
+ * Answer one inbound WhatsApp message, if the assistant should. Never throws.
+ * The database client, the model call and the wait are injectable for tests.
+ */
+export async function respondToInbound(
+  ref: InboundRef,
+  opts: { admin?: Admin; create?: CreateMessage; debounceMs?: number } = {}
+): Promise<"replied" | "handed_off" | "skipped" | "failed"> {
+  try {
+    const settings = await getSettings();
+    const bot = settings.bot;
+    if (!bot.enabled) return "skipped";
+    if (!opts.create && !assistantConfigured()) {
+      logger.warn("bot", "assistant is switched on but ANTHROPIC_API_KEY is not set");
+      return "skipped";
+    }
+
+    const admin = opts.admin ?? createAdminClient();
+    const loadContact = async () => {
+      const { data, error } = await admin.from("contacts").select("*").eq("id", ref.contactId).maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    };
+    const isPaused = (until: string | null | undefined) => Boolean(until && new Date(until).getTime() > Date.now());
+
+    let contact = await loadContact();
+    if (!contact || !contact.phone) return "skipped";
+    if (!phoneAllowed(contact.phone, bot.only_phones)) return "skipped";
+    if (isPaused(contact.bot_paused_until)) return "skipped";
+
+    const wait = opts.debounceMs ?? DEBOUNCE_MS;
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+
+    const since = new Date(Date.now() - HISTORY_DAYS * 86400_000).toISOString();
+    const { data: recent, error: histErr } = await admin
+      .from("messages")
+      .select("direction, body, status, channel, provider_msg_id, sent_at, sent_by")
+      .eq("contact_id", ref.contactId)
+      .gte("sent_at", since)
+      .order("sent_at", { ascending: false })
+      .limit(HISTORY_ROWS);
+    if (histErr) throw new Error(histErr.message);
+    const rows = (recent ?? []).slice().reverse();
+
+    // Only the run for the guest's newest message answers; and if anyone at
+    // the hotel has already replied after it, there is nothing to add.
+    const last = rows[rows.length - 1];
+    if (!last || last.direction !== "inbound") return "skipped";
+    if (ref.providerMsgId && last.provider_msg_id && last.provider_msg_id !== ref.providerMsgId) return "skipped";
+
+    const history = buildHistory(rows);
+    if (history.length === 0) return "skipped";
+    const lastGuestText = history[history.length - 1].content;
+
+    const pauseUntil = () => new Date(Date.now() + Math.max(1, bot.pause_hours) * 3600_000).toISOString();
+    const handOver = async (handoff: Handoff, text: string) => {
+      await admin.from("contacts").update({ bot_paused_until: pauseUntil(), bot_handoff_reason: handoff.summary || handoff.reason }).eq("id", ref.contactId);
+      await notifyStaff(settings, contact!, handoff, lastGuestText).catch((e) => logger.warn("bot", "staff notification failed", { error: (e as Error).message }));
+      await send(text);
+      return "handed_off" as const;
+    };
+    const send = async (text: string) => {
+      const res = await sendWhatsAppText(contact!.phone, text);
+      await admin.from("messages").insert({
+        contact_id: ref.contactId,
+        direction: "outbound",
+        channel: "whatsapp",
+        status: res.ok ? "sent" : "failed",
+        body: res.ok ? text : `${text}\n\n[error: ${res.error}]`,
+        provider_msg_id: res.messageId,
+        sent_at: new Date().toISOString(),
+        sent_by: "bot",
+      });
+      if (!res.ok) throw new Error(`WhatsApp send failed: ${res.error}`);
+    };
+
+    // Daily cap: a long back-and-forth is a sign a person should step in.
+    const dayAgo = Date.now() - 86400_000;
+    const botReplies = rows.filter((m) => m.sent_by === "bot" && m.sent_at && new Date(m.sent_at).getTime() > dayAgo).length;
+    if (botReplies >= bot.max_replies_per_day) {
+      return await handOver({ reason: "other", summary: "The assistant reached its daily reply limit for this guest." }, HANDOFF_FALLBACK_TEXT);
+    }
+
+    const { system, deps } = await loadKnowledge(settings);
+    const result = await generateReply({ system, today: muscatToday(), history, deps, create: opts.create ?? createMessage() });
+    logger.info("bot", "reply generated", { outcome: result.outcome, handoff: result.handoff?.reason ?? null, model: result.model, ...result.usage });
+
+    // Staff may have stepped in while the reply was being written.
+    contact = await loadContact();
+    if (!contact || isPaused(contact.bot_paused_until)) return "skipped";
+
+    if (result.handoff) return await handOver(result.handoff, result.text ?? HANDOFF_FALLBACK_TEXT);
+    if (!result.text) {
+      return await handOver({ reason: "other", summary: `The assistant could not answer (${result.outcome.replace(/_/g, " ")}).` }, HANDOFF_FALLBACK_TEXT);
+    }
+    await send(result.text);
+    return "replied";
+  } catch (e) {
+    logger.error("bot", "assistant reply failed", { contact_id: ref.contactId, error: (e as Error).message });
+    return "failed";
+  }
+}

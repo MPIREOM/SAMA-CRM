@@ -70,6 +70,29 @@ No new Vercel env vars are needed for WhatsApp — the CRM's `WHATSAPP_ACCESS_TO
 
 **Marketing templates (`/templates`, super_admin).** Every template on the account with its live Meta status; *New template* builds one from scratch — header (text with one variable, or an image / video / PDF whose sample is uploaded to Meta from the editor), body with `{{1}}…` variables and sample values, footer, quick-reply / URL / phone buttons — validates it against Meta's limits and submits it (usually approved within minutes for MARKETING; check the status chips). Approved / rejected / paused templates can be edited (Meta reviews again) or deleted. To send one: *Campaigns → New campaign*, channel WhatsApp, message type *Approved template*, choose the template, say how each variable is filled (guest's name, first name, last room type, terms link, or fixed text), upload the header image if the template has one, check the preview, *Save & send*. Arabic guests get the Arabic variant when it is approved, everyone else English. Template campaigns go out at any time (no 24-hour window). Uploading a sample image for a template header needs the Meta **app id**: if `/messaging/whatsapp` shows the Meta app as *unknown*, enter it there (Meta for Developers → the app → the id at the top of the dashboard; for the shared SAAS app it is the "Mpire Notifications" app). Run migration `supabase/migrations/0012_campaign_templates.sql` if the database was not migrated by the session that shipped this (it adds `campaigns.wa_template_*` and the public `wa-media` bucket).
 
+## 4b. WhatsApp assistant (6 Dec) — AI replies to guests
+
+**What it does.** When switched on, every guest message on WhatsApp gets an answer within seconds, in the guest's language: hotel questions (times, location, rooms, add-ons, cancellation policy — read live from `/settings`, `/rooms` and `/addons`), availability and tax-inclusive prices for the dates asked (from the booking engine, same numbers as the website) and a link that opens the booking page with the dates filled in. It cannot create, change or cancel a booking. For an existing booking, a complaint, payment, a group request, an attachment, a request for a person, or anything it has no fact for, it **hands over**: the guest is told the team will reply, the desk gets an email (the *New-booking alert* addresses) with a summary and a link to the chat, and the assistant stops answering that conversation.
+
+**Staff always win.** Replying from the inbox pauses the assistant on that chat (12 hours by default). The inbox's guest panel shows *Assistant: On / Off*, why it handed over, and a button to pause it for that guest or let it answer again. Its replies are labelled *Assistant* in the thread. It never answers the SAAS admins' numbers, opt-outs (STOP / إلغاء), reactions or stickers, and it sends at most 30 replies per guest per day before handing over.
+
+**It is OFF.** To switch it on:
+
+1. Apply `supabase/migrations/0016_whatsapp_assistant.sql` (adds `contacts.bot_paused_until`, `contacts.bot_handoff_reason`, `messages.sent_by`; additive, safe to re-run).
+2. Create an API key at console.anthropic.com (set a monthly spend limit there), add it in Vercel as `ANTHROPIC_API_KEY` (Production), redeploy.
+3. `/messaging` → **WhatsApp assistant**: *AI key* and *Database update* must both show **Ready**. Fill *Extra facts* with what the system does not hold (breakfast and restaurant hours, pool, parking, pets, the 4WD rule at the checkpoint…). Use **Try it** to ask questions as a guest would — nothing is sent or stored.
+4. Put your own mobile number in *Answer only these numbers*, switch on, and message the hotel number from that phone. When you are happy, empty that field: it then answers every guest.
+
+The page refuses to switch on, with the reason, while the key or the migration is missing. If the AI service is down or slow the assistant stays silent and the message waits in the inbox as before. Model: Claude Opus 5.5 (`BOT_MODEL` in `src/lib/bot/reply.ts`); the instructions it follows are in `src/lib/bot/prompt.ts`.
+
+**A number of its own (instead of the one shared with SAAS).** The code does not care which number is connected; moving is configuration:
+
+1. Get a number that is not registered on WhatsApp (a new SIM or a landline that can receive a call).
+2. Meta Business → WhatsApp Manager → *Phone numbers* → **Add phone number**, in the same WhatsApp Business Account; verify it with the code Meta sends. (Same account = the approved templates keep working.)
+3. Copy the new number's **Phone number ID** into Vercel as `WHATSAPP_PHONE_NUMBER_ID`; delete `WHATSAPP_FORWARD_URL` and `WHATSAPP_FORWARD_SENDERS` (nothing is shared any more); redeploy.
+4. `/messaging/whatsapp` → **Point this number's webhooks here**, then **Use this number on the website**.
+5. In the SAAS project nothing changes — it keeps the old number.
+
 ## 5. Email (Resend)
 
 Resend → Domains → add `samahotel.net` → add the DNS records shown (DKIM + SPF, usually 3 TXT/CNAME records at your DNS host) → wait for "Verified". Then set `EMAIL_FROM="Sama Hotel <reservations@samahotel.net>"` in Vercel (it is already set in the CRM — check the value). Until the domain verifies, guest emails go out from `onboarding@resend.dev` (flagged in the log).
