@@ -209,6 +209,7 @@ export function InboxClient() {
         automation_id: null,
         booking_id: null,
         campaign_id: null,
+        sent_by: null,
       };
       setMessages((prev) => [...prev, temp]);
 

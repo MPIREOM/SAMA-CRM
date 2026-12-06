@@ -462,6 +462,15 @@ export const WEEKEND_DAYS = [4, 5];
 /** Human-readable message for the errors thrown by requireStaff / RPCs. */
 export const ERROR_MESSAGES: Record<string, Localized> = {
   unauthorized: { en: "Please sign in again.", ar: "يرجى تسجيل الدخول مرة أخرى." },
+  assistant_no_key: {
+    en: "The assistant cannot be switched on yet: the AI key (ANTHROPIC_API_KEY) is not set on this deployment.",
+    ar: "لا يمكن تفعيل المساعد بعد: مفتاح الذكاء الاصطناعي (ANTHROPIC_API_KEY) غير مضبوط في هذا النشر.",
+  },
+  assistant_no_db: {
+    en: "The assistant cannot be switched on yet: the database update (migration 0016) has not been applied.",
+    ar: "لا يمكن تفعيل المساعد بعد: لم يُطبَّق تحديث قاعدة البيانات (الترحيل 0016).",
+  },
+  assistant_failed: { en: "The assistant could not answer. Try again in a moment.", ar: "تعذّر على المساعد الرد. حاولوا مرة أخرى بعد قليل." },
   invalid_recipient: { en: "One of the entries is not an email address.", ar: "أحد المدخلات ليس عنوان بريد إلكتروني." },
   recipient_required: { en: "Enter at least one email address, or switch the alert off.", ar: "أدخلوا عنوان بريد واحداً على الأقل، أو أوقفوا التنبيه." },
   too_many_recipients: { en: "At most five addresses.", ar: "خمسة عناوين كحد أقصى." },

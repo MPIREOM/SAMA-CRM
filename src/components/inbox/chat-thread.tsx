@@ -20,6 +20,7 @@ export type SendResult = {
 };
 
 const STR = {
+  assistant: { en: "Assistant", ar: "المساعد الآلي" },
   selectConversation: {
     en: "Select a conversation",
     ar: "اختر محادثة",
@@ -197,6 +198,12 @@ export function ChatThread({
                       outbound ? "justify-end" : "justify-start"
                     )}
                   >
+                    {m.sent_by === "bot" && (
+                      <>
+                        <span className="font-semibold text-gold-600">{STR.assistant[lang]}</span>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
                     <span>{formatDateTime(m.sent_at, lang)}</span>
                     {outbound && statusLabel && (
                       <>

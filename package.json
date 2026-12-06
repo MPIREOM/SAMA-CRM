@@ -18,8 +18,10 @@
     "e2e:local": "node scripts/e2e-local.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.45.4",
+    "@vercel/functions": "^3.12.1",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "libphonenumber-js": "^1.13.12",

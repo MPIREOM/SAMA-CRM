@@ -87,6 +87,20 @@ export interface CronSettings {
   dispatch_url: string;
 }
 
+/** The WhatsApp assistant (AI replies to guests) — see src/lib/bot. */
+export interface BotSettings {
+  /** Master switch. Off = guests are answered by staff only, as before. */
+  enabled: boolean;
+  /** When not empty, the assistant answers ONLY these numbers (comma-separated) — for trying it before guests see it. */
+  only_phones: string;
+  /** Extra facts the assistant may use (restaurant hours, pool, pets, road…), in any language. */
+  extra_knowledge: string;
+  /** Hours the assistant stays quiet on a conversation after staff reply there or after it hands over. */
+  pause_hours: number;
+  /** Most replies the assistant sends one guest in 24 hours; after that it hands over. */
+  max_replies_per_day: number;
+}
+
 export interface AllSettings {
   taxes: TaxSettings;
   times: TimesSettings;
@@ -98,6 +112,7 @@ export interface AllSettings {
   messaging: MessagingSettings;
   promo: PromoSettings;
   cron: CronSettings;
+  bot: BotSettings;
   /** Website photos, hero copy and section toggles (see site-content.ts). */
   site: SiteSettings;
 }

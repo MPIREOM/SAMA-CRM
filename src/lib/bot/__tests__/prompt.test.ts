@@ -1,0 +1,115 @@
+import { describe, expect, it } from "vitest";
+import { SAMPLE_SETTINGS } from "@/lib/messaging/templates/sample-settings";
+import { buildHistory, buildSystemPrompt, clampReply, dateNote, parseOnlyPhones, phoneAllowed, type BotKnowledge } from "../prompt";
+
+const knowledge = (extra = ""): BotKnowledge => ({
+  settings: { ...SAMPLE_SETTINGS, bot: { ...SAMPLE_SETTINGS.bot, extra_knowledge: extra } },
+  roomTypes: [
+    {
+      slug: "deluxe-mountain-view",
+      name_en: "Deluxe Mountain View",
+      name_ar: "ديلوكس بإطلالة جبلية",
+      max_adults: 2,
+      max_children: 1,
+      bed_config_en: "1 king bed",
+      bed_options: ["twin", "king"],
+      view_en: "Mountain view",
+      size_sqm: 32,
+      description_en: "A quiet room\nfacing the canyon.",
+      amenities: ["wifi", "heating"],
+    },
+  ],
+  addons: [{ name_en: "APEX Zipline", name_ar: "زيبلاين أبيكس", price_omr: 5, unit: "per_person", description_en: "For hotel guests.", max_quantity: 6 }],
+  siteOrigin: "https://www.samahotel.net",
+});
+
+describe("buildSystemPrompt", () => {
+  it("carries the hotel's facts from settings and the catalogue", () => {
+    const p = buildSystemPrompt(knowledge());
+    expect(p).toContain("Sama Hotel");
+    expect(p).toContain("Check-in from 14:00, check-out by 12:00");
+    expect(p).toContain(SAMPLE_SETTINGS.cancellation.policy_en);
+    expect(p).toContain(SAMPLE_SETTINGS.cancellation.policy_ar);
+    expect(p).toContain("service charge 8%, tourism fee 4%, VAT 5%");
+    expect(p).toContain("Deluxe Mountain View / ديلوكس بإطلالة جبلية (slug: deluxe-mountain-view)");
+    expect(p).toContain("choice of twin or king beds");
+    expect(p).toContain("A quiet room facing the canyon.");
+    expect(p).toContain("APEX Zipline / زيبلاين أبيكس: OMR 5.000 per person.");
+    expect(p).toContain("https://www.samahotel.net");
+  });
+
+  it("forbids prices that did not come from the tool and requires a hand-over for existing bookings", () => {
+    const p = buildSystemPrompt(knowledge());
+    expect(p).toContain("Never state a price, availability, discount or offer that did not come from check_availability");
+    expect(p).toContain("You cannot create, change or cancel a booking");
+    expect(p).toContain("hand_off_to_staff");
+  });
+
+  it("includes the team's extra facts only when there are any", () => {
+    expect(buildSystemPrompt(knowledge())).not.toContain("More facts from the hotel team");
+    const p = buildSystemPrompt(knowledge("Breakfast is 7:00–10:30."));
+    expect(p).toContain("# More facts from the hotel team\nBreakfast is 7:00–10:30.");
+  });
+
+  it("is identical for identical input (so it can be cached) and holds no date", () => {
+    expect(buildSystemPrompt(knowledge())).toBe(buildSystemPrompt(knowledge()));
+    expect(buildSystemPrompt(knowledge())).not.toMatch(/Today is/);
+    expect(dateNote("2026-12-10")).toContain("Today is Thursday, 2026-12-10");
+  });
+});
+
+describe("buildHistory", () => {
+  const m = (direction: string, body: string, extra: Partial<{ status: string; channel: string }> = {}) => ({ direction, body, status: extra.status ?? "sent", channel: extra.channel ?? "whatsapp" });
+
+  it("maps guest messages to user turns and hotel messages to assistant turns, merging neighbours", () => {
+    expect(buildHistory([m("inbound", "Hi"), m("inbound", "Any rooms?"), m("outbound", "Which dates?"), m("inbound", "Thursday")])).toEqual([
+      { role: "user", content: "Hi\nAny rooms?" },
+      { role: "assistant", content: "Which dates?" },
+      { role: "user", content: "Thursday" },
+    ]);
+  });
+
+  it("drops failed sends, emails and empty bodies, and starts and ends with the guest", () => {
+    const turns = buildHistory([
+      m("outbound", "Your booking is confirmed"),
+      m("inbound", "Thanks"),
+      m("outbound", "Not delivered\n\n[error: x]", { status: "failed" }),
+      m("outbound", "Email body", { channel: "email" }),
+      m("inbound", "  "),
+      m("inbound", "Where are you?"),
+      m("outbound", "Staff answer"),
+    ]);
+    expect(turns).toEqual([{ role: "user", content: "Thanks\nWhere are you?" }]);
+  });
+
+  it("keeps only the most recent turns", () => {
+    const rows = Array.from({ length: 30 }, (_, i) => m(i % 2 === 0 ? "inbound" : "outbound", `m${i}`));
+    rows.push(m("inbound", "last"));
+    const turns = buildHistory(rows, 5);
+    expect(turns.length).toBeLessThanOrEqual(5);
+    expect(turns[0].role).toBe("user");
+    expect(turns[turns.length - 1]).toEqual({ role: "user", content: "last" });
+  });
+
+  it("is empty when the guest has said nothing", () => {
+    expect(buildHistory([m("outbound", "Welcome")])).toEqual([]);
+  });
+});
+
+describe("only-these-numbers list", () => {
+  it("normalises numbers and treats an empty list as everyone", () => {
+    expect(parseOnlyPhones("+968 9912 3456, 96899000111\n12")).toEqual(["+96899123456", "+96899000111"]);
+    expect(phoneAllowed("+96899123456", "")).toBe(true);
+    expect(phoneAllowed("+96899123456", "+968 9912 3456")).toBe(true);
+    expect(phoneAllowed("+96890000000", "+968 9912 3456")).toBe(false);
+  });
+});
+
+describe("clampReply", () => {
+  it("keeps WhatsApp's length limit", () => {
+    expect(clampReply("  hello ")).toBe("hello");
+    const long = clampReply("x".repeat(5000));
+    expect(long.length).toBe(3900);
+    expect(long.endsWith("…")).toBe(true);
+  });
+});

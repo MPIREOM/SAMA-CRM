@@ -894,6 +894,8 @@ export type Database = {
       contacts: {
         Row: {
           birthday: string | null
+          bot_handoff_reason: string | null
+          bot_paused_until: string | null
           consent: boolean | null
           consent_at: string | null
           consent_source: string | null
@@ -912,6 +914,8 @@ export type Database = {
         }
         Insert: {
           birthday?: string | null
+          bot_handoff_reason?: string | null
+          bot_paused_until?: string | null
           consent?: boolean | null
           consent_at?: string | null
           consent_source?: string | null
@@ -930,6 +934,8 @@ export type Database = {
         }
         Update: {
           birthday?: string | null
+          bot_handoff_reason?: string | null
+          bot_paused_until?: string | null
           consent?: boolean | null
           consent_at?: string | null
           consent_source?: string | null
@@ -959,6 +965,7 @@ export type Database = {
           direction: string | null
           id: string
           provider_msg_id: string | null
+          sent_by: string | null
           sent_at: string | null
           status: string | null
         }
@@ -972,6 +979,7 @@ export type Database = {
           direction?: string | null
           id?: string
           provider_msg_id?: string | null
+          sent_by?: string | null
           sent_at?: string | null
           status?: string | null
         }
@@ -985,6 +993,7 @@ export type Database = {
           direction?: string | null
           id?: string
           provider_msg_id?: string | null
+          sent_by?: string | null
           sent_at?: string | null
           status?: string | null
         }

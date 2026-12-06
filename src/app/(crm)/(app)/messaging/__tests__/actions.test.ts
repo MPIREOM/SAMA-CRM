@@ -27,13 +27,24 @@ vi.mock("@/lib/bk/audit", () => ({ audit: (...args: unknown[]) => audit(...(args
 const sendStaffNewBookingTest = vi.fn();
 vi.mock("@/lib/messaging/staff-notify", () => ({ sendStaffNewBookingTest: (...args: unknown[]) => sendStaffNewBookingTest(...(args as [])) }));
 
-import { saveStaffAlert, sendStaffAlertTest } from "../actions";
+const assistant = { keySet: true, dbReady: true };
+const previewReply = vi.fn();
+vi.mock("@/lib/bot/respond", () => ({
+  assistantConfigured: () => assistant.keySet,
+  assistantDatabaseReady: async () => assistant.dbReady,
+  previewReply: (...args: unknown[]) => previewReply(...args),
+}));
+
+import { saveAssistant, saveStaffAlert, sendStaffAlertTest, tryAssistant } from "../actions";
 
 beforeEach(() => {
   role = "super_admin";
   updateSetting.mockClear();
   audit.mockClear();
   sendStaffNewBookingTest.mockReset().mockResolvedValue({ ok: true, stubbed: false, error: null });
+  assistant.keySet = true;
+  assistant.dbReady = true;
+  previewReply.mockReset();
 });
 
 describe("saveStaffAlert", () => {
@@ -94,5 +105,69 @@ describe("sendStaffAlertTest", () => {
     role = "reservation_desk";
     expect(await sendStaffAlertTest({ email: "me@sama.test" })).toEqual({ ok: false, error: "forbidden" });
     expect(sendStaffNewBookingTest).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveAssistant", () => {
+  const input = { enabled: true, only_phones: " 968 9912 3456 , +96899000111", extra_knowledge: " Breakfast 7–10:30. ", pause_hours: 12, max_replies_per_day: 30 };
+
+  it("stores the settings with the numbers normalised", async () => {
+    expect(await saveAssistant(input)).toEqual({ ok: true });
+    expect(updateSetting).toHaveBeenCalledWith(
+      "bot",
+      { enabled: true, only_phones: "+96899123456, +96899000111", extra_knowledge: "Breakfast 7–10:30.", pause_hours: 12, max_replies_per_day: 30 },
+      "u1"
+    );
+    expect(audit).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses to switch on without the AI key or the database update, and says which", async () => {
+    assistant.keySet = false;
+    expect(await saveAssistant(input)).toEqual({ ok: false, error: "assistant_no_key" });
+    assistant.keySet = true;
+    assistant.dbReady = false;
+    expect(await saveAssistant(input)).toEqual({ ok: false, error: "assistant_no_db" });
+    expect(updateSetting).not.toHaveBeenCalled();
+  });
+
+  it("can always be switched off and edited while off", async () => {
+    assistant.keySet = false;
+    assistant.dbReady = false;
+    expect(await saveAssistant({ ...input, enabled: false })).toEqual({ ok: true });
+    expect(updateSetting).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses the front desk and out-of-range values", async () => {
+    expect((await saveAssistant({ ...input, pause_hours: 0 })).ok).toBe(false);
+    role = "reservation_desk";
+    expect(await saveAssistant(input)).toEqual({ ok: false, error: "forbidden" });
+    expect(updateSetting).not.toHaveBeenCalled();
+  });
+});
+
+describe("tryAssistant", () => {
+  const history = [{ role: "user", content: "Do you have rooms on Thursday?" }];
+
+  it("returns the reply and any hand-over, without storing anything", async () => {
+    previewReply.mockResolvedValue({ text: "Which dates?", handoff: null });
+    expect(await tryAssistant({ history })).toEqual({ ok: true, data: { text: "Which dates?", handoff: null } });
+    previewReply.mockResolvedValue({ text: "Our team will reply.", handoff: { reason: "existing_booking", summary: "Wants to cancel." } });
+    expect(await tryAssistant({ history })).toEqual({ ok: true, data: { text: "Our team will reply.", handoff: "existing booking — Wants to cancel." } });
+    expect(updateSetting).not.toHaveBeenCalled();
+  });
+
+  it("answers with codes when it cannot run", async () => {
+    assistant.keySet = false;
+    expect(await tryAssistant({ history })).toEqual({ ok: false, error: "assistant_no_key" });
+    assistant.keySet = true;
+    previewReply.mockRejectedValue(new Error("overloaded"));
+    expect(await tryAssistant({ history })).toEqual({ ok: false, error: "assistant_failed" });
+    expect(await tryAssistant({ history: [...history, { role: "assistant", content: "Hi" }] })).toEqual({ ok: false, error: "assistant_failed" });
+  });
+
+  it("is for admins only", async () => {
+    role = "reservation_desk";
+    expect(await tryAssistant({ history })).toEqual({ ok: false, error: "forbidden" });
+    expect(previewReply).not.toHaveBeenCalled();
   });
 });

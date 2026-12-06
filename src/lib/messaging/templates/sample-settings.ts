@@ -63,5 +63,6 @@ export const SAMPLE_SETTINGS: AllSettings = {
   },
   promo: { codes: [] },
   cron: { secret: "", dispatch_url: "" },
+  bot: { enabled: false, only_phones: "", extra_knowledge: "", pause_hours: 12, max_replies_per_day: 30 },
   site: SITE_DEFAULTS,
 };
