@@ -74,7 +74,7 @@ test.describe("cron dispatcher", () => {
     const id = (created.body as { id: string }).id;
     // Created via the RPC directly, so nothing has dispatched yet: 2 confirmations due now.
     const pendingBefore = await db.rows<{ kind: string; status: string }>("bk_scheduled_messages", `select=kind,status&booking_id=eq.${id}&status=eq.pending`);
-    expect(pendingBefore).toHaveLength(6);
+    expect(pendingBefore).toHaveLength(8);
 
     const wrong = await request.get("/api/cron/dispatch", { headers: { authorization: "Bearer nope" } });
     expect(wrong.status()).toBe(401);

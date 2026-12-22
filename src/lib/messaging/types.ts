@@ -3,28 +3,46 @@
 import type { BookingWithRelations } from "@/lib/bk/bookings";
 import type { AllSettings } from "@/lib/bk/types";
 
-export type MessageKind = "confirmation" | "pre_arrival" | "post_stay";
+export type MessageKind = "confirmation" | "pre_arrival" | "check_in_day" | "post_stay" | "return_offer";
 export type Channel = "email" | "whatsapp";
 export type Locale = "en" | "ar";
 
-export const MESSAGE_KINDS: readonly MessageKind[] = ["confirmation", "pre_arrival", "post_stay"];
+export const MESSAGE_KINDS: readonly MessageKind[] = ["confirmation", "pre_arrival", "check_in_day", "post_stay", "return_offer"];
 export const CHANNELS: readonly Channel[] = ["email", "whatsapp"];
 
+/** Channels a kind goes out on. The check-in day guide and the one-month offer are WhatsApp only. */
+export const KIND_CHANNELS: Record<MessageKind, readonly Channel[]> = {
+  confirmation: CHANNELS,
+  pre_arrival: CHANNELS,
+  check_in_day: ["whatsapp"],
+  post_stay: CHANNELS,
+  return_offer: ["whatsapp"],
+};
+
 /**
- * Meta template category per kind. Confirmation and pre-arrival are utility
- * (operational). The post-stay message carries the returning-guest offer, so
- * Meta classifies it as marketing — and marketing needs the guest's marketing
- * consent on every channel (see /terms), which the dispatcher enforces.
+ * Meta template category per kind. Confirmation, pre-arrival and the post-stay
+ * thank-you (about one named stay, no offer) are utility. The check-in day
+ * guide recommends the zipline and the coffee shop, and the one-month message
+ * carries the returning-guest code: Meta counts both as marketing.
  */
 export type MessageCategory = "UTILITY" | "MARKETING";
 export const MESSAGE_KIND_CATEGORY: Record<MessageKind, MessageCategory> = {
   confirmation: "UTILITY",
   pre_arrival: "UTILITY",
-  post_stay: "MARKETING",
+  check_in_day: "MARKETING",
+  post_stay: "UTILITY",
+  return_offer: "MARKETING",
 };
 
-export function isMarketingKind(kind: string): boolean {
-  return isMessageKind(kind) && MESSAGE_KIND_CATEGORY[kind] === "MARKETING";
+/**
+ * Does this message need the guest's marketing consent (see /terms)? Follows
+ * the content of each channel: the post-stay EMAIL still carries the SAMA10
+ * offer, the post-stay WhatsApp message does not.
+ */
+export function isMarketingMessage(kind: string, channel: string): boolean {
+  if (!isMessageKind(kind)) return false;
+  if (kind === "post_stay" && channel === "email") return true;
+  return MESSAGE_KIND_CATEGORY[kind] === "MARKETING";
 }
 
 export interface DispatchSummary {
@@ -74,7 +92,8 @@ export interface EmailMessage {
 
 export interface BuiltMessage {
   whatsapp: WhatsAppMessage;
-  email: EmailMessage;
+  /** null for kinds that go by WhatsApp only (KIND_CHANNELS). */
+  email: EmailMessage | null;
 }
 
 export type MessagePreview =

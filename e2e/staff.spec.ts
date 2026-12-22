@@ -108,7 +108,7 @@ test.describe("staff back-office", () => {
       .poll(async () => (await db.rows<{ status: string }>("bk_bookings", `select=status&id=eq.${booking.id}`))[0]?.status)
       .toBe("cancelled");
     const sched = await db.rows<{ kind: string; status: string }>("bk_scheduled_messages", `select=kind,status&booking_id=eq.${booking.id}`);
-    expect(sched).toHaveLength(6);
+    expect(sched).toHaveLength(8);
     expect(sched.filter((s) => s.kind !== "confirmation").every((s) => s.status === "cancelled")).toBe(true);
     await expect(page.getByText(/Cancelled/).first()).toBeVisible();
 

@@ -28,6 +28,10 @@ export interface MessagingSchedule {
   pre_arrival_time: string; // HH:MM
   post_stay_days_after: number;
   post_stay_time: string; // HH:MM
+  /** On the check-in day itself. */
+  check_in_day_time: string; // HH:MM
+  /** One month after check-out. */
+  return_offer_time: string; // HH:MM
 }
 
 export const DEFAULT_SCHEDULE: MessagingSchedule = {
@@ -35,6 +39,8 @@ export const DEFAULT_SCHEDULE: MessagingSchedule = {
   pre_arrival_time: "10:00",
   post_stay_days_after: 1,
   post_stay_time: "11:00",
+  check_in_day_time: "16:00",
+  return_offer_time: "11:00",
 };
 
 function addDaysStr(dateStr: string, n: number): string {
@@ -43,14 +49,23 @@ function addDaysStr(dateStr: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Same day next month, or that month's last day (31 Jan → 28 Feb) — as Postgres adds '1 month'. */
+function addMonthStr(dateStr: string): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
 /**
  * When a scheduled message should go out — mirrors SQL bk_send_at():
  *  confirmation → now
  *  pre_arrival  → (check_in − N days) at HH:MM Muscat; if already past, now + 3 min
+ *  check_in_day → check_in at HH:MM Muscat; booked later that day, now + 30 min
  *  post_stay    → (check_out + N days) at HH:MM Muscat
+ *  return_offer → one month after check_out at HH:MM Muscat
  */
 export function computeSendAt(
-  kind: "confirmation" | "pre_arrival" | "post_stay",
+  kind: "confirmation" | "pre_arrival" | "check_in_day" | "post_stay" | "return_offer",
   checkIn: string,
   checkOut: string,
   schedule: MessagingSchedule = DEFAULT_SCHEDULE,
@@ -64,6 +79,11 @@ export function computeSendAt(
     );
     return at.getTime() < now.getTime() ? new Date(now.getTime() + 3 * 60_000) : at;
   }
+  if (kind === "check_in_day") {
+    const at = muscatDateTime(checkIn, schedule.check_in_day_time);
+    return at.getTime() < now.getTime() ? new Date(now.getTime() + 30 * 60_000) : at;
+  }
+  if (kind === "return_offer") return muscatDateTime(addMonthStr(checkOut), schedule.return_offer_time);
   return muscatDateTime(
     addDaysStr(checkOut, schedule.post_stay_days_after),
     schedule.post_stay_time

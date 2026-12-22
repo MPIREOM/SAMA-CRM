@@ -74,7 +74,7 @@ export async function setChannelEnabled(input: unknown): Promise<ActionResult> {
 }
 
 const TestSchema = z.object({
-  kind: z.enum(["confirmation", "pre_arrival", "post_stay"]),
+  kind: z.enum(["confirmation", "pre_arrival", "check_in_day", "post_stay", "return_offer"]),
   channel: z.enum(["email", "whatsapp"]),
   to: z.string().trim().min(3).max(200),
 });

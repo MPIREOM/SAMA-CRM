@@ -27,7 +27,7 @@ import { decideRetry, shouldSkip, staleLockCutoff, type SkipConsent } from "./de
 import { sendGuestEmail } from "./providers/email";
 import { sendWhatsApp } from "./providers/whatsapp";
 import { buildContext, buildMessage, sampleContext } from "./templates";
-import { isMarketingKind, isChannel, isMessageKind, toLocale } from "./types";
+import { isMarketingMessage, isChannel, isMessageKind, toLocale } from "./types";
 import type { BuiltMessage, Channel, DispatchSummary, Locale, MessageKind } from "./types";
 
 export type { MessageKind, DispatchSummary } from "./types";
@@ -130,6 +130,10 @@ async function sendBuilt(channel: Channel, recipient: string, built: BuiltMessag
     };
   }
   const e = built.email;
+  if (!e) {
+    const reason = "This message goes by WhatsApp only";
+    return { ok: false, stubbed: false, retryable: false, messageId: null, error: reason, reason, recipient, payload: {}, body: "" };
+  }
   const r = await sendGuestEmail(recipient, e.subject, e.html, e.text);
   return {
     ok: r.ok,
@@ -184,15 +188,15 @@ async function writeCrmMessage(
   if (error) logger.warn(SCOPE, "CRM messages insert failed", { error: error.message, booking_id: booking.id });
 }
 
-/** Marketing consent of the guest's CRM contact — the post-stay offer needs it. Unreadable counts as not given. */
+/** Marketing consent and market of the guest's CRM contact — marketing content needs them. Unreadable counts as not given. */
 async function marketingConsent(admin: Admin, contactId: string | null): Promise<SkipConsent> {
   if (!contactId) return { marketing: null };
-  const { data, error } = await admin.from("contacts").select("consent").eq("id", contactId).maybeSingle();
+  const { data, error } = await admin.from("contacts").select("consent, market").eq("id", contactId).maybeSingle();
   if (error) {
     logger.warn(SCOPE, "contact consent read failed", { contact_id: contactId, error: error.message });
     return { marketing: null };
   }
-  return { marketing: data?.consent ?? null };
+  return { marketing: data?.consent ?? null, market: data?.market ?? null };
 }
 
 async function updateRow(admin: Admin, id: string, patch: Partial<BkScheduledMessage>): Promise<void> {
@@ -219,7 +223,7 @@ async function processRow(admin: Admin, row: BkScheduledMessage, settings: AllSe
     const channel: Channel = row.channel;
 
     const booking = await getBookingById(row.booking_id);
-    const consent = booking && isMarketingKind(kind) ? await marketingConsent(admin, booking.contact_id) : { marketing: null };
+    const consent = booking && isMarketingMessage(kind, channel) ? await marketingConsent(admin, booking.contact_id) : { marketing: null };
     const skip = shouldSkip(booking, settings, row, consent);
     if (skip.skip || !booking) {
       const reason = skip.skip ? skip.reason : "booking_not_found";

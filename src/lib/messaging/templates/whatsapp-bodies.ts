@@ -1,21 +1,34 @@
-// The EXACT Meta template bodies (confirmation + pre-arrival are Utility,
-// post-stay is Marketing because of its offer; languages en + ar) as
+// The EXACT Meta template bodies (confirmation, pre-arrival and post-stay are
+// Utility; the check-in day guide and the one-month offer are Marketing;
+// languages en + ar) as
 // submitted in WhatsApp Manager — see docs/message-content.md. They are not
 // sent (Meta holds the approved body); we keep them to render what the guest
 // reads for the CRM inbox, the message log and the admin preview.
 import type { Locale, MessageKind } from "../types";
 
+/** Places the check-in day guide sends guests to (given by the owner, 22 Dec 2026). */
+export const ACTIVITY_LINKS = {
+  zipline: "https://www.apexzipline.com",
+  coffee: "https://www.instagram.com/thepeak.oman",
+  /** Trailhead of the W18b village walk, close to the hotel. */
+  villages: "https://maps.app.goo.gl/6VdHMhSt5ygPsWBFA",
+} as const;
+
 export const DEFAULT_TEMPLATE_NAMES: Record<MessageKind, string> = {
   confirmation: "sama_booking_confirmation",
   pre_arrival: "sama_pre_arrival_guide",
+  check_in_day: "sama_check_in_day",
   post_stay: "sama_post_stay_review",
+  return_offer: "sama_return_offer",
 };
 
 /** Number of {{n}} body parameters each template takes — contractual. */
 export const TEMPLATE_PARAM_COUNT: Record<MessageKind, number> = {
-  confirmation: 7,
+  confirmation: 8,
   pre_arrival: 3,
-  post_stay: 2,
+  check_in_day: 1,
+  post_stay: 4,
+  return_offer: 2,
 };
 
 export const WHATSAPP_BODIES: Record<MessageKind, Record<Locale, string>> = {
@@ -28,6 +41,7 @@ export const WHATSAPP_BODIES: Record<MessageKind, Record<Locale, string>> = {
       "Check-out: {{5}} (by 12:00 PM)",
       "Nights: {{6}}",
       "Total: OMR {{7}} — payable at the hotel, no payment needed now.",
+      "Hotel location: {{8}}",
       "To change or cancel your booking, reply to this message.",
     ].join("\n"),
     ar: [
@@ -38,6 +52,7 @@ export const WHATSAPP_BODIES: Record<MessageKind, Record<Locale, string>> = {
       "تسجيل المغادرة: {{5}} (حتى الساعة 12:00 ظهراً)",
       "عدد الليالي: {{6}}",
       "الإجمالي: {{7}} ر.ع — يُدفع في الفندق، ولا يلزم أي دفع الآن.",
+      "موقع الفندق: {{8}}",
       "لتعديل الحجز أو إلغائه، يُرجى الرد على هذه الرسالة.",
     ].join("\n"),
   },
@@ -61,16 +76,46 @@ export const WHATSAPP_BODIES: Record<MessageKind, Record<Locale, string>> = {
       "نراكم قريباً في فندق سما ☕",
     ].join("\n"),
   },
-  post_stay: {
+  check_in_day: {
     en: [
-      "Thank you for staying with us, {{1}} 🌿 We hope the mountain air did you good.",
-      "If you have a minute, a short review helps us a lot: {{2}}",
-      "Come back anytime — use code SAMA10 for 10% off your next direct booking.",
+      "Hello {{1}}, your stay at Sama Hotel starts today! Three things to enjoy during your visit:",
+      `🚡 APEX Zipline, the second longest zipline in Oman, right next to the hotel: ${ACTIVITY_LINKS.zipline}`,
+      `☕ The Peak, our specialty coffee shop: ${ACTIVITY_LINKS.coffee}`,
+      `🥾 A walk through the three villages. The trail starts close to the hotel: ${ACTIVITY_LINKS.villages}`,
+      "Need anything during your stay? Just reply to this message.",
+      "Reply STOP to stop promotional messages.",
     ].join("\n"),
     ar: [
-      "شكراً لإقامتكم معنا {{1}} 🌿 نأمل أن تكونوا قد استمتعتم بأجواء الجبل.",
-      "إن سمح وقتكم، يسعدنا تقييمكم القصير لنا هنا: {{2}}",
-      "نرحب بكم دائماً — استخدموا الرمز SAMA10 للحصول على خصم 10٪ على حجزكم المباشر القادم.",
+      "أهلاً {{1}}، تبدأ إقامتكم في فندق سما اليوم! ثلاث تجارب تستمتعون بها خلال زيارتكم:",
+      `🚡 أبكس زيبلاين، ثاني أطول زيبلاين في عُمان، بجوار الفندق: ${ACTIVITY_LINKS.zipline}`,
+      `☕ ذا بيك، مقهانا للقهوة المختصة: ${ACTIVITY_LINKS.coffee}`,
+      `🥾 المشي بين القرى الثلاث، ويبدأ المسار بالقرب من الفندق: ${ACTIVITY_LINKS.villages}`,
+      "لأي طلب خلال إقامتكم، يُرجى الرد على هذه الرسالة.",
+      "لإيقاف الرسائل الترويجية أرسلوا: إيقاف",
+    ].join("\n"),
+  },
+  post_stay: {
+    en: [
+      "Thank you for staying with us, {{1}} 🌿 We hope the mountain air did you good during your stay from {{2}} to {{3}}.",
+      "If you have a minute, a short review of your stay helps us a lot: {{4}}",
+      "Is there anything we could have done better? Just reply to this message.",
+    ].join("\n"),
+    ar: [
+      "شكراً لإقامتكم معنا {{1}} 🌿 نأمل أن تكونوا قد استمتعتم بأجواء الجبل خلال إقامتكم من {{2}} إلى {{3}}.",
+      "إن سمح وقتكم، يسعدنا تقييمكم القصير لإقامتكم هنا: {{4}}",
+      "هل كان بإمكاننا تقديم ما هو أفضل؟ يُرجى الرد على هذه الرسالة.",
+    ].join("\n"),
+  },
+  return_offer: {
+    en: [
+      "Hello {{1}}, it's been a month since your stay at Sama Hotel, and we'd love to welcome you back 🌿",
+      "Use code SAMA10 for 10% off your next direct booking: {{2}}",
+      "Reply STOP to stop promotional messages.",
+    ].join("\n"),
+    ar: [
+      "مرحباً {{1}}، مرّ شهر على إقامتكم في فندق سما، ويسعدنا أن نستقبلكم من جديد 🌿",
+      "استخدموا الرمز SAMA10 للحصول على خصم 10٪ على حجزكم المباشر القادم: {{2}}",
+      "لإيقاف الرسائل الترويجية أرسلوا: إيقاف",
     ].join("\n"),
   },
 };

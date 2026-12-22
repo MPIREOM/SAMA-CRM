@@ -382,12 +382,13 @@ function upsertContact(db: Db, name: string, phone: string, email: string | null
   return row.id as string;
 }
 
-/** bk_schedule_booking_messages(): six rows, idempotent. */
+/** bk_schedule_booking_messages(): eight rows, idempotent. */
 function scheduleMessages(db: Db, bookingId: string): void {
   const b = db.rows("bk_bookings").find((r) => r.id === bookingId);
   if (!b) return;
-  for (const kind of ["confirmation", "pre_arrival", "post_stay"]) {
-    for (const channel of ["email", "whatsapp"]) {
+  for (const kind of ["confirmation", "pre_arrival", "check_in_day", "post_stay", "return_offer"]) {
+    // Migration 0017: the check-in day guide and the one-month offer are WhatsApp only.
+    for (const channel of kind === "check_in_day" || kind === "return_offer" ? ["whatsapp"] : ["email", "whatsapp"]) {
       db.insert(
         "bk_scheduled_messages",
         [

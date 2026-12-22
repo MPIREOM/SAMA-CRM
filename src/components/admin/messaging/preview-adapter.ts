@@ -1,13 +1,14 @@
 import "server-only";
 
 import { logger } from "@/lib/logger";
+import type { BkMessageKind } from "@/lib/database.types";
 
 // Thin adapter around the Phase-3 messaging modules. `@/lib/messaging/templates`
 // (renderPreview) and `sendTest` on `@/lib/messaging/dispatch` do not exist yet;
 // the dynamic import below resolves them at runtime when they land and falls
 // back to a "not built yet" state until then, so this code compiles today.
 
-export type PreviewKind = "confirmation" | "pre_arrival" | "post_stay";
+export type PreviewKind = BkMessageKind;
 export type PreviewChannel = "email" | "whatsapp";
 export type PreviewLocale = "en" | "ar";
 

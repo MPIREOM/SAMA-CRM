@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   computeSendAt,
+  DEFAULT_SCHEDULE,
   formatLongDate,
   hoursUntilCheckIn,
   muscatDateTime,
@@ -38,6 +39,18 @@ describe("scheduled send times (mirror of bk_send_at)", () => {
     expect(at.toISOString()).toBe("2026-09-07T12:03:00.000Z");
   });
 
+  it("check-in day guide = 16:00 Muscat that day, or 30 minutes after a later booking", () => {
+    expect(computeSendAt("check_in_day", "2026-09-17", "2026-09-19", undefined, now).toISOString()).toBe("2026-09-17T12:00:00.000Z");
+    const late = new Date("2026-09-17T14:00:00Z");
+    expect(computeSendAt("check_in_day", "2026-09-17", "2026-09-19", undefined, late).toISOString()).toBe("2026-09-17T14:30:00.000Z");
+  });
+
+  it("one-month offer = same day next month at 11:00 Muscat, clamped to short months", () => {
+    expect(computeSendAt("return_offer", "2026-09-17", "2026-09-19", undefined, now).toISOString()).toBe("2026-10-19T07:00:00.000Z");
+    expect(computeSendAt("return_offer", "2027-01-30", "2027-01-31", undefined, now).toISOString()).toBe("2027-02-28T07:00:00.000Z");
+    expect(computeSendAt("return_offer", "2026-12-30", "2026-12-31", undefined, now).toISOString()).toBe("2027-01-31T07:00:00.000Z");
+  });
+
   it("confirmation is immediate", () => {
     expect(computeSendAt("confirmation", "2026-09-17", "2026-09-19", undefined, now)).toBe(now);
   });
@@ -47,7 +60,7 @@ describe("scheduled send times (mirror of bk_send_at)", () => {
       "post_stay",
       "2026-09-17",
       "2026-09-19",
-      { pre_arrival_days_before: 2, pre_arrival_time: "09:30", post_stay_days_after: 2, post_stay_time: "18:15" },
+      { ...DEFAULT_SCHEDULE, pre_arrival_days_before: 2, pre_arrival_time: "09:30", post_stay_days_after: 2, post_stay_time: "18:15" },
       now
     );
     expect(at.toISOString()).toBe("2026-09-21T14:15:00.000Z");

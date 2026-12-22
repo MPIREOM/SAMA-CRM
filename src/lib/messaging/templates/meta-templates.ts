@@ -20,16 +20,24 @@ export const META_LANGUAGE_CODES: Record<Locale, string> = { en: "en", ar: "ar" 
 /** Sample values shown to Meta's reviewers, one per {{n}}, in order. */
 export const TEMPLATE_EXAMPLES: Record<MessageKind, Record<Locale, string[]>> = {
   confirmation: {
-    en: ["Ahmed Al Nabhani", "SAMA-26-K7P3QX", "Deluxe Room — Mountain & Sunset View", "Thu, 17 Sep 2026", "Sat, 19 Sep 2026", "2", "129.276"],
-    ar: ["أحمد النبهاني", "SAMA-26-K7P3QX", "غرفة ديلوكس — إطلالة الجبل والغروب", "الخميس، 17 سبتمبر 2026", "السبت، 19 سبتمبر 2026", "2", "129.276"],
+    en: ["Ahmed Al Nabhani", "SAMA-26-K7P3QX", "Deluxe Room — Mountain & Sunset View", "Thu, 17 Sep 2026", "Sat, 19 Sep 2026", "2", "129.276", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],
+    ar: ["أحمد النبهاني", "SAMA-26-K7P3QX", "غرفة ديلوكس — إطلالة الجبل والغروب", "الخميس، 17 سبتمبر 2026", "السبت، 19 سبتمبر 2026", "2", "129.276", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],
   },
   pre_arrival: {
     en: ["Ahmed Al Nabhani", "Thu, 17 Sep 2026", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],
     ar: ["أحمد النبهاني", "الخميس، 17 سبتمبر 2026", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],
   },
+  check_in_day: {
+    en: ["Ahmed Al Nabhani"],
+    ar: ["أحمد النبهاني"],
+  },
   post_stay: {
-    en: ["Ahmed Al Nabhani", "https://g.page/r/sama-hotel/review"],
-    ar: ["أحمد النبهاني", "https://g.page/r/sama-hotel/review"],
+    en: ["Ahmed Al Nabhani", "Thu, 17 Sep 2026", "Sat, 19 Sep 2026", "https://g.page/r/sama-hotel/review"],
+    ar: ["أحمد النبهاني", "الخميس، 17 سبتمبر 2026", "السبت، 19 سبتمبر 2026", "https://g.page/r/sama-hotel/review"],
+  },
+  return_offer: {
+    en: ["Ahmed Al Nabhani", "https://www.samahotel.net"],
+    ar: ["أحمد النبهاني", "https://www.samahotel.net"],
   },
 };
 
@@ -40,13 +48,13 @@ export interface MetaTemplateDefinition {
   name: string;
   /** Meta language code. */
   language: string;
-  /** UTILITY for the operational messages, MARKETING for the post-stay offer (MESSAGE_KIND_CATEGORY). */
+  /** UTILITY for the operational messages, MARKETING for the check-in day guide and the one-month offer (MESSAGE_KIND_CATEGORY). */
   category: MessageCategory;
   body: string;
   examples: string[];
 }
 
-/** All 3 kinds × 2 languages, using the configured (or default) template names. */
+/** Every kind × 2 languages, using the configured (or default) template names. */
 export function metaTemplateDefinitions(names: Partial<Record<MessageKind, string>> = {}): MetaTemplateDefinition[] {
   const out: MetaTemplateDefinition[] = [];
   for (const kind of MESSAGE_KINDS) {

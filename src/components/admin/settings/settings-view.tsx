@@ -71,6 +71,8 @@ const STR = {
   preDays: { en: "Pre-arrival: days before check-in", ar: "قبل الوصول: أيام قبل تاريخ الوصول" },
   preTime: { en: "Pre-arrival: send time (Muscat)", ar: "قبل الوصول: وقت الإرسال (مسقط)" },
   postDays: { en: "Post-stay: days after check-out", ar: "بعد الإقامة: أيام بعد المغادرة" },
+  checkInDayTime: { en: "Check-in day guide: send time (Muscat)", ar: "دليل يوم الوصول: وقت الإرسال (مسقط)" },
+  returnTime: { en: "One-month offer: send time (Muscat)", ar: "عرض بعد شهر: وقت الإرسال (مسقط)" },
   postTime: { en: "Post-stay: send time (Muscat)", ar: "بعد الإقامة: وقت الإرسال (مسقط)" },
   promo: { en: "Promo codes", ar: "رموز الخصم" },
   code: { en: "Code", ar: "الرمز" },
@@ -249,6 +251,14 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
                 <div>
                   <Label htmlFor="m-post-t">{STR.postTime[lang]}</Label>
                   <Input id="m-post-t" type="time" value={s.post_stay_time} onChange={(e) => set("post_stay_time", e.target.value)} />
+                </div>
+                <div>
+                  <Label htmlFor="m-day-t">{STR.checkInDayTime[lang]}</Label>
+                  <Input id="m-day-t" type="time" value={s.check_in_day_time} onChange={(e) => set("check_in_day_time", e.target.value)} />
+                </div>
+                <div>
+                  <Label htmlFor="m-ret-t">{STR.returnTime[lang]}</Label>
+                  <Input id="m-ret-t" type="time" value={s.return_offer_time} onChange={(e) => set("return_offer_time", e.target.value)} />
                 </div>
               </div>
             )}

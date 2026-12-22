@@ -10,8 +10,8 @@ describe("meta template definitions", () => {
     expect(defs).toHaveLength(MESSAGE_KINDS.length * 2);
     const keys = new Set(defs.map((d) => `${d.name}:${d.language}`));
     expect(keys.size).toBe(defs.length);
-    // Post-stay carries the returning-guest offer → Meta classifies it as marketing.
-    for (const d of defs) expect(d.category).toBe(d.kind === "post_stay" ? "MARKETING" : "UTILITY");
+    // The zipline / coffee shop tips and the returning-guest offer are marketing to Meta.
+    for (const d of defs) expect(d.category).toBe(d.kind === "check_in_day" || d.kind === "return_offer" ? "MARKETING" : "UTILITY");
   });
 
   it("uses the default names unless overridden", () => {
@@ -33,15 +33,23 @@ describe("meta template definitions", () => {
     for (const d of defs) expect(d.body).toBe(WHATSAPP_BODIES[d.kind][d.locale]);
   });
 
+  it("keeps the offer out of every message but the one-month one, and gives marketing ones an opt-out line", () => {
+    for (const d of defs) {
+      expect(/SAMA10|%|٪/.test(d.body)).toBe(d.kind === "return_offer");
+      expect(/STOP|إيقاف/.test(d.body)).toBe(d.category === "MARKETING");
+      expect(d.body).not.toMatch(/utm_|g_st=/);
+    }
+  });
+
   it("language codes equal the locale the dispatcher passes as langCode", () => {
     expect(META_LANGUAGE_CODES).toEqual({ en: "en", ar: "ar" });
   });
 
   it("flags structural problems Meta would reject", () => {
-    expect(templateBodyIssues({ kind: "post_stay", name: "Bad Name", body: "{{1}} hi {{2}}", examples: ["a"] })).toEqual(
+    expect(templateBodyIssues({ kind: "return_offer", name: "Bad Name", body: "{{1}} hi {{2}}", examples: ["a"] })).toEqual(
       expect.arrayContaining([expect.stringContaining("example"), expect.stringContaining("start or end"), expect.stringContaining("lowercase")])
     );
-    expect(templateBodyIssues({ kind: "post_stay", name: "ok_name", body: "Hi {{2}} and {{1}} bye", examples: ["a", "b"] })).toEqual([
+    expect(templateBodyIssues({ kind: "return_offer", name: "ok_name", body: "Hi {{2}} and {{1}} bye", examples: ["a", "b"] })).toEqual([
       "variables must be numbered {{1}}..{{n}} in order",
     ]);
   });

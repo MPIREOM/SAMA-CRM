@@ -47,6 +47,8 @@ export default async function SettingsPage() {
           pre_arrival_time: settings.messaging.pre_arrival_time,
           post_stay_days_after: settings.messaging.post_stay_days_after,
           post_stay_time: settings.messaging.post_stay_time,
+          check_in_day_time: settings.messaging.check_in_day_time,
+          return_offer_time: settings.messaging.return_offer_time,
         }}
         promo={settings.promo}
         cronDispatchUrl={settings.cron.dispatch_url}

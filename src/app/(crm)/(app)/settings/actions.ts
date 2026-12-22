@@ -53,6 +53,8 @@ const SCHEMAS = {
     pre_arrival_time: time,
     post_stay_days_after: z.number().int().min(0).max(30),
     post_stay_time: time,
+    check_in_day_time: time,
+    return_offer_time: time,
   }),
   promo: z.object({
     codes: z

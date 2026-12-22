@@ -1315,7 +1315,7 @@ export type BkBookingStatus =
   | "cancelled"
   | "no_show"
 export type BkBookingSource = "website" | "staff" | "phone" | "walk_in" | "ota"
-export type BkMessageKind = "confirmation" | "pre_arrival" | "post_stay"
+export type BkMessageKind = "confirmation" | "pre_arrival" | "check_in_day" | "post_stay" | "return_offer"
 export type BkScheduledStatus =
   | "pending"
   | "sending"

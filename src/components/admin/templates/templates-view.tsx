@@ -53,7 +53,7 @@ const STR = {
   count: { en: "templates", ar: "قوالب" },
 } satisfies Strings;
 
-const ENGINE_NAMES = ["sama_booking_confirmation", "sama_pre_arrival_guide", "sama_post_stay_review"];
+const ENGINE_NAMES = ["sama_booking_confirmation", "sama_pre_arrival_guide", "sama_check_in_day", "sama_post_stay_review", "sama_return_offer"];
 
 function statusVariant(status: string): "green" | "gold" | "red" | "gray" {
   if (status === "APPROVED") return "green";

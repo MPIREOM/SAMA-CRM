@@ -2,10 +2,12 @@
 import type { AllSettings } from "@/lib/bk/types";
 import { nextRetryAt } from "@/lib/booking-engine/dates";
 import type { BkBooking, BkScheduledMessage } from "@/lib/database.types";
-import { isMarketingKind } from "./types";
+import { muscatDateTime, muscatToday } from "@/lib/booking-engine/dates";
+import { canReceiveWhatsAppMarketing } from "@/lib/phone";
+import { isMarketingMessage } from "./types";
 
 /** Minimal shapes so tests (and callers) don't need full rows. */
-export type SkipBooking = Pick<BkBooking, "status" | "guest_email" | "guest_phone">;
+export type SkipBooking = Pick<BkBooking, "status" | "guest_email" | "guest_phone" | "check_in">;
 export type SkipRow = Pick<BkScheduledMessage, "channel" | "kind">;
 export type SkipSettings = Pick<AllSettings["messaging"], "email_enabled" | "whatsapp_enabled">;
 
@@ -14,7 +16,12 @@ export type SkipDecision = { skip: true; reason: string } | { skip: false };
 /** Marketing consent of the guest's CRM contact (`contacts.consent`); null when unknown or no contact. */
 export interface SkipConsent {
   marketing: boolean | null;
+  /** contacts.market — WhatsApp marketing goes to Oman and GCC numbers only. */
+  market?: string | null;
 }
+
+/** The check-in day guide is never sent later than this, Muscat time. */
+export const CHECK_IN_DAY_LATEST = "22:00";
 
 export const INACTIVE_BOOKING_STATUSES = new Set(["cancelled", "no_show"]);
 
@@ -27,13 +34,21 @@ export function shouldSkip(
   booking: SkipBooking | null | undefined,
   settings: { messaging: SkipSettings },
   row: SkipRow,
-  consent: SkipConsent = { marketing: null }
+  consent: SkipConsent = { marketing: null },
+  now: Date = new Date()
 ): SkipDecision {
   if (!booking) return { skip: true, reason: "booking_not_found" };
   if (INACTIVE_BOOKING_STATUSES.has(booking.status)) return { skip: true, reason: `booking_${booking.status}` };
-  // Marketing kinds (the post-stay offer) go out on any channel only with
-  // marketing consent — the promise made on /terms. Unknown counts as no.
-  if (isMarketingKind(row.kind) && consent.marketing !== true) return { skip: true, reason: "no_marketing_consent" };
+  // "Your stay starts today" is only true on that day (late retry, moved dates).
+  if (row.kind === "check_in_day" && (booking.check_in !== muscatToday(now) || now >= muscatDateTime(booking.check_in, CHECK_IN_DAY_LATEST))) {
+    return { skip: true, reason: "not_check_in_day" };
+  }
+  // Marketing content goes out only with marketing consent — the promise made
+  // on /terms. Unknown counts as no. On WhatsApp only to Oman and GCC numbers.
+  if (isMarketingMessage(row.kind, row.channel)) {
+    if (consent.marketing !== true) return { skip: true, reason: "no_marketing_consent" };
+    if (row.channel === "whatsapp" && !canReceiveWhatsAppMarketing(consent.market ?? null)) return { skip: true, reason: "market_not_allowed" };
+  }
   if (row.channel === "email") {
     if (!settings.messaging.email_enabled) return { skip: true, reason: "email_disabled" };
     if (!booking.guest_email || !booking.guest_email.trim()) return { skip: true, reason: "no_email" };

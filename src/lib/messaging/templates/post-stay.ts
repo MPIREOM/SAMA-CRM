@@ -1,15 +1,17 @@
-// Post-stay thank-you — WhatsApp `sama_post_stay_review` (2 params) + email.
+// Post-stay thank-you — WhatsApp `sama_post_stay_review` (4 params) + email.
+// The WhatsApp text names the stay and carries no offer, so it is Utility. The
+// email still has the SAMA10 code and therefore needs marketing consent.
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
 import type { Block } from "./email-shell";
 import { renderGuestEmail } from "./guest-shell";
-import { contactsBlock, emailFooter, firstName, guestName, hotelName, pick } from "./shared";
+import { contactsBlock, emailFooter, firstName, guestName, hotelName, longDate, pick } from "./shared";
 import { cleanParam, DEFAULT_TEMPLATE_NAMES, renderWhatsAppBody } from "./whatsapp-bodies";
 
 export const RETURNING_GUEST_CODE = "SAMA10";
 
-/** {{1}} name · {{2}} review link (Google → TripAdvisor → website, never empty). */
-export function postStayParams(ctx: TemplateContext): string[] {
-  return [guestName(ctx), cleanParam(ctx.links.review)];
+/** {{1}} name · {{2}} check-in · {{3}} check-out · {{4}} review link (Google → TripAdvisor → website, never empty). */
+export function postStayParams(ctx: TemplateContext, locale: Locale): string[] {
+  return [guestName(ctx), longDate(ctx.booking.check_in, locale), longDate(ctx.booking.check_out, locale), cleanParam(ctx.links.review)];
 }
 
 export function postStaySubject(ctx: TemplateContext, locale: Locale): string {
@@ -21,7 +23,7 @@ export function postStaySubject(ctx: TemplateContext, locale: Locale): string {
 }
 
 export function buildPostStay(ctx: TemplateContext, locale: Locale): BuiltMessage {
-  const params = postStayParams(ctx);
+  const params = postStayParams(ctx, locale);
   const templateName = ctx.settings.messaging.whatsapp_templates.post_stay || DEFAULT_TEMPLATE_NAMES.post_stay;
 
   const reviewButtons: { label: string; url: string; secondary?: boolean }[] = [];

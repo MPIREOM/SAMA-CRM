@@ -1,14 +1,16 @@
 # Guest messaging — message content (source of truth)
 
 Everything the booking engine sends to guests, in both languages. WhatsApp
-bodies below are the EXACT texts submitted to Meta (category **Utility**,
-languages `en` + `ar`). Code lives in `src/lib/messaging/`:
+bodies below are the EXACT texts submitted to Meta (languages `en` + `ar`;
+the category is in each heading). Code lives in `src/lib/messaging/`:
 
 | Kind | WhatsApp template (Meta) | Builder | Sent |
 |---|---|---|---|
 | `confirmation` | `sama_booking_confirmation` | `templates/confirmation.ts` | immediately after `bk_create_booking` (inline `dispatchForBooking`), cron as safety net |
 | `pre_arrival` | `sama_pre_arrival_guide` | `templates/pre-arrival.ts` | `messaging.pre_arrival_days_before` days before check-in at `pre_arrival_time` (default 3 days, 10:00 Muscat) |
+| `check_in_day` | `sama_check_in_day` | `templates/check-in-day.ts` | check-in day at `messaging.check_in_day_time` (default 16:00 Muscat), WhatsApp only |
 | `post_stay` | `sama_post_stay_review` | `templates/post-stay.ts` | `messaging.post_stay_days_after` days after check-out at `post_stay_time` (default 1 day, 11:00 Muscat) |
+| `return_offer` | `sama_return_offer` | `templates/return-offer.ts` | one month after check-out at `messaging.return_offer_time` (default 11:00 Muscat), WhatsApp only |
 
 Template names are configurable in `bk_settings.messaging.whatsapp_templates`
 (defaults above). The guest's `preferred_lang` (`en` | `ar`) picks the language
@@ -23,9 +25,9 @@ code sent to Meta and the email language.
   date with **Latin digits** (AR). Money: `formatOmr(total)` → `165.110`.
 - Room name: `bk_room_types.name_en` / `name_ar`. Nights: whole number as a string.
 - Guest name: `bk_bookings.guest_name` as entered (whitespace collapsed).
-- Review link (post-stay `{{2}}`): `settings.reviews.google` if set, else
+- Review link (post-stay `{{4}}`): `settings.reviews.google` if set, else
   `settings.reviews.tripadvisor`, else `settings.contact.website`. Never empty.
-- Directions link (pre-arrival `{{3}}`): `settings.contact.maps_link`.
+- Directions link (pre-arrival `{{3}}`, confirmation `{{8}}`): `settings.contact.maps_link`.
 - Pay at the hotel — say it everywhere. No online payment exists.
 - Add-ons (APEX Zipline, 4WD transfers — `bk_booking_addons`, migration 0010):
   `bk_bookings.total_omr` already includes them, so the WhatsApp totals are
@@ -52,6 +54,7 @@ Parameters (order is contractual — `{{n}}` ↔ index `n-1` of `params`):
 | `{{5}}` | check-out long date | `Sat, 19 Sep 2026` |
 | `{{6}}` | nights | `2` |
 | `{{7}}` | total in OMR, 3 dp, **number only** (the body carries the currency) | `129.276` |
+| `{{8}}` | hotel location (`settings.contact.maps_link`) | `https://maps.app.goo.gl/YC7RXydtYz61cFZj9` |
 
 ### en
 ```
@@ -62,6 +65,7 @@ Check-in: {{4}} (from 2:00 PM)
 Check-out: {{5}} (by 12:00 PM)
 Nights: {{6}}
 Total: OMR {{7}} — payable at the hotel, no payment needed now.
+Hotel location: {{8}}
 To change or cancel your booking, reply to this message.
 ```
 
@@ -74,6 +78,7 @@ To change or cancel your booking, reply to this message.
 تسجيل المغادرة: {{5}} (حتى الساعة 12:00 ظهراً)
 عدد الليالي: {{6}}
 الإجمالي: {{7}} ر.ع — يُدفع في الفندق، ولا يلزم أي دفع الآن.
+موقع الفندق: {{8}}
 لتعديل الحجز أو إلغائه، يُرجى الرد على هذه الرسالة.
 ```
 
@@ -111,27 +116,84 @@ See you soon at Sama Hotel ☕
 
 ---
 
-## 3. `sama_post_stay_review` — Marketing
+## 3. `sama_check_in_day` — Marketing (WhatsApp only)
 
-Category **Marketing** because of the `SAMA10` offer (a review request alone would be utility). The dispatcher therefore sends the post-stay message — WhatsApp *and* email — only to guests whose CRM contact has marketing consent (`contacts.consent`); everyone else is skipped with `no_marketing_consent`. Website bookings create contacts without consent, so consent comes from the check-in kiosk, the inbox guest panel or a `SUBSCRIBE`-style reply.
+What to do during the stay: APEX Zipline, The Peak, the walk through the three villages. It recommends paid activities, so Meta counts it as marketing: it goes only to guests with marketing consent (`contacts.consent`) and an Oman or GCC number, on the check-in day at 16:00 Muscat (booked later that day: 30 minutes after booking), never after 22:00 or on another day. The three links are part of the approved text (`ACTIVITY_LINKS` in `whatsapp-bodies.ts`); changing one means a new review by Meta. "Second longest zipline in Oman" is the owner's claim and stands on the zipline's own site.
 
 | `{{n}}` | Value | Example |
 |---|---|---|
 | `{{1}}` | guest name | `Ahmed Al Nabhani` |
-| `{{2}}` | review link (Google → TripAdvisor → website) | `https://g.page/r/.../review` |
 
 ### en
 ```
-Thank you for staying with us, {{1}} 🌿 We hope the mountain air did you good.
-If you have a minute, a short review helps us a lot: {{2}}
-Come back anytime — use code SAMA10 for 10% off your next direct booking.
+Hello {{1}}, your stay at Sama Hotel starts today! Three things to enjoy during your visit:
+🚡 APEX Zipline, the second longest zipline in Oman, right next to the hotel: https://www.apexzipline.com
+☕ The Peak, our specialty coffee shop: https://www.instagram.com/thepeak.oman
+🥾 A walk through the three villages. The trail starts close to the hotel: https://maps.app.goo.gl/6VdHMhSt5ygPsWBFA
+Need anything during your stay? Just reply to this message.
+Reply STOP to stop promotional messages.
 ```
 
 ### ar
 ```
-شكراً لإقامتكم معنا {{1}} 🌿 نأمل أن تكونوا قد استمتعتم بأجواء الجبل.
-إن سمح وقتكم، يسعدنا تقييمكم القصير لنا هنا: {{2}}
-نرحب بكم دائماً — استخدموا الرمز SAMA10 للحصول على خصم 10٪ على حجزكم المباشر القادم.
+أهلاً {{1}}، تبدأ إقامتكم في فندق سما اليوم! ثلاث تجارب تستمتعون بها خلال زيارتكم:
+🚡 أبكس زيبلاين، ثاني أطول زيبلاين في عُمان، بجوار الفندق: https://www.apexzipline.com
+☕ ذا بيك، مقهانا للقهوة المختصة: https://www.instagram.com/thepeak.oman
+🥾 المشي بين القرى الثلاث، ويبدأ المسار بالقرب من الفندق: https://maps.app.goo.gl/6VdHMhSt5ygPsWBFA
+لأي طلب خلال إقامتكم، يُرجى الرد على هذه الرسالة.
+لإيقاف الرسائل الترويجية أرسلوا: إيقاف
+```
+
+---
+
+## 4. `sama_post_stay_review` — Utility
+
+Names the guest's own stay and carries no offer: Meta accepts feedback requests as utility only when they are about one specific interaction. The WhatsApp message goes to every guest. **The post-stay email still carries the SAMA10 code**, so the email keeps needing marketing consent (`isMarketingMessage` in `src/lib/messaging/types.ts`).
+
+| `{{n}}` | Value | Example |
+|---|---|---|
+| `{{1}}` | guest name | `Ahmed Al Nabhani` |
+| `{{2}}` | check-in long date | `Thu, 17 Sep 2026` |
+| `{{3}}` | check-out long date | `Sat, 19 Sep 2026` |
+| `{{4}}` | review link (Google → TripAdvisor → website) | `https://g.page/r/.../review` |
+
+### en
+```
+Thank you for staying with us, {{1}} 🌿 We hope the mountain air did you good during your stay from {{2}} to {{3}}.
+If you have a minute, a short review of your stay helps us a lot: {{4}}
+Is there anything we could have done better? Just reply to this message.
+```
+
+### ar
+```
+شكراً لإقامتكم معنا {{1}} 🌿 نأمل أن تكونوا قد استمتعتم بأجواء الجبل خلال إقامتكم من {{2}} إلى {{3}}.
+إن سمح وقتكم، يسعدنا تقييمكم القصير لإقامتكم هنا: {{4}}
+هل كان بإمكاننا تقديم ما هو أفضل؟ يُرجى الرد على هذه الرسالة.
+```
+
+---
+
+## 5. `sama_return_offer` — Marketing (WhatsApp only)
+
+One month after check-out at 11:00 Muscat, with the SAMA10 code. Only with marketing consent and an Oman or GCC number.
+
+| `{{n}}` | Value | Example |
+|---|---|---|
+| `{{1}}` | guest name | `Ahmed Al Nabhani` |
+| `{{2}}` | hotel website (`settings.contact.website`) | `https://www.samahotel.net` |
+
+### en
+```
+Hello {{1}}, it's been a month since your stay at Sama Hotel, and we'd love to welcome you back 🌿
+Use code SAMA10 for 10% off your next direct booking: {{2}}
+Reply STOP to stop promotional messages.
+```
+
+### ar
+```
+مرحباً {{1}}، مرّ شهر على إقامتكم في فندق سما، ويسعدنا أن نستقبلكم من جديد 🌿
+استخدموا الرمز SAMA10 للحصول على خصم 10٪ على حجزكم المباشر القادم: {{2}}
+لإيقاف الرسائل الترويجية أرسلوا: إيقاف
 ```
 
 ---

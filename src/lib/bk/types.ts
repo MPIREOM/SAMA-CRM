@@ -59,6 +59,9 @@ export interface MessagingSettings extends MessagingSchedule {
     confirmation: string;
     pre_arrival: string;
     post_stay: string;
+    /** Missing in settings saved before migration 0017 — the default name is used then. */
+    check_in_day?: string;
+    return_offer?: string;
   };
   /** Meta WhatsApp Business Account id — fallback when WHATSAPP_BUSINESS_ACCOUNT_ID is unset and discovery fails. */
   whatsapp_business_account_id: string;

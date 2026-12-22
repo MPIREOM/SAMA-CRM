@@ -6,13 +6,14 @@ import { guardPage, loadErrorMessage } from "@/components/admin/server";
 import { NoAccess } from "@/components/admin/no-access";
 import { LoadError } from "@/components/admin/load-error";
 import { MessagingView, type PreviewMap, type QueueRow } from "@/components/admin/messaging/messaging-view";
+import { MESSAGE_KINDS } from "@/components/admin/shared";
 import { renderPreviewSafe, type PreviewChannel, type PreviewKind, type PreviewLocale } from "@/components/admin/messaging/preview-adapter";
 
 export const dynamic = "force-dynamic";
 // The "Try the assistant" box on this page calls the AI model from a server action.
 export const maxDuration = 60;
 
-const KINDS: PreviewKind[] = ["confirmation", "pre_arrival", "post_stay"];
+const KINDS: PreviewKind[] = MESSAGE_KINDS;
 const CHANNELS: PreviewChannel[] = ["email", "whatsapp"];
 const LOCALES: PreviewLocale[] = ["en", "ar"];
 

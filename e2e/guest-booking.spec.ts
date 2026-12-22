@@ -170,7 +170,7 @@ test.describe("guest booking", () => {
     }
 
     const scheduled = await db.rows<{ channel: string; kind: string; status: string }>("bk_scheduled_messages", `select=channel,kind,status&booking_id=eq.${booking.id}`);
-    expect(scheduled).toHaveLength(6);
+    expect(scheduled).toHaveLength(8);
     // The inline dispatcher already ran the confirmation rows (stubbed: no provider env).
     const confirmations = scheduled.filter((s) => s.kind === "confirmation");
     expect(confirmations.map((s) => s.status).sort()).toEqual(["stubbed", "stubbed"]);

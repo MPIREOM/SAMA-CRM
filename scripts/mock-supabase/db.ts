@@ -255,7 +255,7 @@ export const TABLES: Record<string, TableSpec> = {
       id: id(),
       booking_id: col("uuid", { required: true }),
       channel: col("text", { required: true, enum: ["email", "whatsapp"] }),
-      kind: col("text", { required: true, enum: ["confirmation", "pre_arrival", "post_stay"] }),
+      kind: col("text", { required: true, enum: ["confirmation", "pre_arrival", "check_in_day", "post_stay", "return_offer"] }),
       send_at: col("timestamptz", { required: true }),
       status: col("text", { default: () => "pending", enum: MESSAGE_STATUSES }),
       attempts: col("int", { default: () => 0 }),
@@ -545,12 +545,14 @@ export class Db implements DbSettingsReader {
       pre_arrival_time: String(m.pre_arrival_time ?? DEFAULT_SCHEDULE.pre_arrival_time),
       post_stay_days_after: Number(m.post_stay_days_after ?? DEFAULT_SCHEDULE.post_stay_days_after),
       post_stay_time: String(m.post_stay_time ?? DEFAULT_SCHEDULE.post_stay_time),
+      check_in_day_time: String(m.check_in_day_time ?? DEFAULT_SCHEDULE.check_in_day_time),
+      return_offer_time: String(m.return_offer_time ?? DEFAULT_SCHEDULE.return_offer_time),
     };
   }
 
   /** bk_send_at(kind, check_in, check_out) */
   sendAt(kind: string, checkIn: string, checkOut: string): string {
-    if (kind !== "confirmation" && kind !== "pre_arrival" && kind !== "post_stay") {
+    if (kind !== "confirmation" && kind !== "pre_arrival" && kind !== "check_in_day" && kind !== "post_stay" && kind !== "return_offer") {
       throw new DbError("P0001", `unknown_kind ${kind}`);
     }
     return computeSendAt(kind, checkIn, checkOut, this.messagingSchedule()).toISOString();
@@ -835,7 +837,7 @@ export class Db implements DbSettingsReader {
       const datesChanged = b.check_in !== old.check_in || b.check_out !== old.check_out;
       if (datesChanged && b.status !== "cancelled" && b.status !== "no_show") {
         for (const s of this.rows("bk_scheduled_messages")) {
-          if (s.booking_id === b.id && (s.kind === "pre_arrival" || s.kind === "post_stay") && s.status === "pending") {
+          if (s.booking_id === b.id && s.kind !== "confirmation" && s.status === "pending") {
             s.send_at = this.sendAt(String(s.kind), String(b.check_in), String(b.check_out));
             s.updated_at = now();
           }

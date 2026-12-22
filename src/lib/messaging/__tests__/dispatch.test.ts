@@ -105,7 +105,7 @@ describe("dispatchDueMessages", () => {
     expect(phone).toBe("+96899123456");
     expect(template).toBe("sama_booking_confirmation");
     expect(lang).toBe("en");
-    expect(params).toHaveLength(7);
+    expect(params).toHaveLength(8);
     expect(params[1]).toBe("SAMA-26-K7P3QX");
 
     // Email call shape
@@ -126,7 +126,7 @@ describe("dispatchDueMessages", () => {
       provider_message_id: "wamid.1",
       status: "sent",
     });
-    expect((waLog?.payload as { template: string; params: string[] }).params).toHaveLength(7);
+    expect((waLog?.payload as { template: string; params: string[] }).params).toHaveLength(8);
     const emLog = tables.bk_message_log.find((l) => l.channel === "email");
     expect((emLog?.payload as { subject: string; fallback_sender: boolean }).fallback_sender).toBe(false);
 
@@ -245,12 +245,39 @@ describe("dispatchDueMessages", () => {
     const [, template, lang, params] = sendWhatsApp.mock.calls[0] as [string, string, string, string[]];
     expect(template).toBe("sama_post_stay_review");
     expect(lang).toBe("ar");
-    expect(params).toEqual(["أحمد النبهاني", SAMPLE_SETTINGS.contact.website]);
+    expect(params).toEqual(["أحمد النبهاني", expect.stringContaining("سبتمبر"), expect.stringContaining("سبتمبر"), SAMPLE_SETTINGS.contact.website]);
   });
 
-  it("sends the post-stay offer (marketing) only with the contact's marketing consent", async () => {
+  it("sends the thank-you WhatsApp to every guest, its email (with the offer) only with consent", async () => {
+    tables.contacts = [{ id: CONTACT, consent: false, market: "Oman" }];
+    tables.bk_scheduled_messages.push(scheduled("s1", B1, "whatsapp", "post_stay"), scheduled("s2", B1, "email", "post_stay"));
+    expect(await dispatchDueMessages(50)).toMatchObject({ picked: 2, sent: 1, skipped: 1 });
+    expect(row("s1")).toMatchObject({ status: "sent" });
+    expect(row("s2")).toMatchObject({ status: "skipped", last_error: "no_marketing_consent" });
+  });
+
+  it("sends the one-month offer on WhatsApp with consent and an Oman or GCC number", async () => {
+    tables.contacts = [{ id: CONTACT, consent: true, market: "Oman" }];
+    tables.bk_scheduled_messages.push(scheduled("s1", B1, "whatsapp", "return_offer"));
+    await dispatchDueMessages(50);
+    expect(row("s1")).toMatchObject({ status: "sent" });
+    expect((sendWhatsApp.mock.calls[0] as string[])[1]).toBe("sama_return_offer");
+    tables.contacts = [{ id: CONTACT, consent: true, market: "International" }];
+    tables.bk_scheduled_messages.push(scheduled("s3", B2, "whatsapp", "return_offer"));
+    await dispatchDueMessages(50);
+    expect(row("s3")).toMatchObject({ status: "skipped", last_error: "market_not_allowed" });
+  });
+
+  it("a test email of a WhatsApp-only message fails with the reason", async () => {
+    const s = await sendTest("return_offer", "email", "me@example.com");
+    expect(s).toMatchObject({ sent: 0, failed: 1 });
+    expect(s.errors[0]).toContain("WhatsApp only");
+    expect(sendGuestEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends marketing messages only with the contact's marketing consent", async () => {
     tables.contacts = [{ id: CONTACT, consent: false }];
-    tables.bk_scheduled_messages.push(scheduled("s1", B2, "whatsapp", "post_stay"), scheduled("s2", B2, "email", "post_stay"));
+    tables.bk_scheduled_messages.push(scheduled("s1", B2, "whatsapp", "return_offer"), scheduled("s2", B2, "email", "post_stay"));
     const summary = await dispatchDueMessages(50);
     expect(summary).toMatchObject({ picked: 2, sent: 0, skipped: 2 });
     expect(row("s1")).toMatchObject({ status: "skipped", last_error: "no_marketing_consent" });
@@ -261,7 +288,7 @@ describe("dispatchDueMessages", () => {
 
   it("treats a missing contact as no consent, but operational kinds ignore consent", async () => {
     tables.contacts = [];
-    tables.bk_scheduled_messages.push(scheduled("s1", B1, "whatsapp", "post_stay"), scheduled("s2", B1, "whatsapp", "pre_arrival"));
+    tables.bk_scheduled_messages.push(scheduled("s1", B1, "whatsapp", "return_offer"), scheduled("s2", B1, "whatsapp", "pre_arrival"));
     const summary = await dispatchDueMessages(50);
     expect(summary).toMatchObject({ picked: 2, sent: 1, skipped: 1 });
     expect(row("s1")).toMatchObject({ status: "skipped", last_error: "no_marketing_consent" });
@@ -299,7 +326,7 @@ describe("sendTest", () => {
     expect(phone).toBe("+96899475688");
     expect(template).toBe("sama_booking_confirmation");
     expect(lang).toBe("ar");
-    expect(params).toHaveLength(7);
+    expect(params).toHaveLength(8);
     expect(tables.bk_message_log[0]).toMatchObject({ booking_id: null, scheduled_id: null, status: "test", channel: "whatsapp" });
     expect((tables.bk_message_log[0].payload as { test: boolean }).test).toBe(true);
     expect(tables.messages).toHaveLength(0);

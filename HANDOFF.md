@@ -52,17 +52,21 @@ The hotel shares the SAAS project's WhatsApp number (already registered in Meta)
 1. Vercel → project `sama-crm` → Settings → Environment Variables (Production): copy `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` and the verify token from the `saas` project (its name `WHATSAPP_WEBHOOK_VERIFY_TOKEN` is accepted as-is — or use Vercel *shared* variables linked to both projects). Add `WHATSAPP_FORWARD_URL=https://saas-rho-kohl.vercel.app/api/webhooks/whatsapp` and `WHATSAPP_FORWARD_SENDERS=96877332220` (the SAAS admin number). Redeploy.
 2. Open `/messaging/whatsapp`: it shows the token, the number, the WhatsApp Business Account and where webhooks currently point. If the account shows as *unknown*, paste the **WhatsApp Business Account ID** (Meta → WhatsApp → API Setup, next to the phone number id) into the field on the page and save — no redeploy needed.
 3. Press **Point this number's webhooks here** — an alternate callback set on the business phone number itself (Meta's most specific override; account-level is the fallback); the SAAS app's dashboard settings stay as they are. From then on the hotel receives every event and relays the SAAS admins' messages + all delivery receipts to SAAS (guest replies never reach the SAAS bot, which would otherwise answer them with "this is an automated number").
-4. Press **Create / resubmit templates** — creates the missing guest templates in `en` + `ar` (bodies from `docs/message-content.md`) and resubmits rejected ones with the current text and category. Confirmation and pre-arrival are **Utility**; the post-stay message is **Marketing** (it carries the SAMA10 offer) and the dispatcher sends it only to guests with marketing consent. Status shows PENDING → APPROVED, usually within minutes. If Meta rejects one for `INCORRECT_CATEGORY`, the row shows Meta's verdict (e.g. *Meta says: MARKETING*): fix the wording in `src/lib/messaging/templates/whatsapp-bodies.ts` + `docs/message-content.md` (or the category in `MESSAGE_KIND_CATEGORY`, `src/lib/messaging/types.ts`), deploy, press the button again. An approved template whose text or category no longer matches the code gets a per-row **Resubmit** (it goes back to review and cannot be sent until approved again).
+4. Press **Create / resubmit templates** — creates the missing guest templates in `en` + `ar` (bodies from `docs/message-content.md`) and resubmits rejected ones with the current text and category. Confirmation, pre-arrival and post-stay are **Utility**; the check-in day guide and the one-month offer are **Marketing** and the dispatcher sends them only to guests with marketing consent and an Oman or GCC number. Status shows PENDING → APPROVED, usually within minutes. If Meta rejects one for `INCORRECT_CATEGORY`, the row shows Meta's verdict (e.g. *Meta says: MARKETING*): fix the wording in `src/lib/messaging/templates/whatsapp-bodies.ts` + `docs/message-content.md` (or the category in `MESSAGE_KIND_CATEGORY`, `src/lib/messaging/types.ts`), deploy, press the button again. An approved template whose text or category no longer matches the code gets a per-row **Resubmit** (it goes back to review and cannot be sent until approved again).
 5. If the website's "Chat on WhatsApp" number differs from the Cloud API number, press **Use this number on the website**.
 6. `/messaging` → Send test (pre-arrival) to your own phone.
 
 Manual alternative (Meta dashboard) — only if the page cannot reach Meta:
 
-Meta Business Manager → WhatsApp Manager → Message templates → Create. Category **Utility** (post-stay: **Marketing**), one template per language (**English** and **Arabic**), names exactly:
+Meta Business Manager → WhatsApp Manager → Message templates → Create. Category **Utility** unless marked, one template per language (**English** and **Arabic**), names exactly:
 
-1. `sama_booking_confirmation` — 7 variables: {{1}} guest name, {{2}} booking ref, {{3}} room, {{4}} check-in, {{5}} check-out, {{6}} nights, {{7}} total OMR
+1. `sama_booking_confirmation` — 8 variables: {{1}} guest name, {{2}} booking ref, {{3}} room, {{4}} check-in, {{5}} check-out, {{6}} nights, {{7}} total OMR, {{8}} hotel location link
 2. `sama_pre_arrival_guide` — 3 variables: {{1}} guest name, {{2}} check-in date, {{3}} directions link
-3. `sama_post_stay_review` — 2 variables: {{1}} guest name, {{2}} review link
+3. `sama_check_in_day` (**Marketing**) — 1 variable: {{1}} guest name
+4. `sama_post_stay_review` — 4 variables: {{1}} guest name, {{2}} check-in, {{3}} check-out, {{4}} review link
+5. `sama_return_offer` (**Marketing**) — 2 variables: {{1}} guest name, {{2}} website
+
+The check-in day and one-month messages also need migration `0017_guest_message_kinds.sql`, applied after the app is deployed.
 
 The exact body texts to paste are in **`docs/message-content.md`** (they match the code variable-for-variable). Until approval, the queue shows `failed` with "Template … is not approved" and does not retry; press **Retry** in `/messaging` after approval. The webhook URL (`https://<domain>/api/webhooks/whatsapp`) and verify token are the CRM's existing ones — nothing to change in Meta.
 

@@ -21,9 +21,14 @@ import {
 import { YCLOUD_WEBHOOK_EVENTS, ycloudEndpointStatus, ycloudNumber } from "./ycloud/admin";
 import type { WhatsAppSetupStatus } from "@/components/admin/messaging/whatsapp-setup-types";
 
+/** Every guest template name, defaults included (saved settings may predate a kind). */
+function guestTemplateNames(names: Partial<Record<MessageKind, string>>): string[] {
+  return Array.from(new Set(metaTemplateDefinitions(names).map((d) => d.name)));
+}
+
 /** The guest templates and the marketing pack next to what the account holds. */
 function templateSections(
-  templateNames: Record<MessageKind, string>,
+  templateNames: Partial<Record<MessageKind, string>>,
   templatesRes: GraphResult<TemplateStatus[]> | null,
   wabaId: string | null
 ): Pick<WhatsAppSetupStatus, "templates" | "marketing"> {
@@ -77,13 +82,13 @@ function templateSections(
 }
 
 /** The setup page for a number connected through YCloud: same templates, YCloud's own steps 1 and 2. */
-async function loadYCloudSetup(templateNames: Record<MessageKind, string>): Promise<WhatsAppSetupStatus> {
+async function loadYCloudSetup(templateNames: Partial<Record<MessageKind, string>>): Promise<WhatsAppSetupStatus> {
   const env = whatsappEnv();
   const webhookUrl = ycloudWebhookUrl();
   const [numberRes, endpointRes] = await Promise.all([ycloudNumber(), ycloudEndpointStatus(webhookUrl)]);
   const number = numberRes.ok ? numberRes.data : null;
   const wabaId = number?.wabaId ?? null;
-  const templatesRes = wabaId ? await listTemplates(wabaId, [...Object.values(templateNames), ...MARKETING_PACK_NAMES], env) : null;
+  const templatesRes = wabaId ? await listTemplates(wabaId, [...guestTemplateNames(templateNames), ...MARKETING_PACK_NAMES], env) : null;
 
   return {
     ycloud: {
@@ -133,7 +138,7 @@ async function loadYCloudSetup(templateNames: Record<MessageKind, string>): Prom
  * the page.
  */
 export async function loadWhatsAppSetup(
-  templateNames: Record<MessageKind, string>,
+  templateNames: Partial<Record<MessageKind, string>>,
   storedWabaId: string = "",
   storedAppId: string = ""
 ): Promise<WhatsAppSetupStatus> {
@@ -161,7 +166,7 @@ export async function loadWhatsAppSetup(
     getPhoneWebhookConfig(env),
     wabaId ? getWabaSubscribedApps(wabaId, env) : Promise.resolve(null),
     appId && env.appSecret ? getAppSubscriptions(appId, env) : Promise.resolve(null),
-    wabaId ? listTemplates(wabaId, [...Object.values(templateNames), ...MARKETING_PACK_NAMES], env) : Promise.resolve(null),
+    wabaId ? listTemplates(wabaId, [...guestTemplateNames(templateNames), ...MARKETING_PACK_NAMES], env) : Promise.resolve(null),
   ]);
 
   const apps = appsRes?.ok ? appsRes.data : [];

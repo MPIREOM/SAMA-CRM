@@ -191,12 +191,14 @@ export const STAFF_SOURCES: BkBookingSource[] = ["staff", "phone", "walk_in", "o
 // Messaging
 // ---------------------------------------------------------------------------
 
-export const MESSAGE_KINDS: BkMessageKind[] = ["confirmation", "pre_arrival", "post_stay"];
+export const MESSAGE_KINDS: BkMessageKind[] = ["confirmation", "pre_arrival", "check_in_day", "post_stay", "return_offer"];
 
 export const KIND_LABELS: Record<BkMessageKind, Localized> = {
   confirmation: { en: "Confirmation", ar: "تأكيد الحجز" },
   pre_arrival: { en: "Pre-arrival", ar: "قبل الوصول" },
+  check_in_day: { en: "Check-in day", ar: "يوم الوصول" },
   post_stay: { en: "Post-stay", ar: "بعد الإقامة" },
+  return_offer: { en: "One-month offer", ar: "عرض بعد شهر" },
 };
 
 /** Log-only kinds (no scheduled row): the desk's alerts and the guest's cancellation email. */

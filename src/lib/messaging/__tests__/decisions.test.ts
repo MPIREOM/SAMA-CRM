@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decideRetry, shouldSkip, staleLockCutoff } from "../decisions";
 
 const settings = { messaging: { email_enabled: true, whatsapp_enabled: true } };
-const booking = { status: "confirmed", guest_email: "g@example.com", guest_phone: "+96899123456" };
+const booking = { check_in: "2026-09-17", status: "confirmed", guest_email: "g@example.com", guest_phone: "+96899123456" };
 const wa = { channel: "whatsapp", kind: "confirmation" };
 const em = { channel: "email", kind: "confirmation" };
 
@@ -41,15 +41,38 @@ describe("shouldSkip", () => {
     expect(shouldSkip(null, settings, wa)).toEqual({ skip: true, reason: "booking_not_found" });
   });
 
-  it("marketing kinds (the post-stay offer) need marketing consent on every channel", () => {
-    const post = { channel: "whatsapp", kind: "post_stay" };
+  it("the post-stay WhatsApp message is a service message; its email carries the offer and needs consent", () => {
+    expect(shouldSkip(booking, settings, { channel: "whatsapp", kind: "post_stay" }, { marketing: false })).toEqual({ skip: false });
+    expect(shouldSkip(booking, settings, { channel: "email", kind: "post_stay" }, { marketing: false })).toEqual({ skip: true, reason: "no_marketing_consent" });
+    expect(shouldSkip(booking, settings, { channel: "email", kind: "post_stay" }, { marketing: true })).toEqual({ skip: false });
+  });
+
+  it("WhatsApp marketing goes to Oman and GCC numbers only", () => {
+    for (const market of ["International", "Unknown", null]) {
+      expect(shouldSkip(booking, settings, { channel: "whatsapp", kind: "return_offer" }, { marketing: true, market })).toEqual({ skip: true, reason: "market_not_allowed" });
+    }
+    expect(shouldSkip(booking, settings, { channel: "whatsapp", kind: "return_offer" }, { marketing: true, market: "GCC" })).toEqual({ skip: false });
+  });
+
+  it("the check-in day guide goes out on that day only, until 22:00 Muscat", () => {
+    const day = { channel: "whatsapp", kind: "check_in_day" };
+    const yes = { marketing: true, market: "Oman" };
+    expect(shouldSkip(booking, settings, day, yes, new Date("2026-09-17T12:00:00Z"))).toEqual({ skip: false });
+    expect(shouldSkip(booking, settings, day, { marketing: false, market: "Oman" }, new Date("2026-09-17T12:00:00Z"))).toEqual({ skip: true, reason: "no_marketing_consent" });
+    for (const at of ["2026-09-16T12:00:00Z", "2026-09-17T18:00:00Z", "2026-09-18T06:00:00Z"]) {
+      expect(shouldSkip(booking, settings, day, yes, new Date(at))).toEqual({ skip: true, reason: "not_check_in_day" });
+    }
+  });
+
+  it("marketing kinds need marketing consent", () => {
+    const post = { channel: "whatsapp", kind: "return_offer" };
     expect(shouldSkip(booking, settings, post)).toEqual({ skip: true, reason: "no_marketing_consent" });
     expect(shouldSkip(booking, settings, post, { marketing: false })).toEqual({ skip: true, reason: "no_marketing_consent" });
-    expect(shouldSkip(booking, settings, { ...post, channel: "email" }, { marketing: null })).toEqual({
+    expect(shouldSkip(booking, settings, { kind: "post_stay", channel: "email" }, { marketing: null })).toEqual({
       skip: true,
       reason: "no_marketing_consent",
     });
-    expect(shouldSkip(booking, settings, post, { marketing: true })).toEqual({ skip: false });
+    expect(shouldSkip(booking, settings, post, { marketing: true, market: "Oman" })).toEqual({ skip: false });
     // Operational kinds ignore marketing consent…
     expect(shouldSkip(booking, settings, wa, { marketing: false })).toEqual({ skip: false });
     expect(shouldSkip(booking, settings, { channel: "email", kind: "pre_arrival" }, { marketing: false })).toEqual({ skip: false });

@@ -1,4 +1,4 @@
-// Booking confirmation — WhatsApp `sama_booking_confirmation` (7 params) + full email.
+// Booking confirmation — WhatsApp `sama_booking_confirmation` (8 params) + full email.
 import { formatOmr } from "@/lib/booking-engine/pricing";
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
 import type { Block } from "./email-shell";
@@ -24,7 +24,8 @@ import { cleanParam, DEFAULT_TEMPLATE_NAMES, renderWhatsAppBody } from "./whatsa
 
 /**
  * {{1}} name · {{2}} ref · {{3}} room · {{4}} check-in · {{5}} check-out ·
- * {{6}} nights · {{7}} total OMR (number only — the body carries "OMR"/"ر.ع").
+ * {{6}} nights · {{7}} total OMR (number only — the body carries "OMR"/"ر.ع") ·
+ * {{8}} the hotel's Google Maps link (settings.contact.maps_link).
  */
 export function confirmationParams(ctx: TemplateContext, locale: Locale): string[] {
   const b = ctx.booking;
@@ -36,6 +37,7 @@ export function confirmationParams(ctx: TemplateContext, locale: Locale): string
     longDate(b.check_out, locale),
     String(nightsOf(ctx)),
     formatOmr(b.total_omr),
+    cleanParam(ctx.links.maps),
   ];
 }
 
