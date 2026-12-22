@@ -20,6 +20,7 @@ export {
   renderWhatsAppBody,
 } from "./whatsapp-bodies";
 export { renderEmail, type Block, type EmailDocument } from "./email-shell";
+export { renderGuestEmail } from "./guest-shell";
 
 const BUILDERS: Record<MessageKind, (ctx: TemplateContext, locale: Locale) => BuiltMessage> = {
   confirmation: buildConfirmation,

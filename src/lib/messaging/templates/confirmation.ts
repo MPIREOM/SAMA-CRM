@@ -1,12 +1,14 @@
 // Booking confirmation — WhatsApp `sama_booking_confirmation` (7 params) + full email.
 import { formatOmr } from "@/lib/booking-engine/pricing";
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
-import { renderEmail, type Block } from "./email-shell";
+import type { Block } from "./email-shell";
+import { renderGuestEmail } from "./guest-shell";
 import {
   addonItemRows,
   bookingSummaryRows,
   contactsBlock,
   emailFooter,
+  firstName,
   friendlyTime,
   guestName,
   hasTransferUp,
@@ -38,7 +40,7 @@ export function confirmationParams(ctx: TemplateContext, locale: Locale): string
 }
 
 /** Itemised price table (room, discount, taxes, add-ons, total) — shared with the staff alert so both show the same numbers. */
-export function itemisedRows(ctx: TemplateContext, locale: Locale): Block {
+export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Block, { type: "items" }> {
   const b = ctx.booking;
   const t = ctx.settings.taxes;
   const rows: { label: string; value: string; total?: boolean; negative?: boolean }[] = [];
@@ -94,19 +96,12 @@ export function confirmationSubject(ctx: TemplateContext, locale: Locale): strin
 
 export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMessage {
   const b = ctx.booking;
-  const name = guestName(ctx);
   const params = confirmationParams(ctx, locale);
   const templateName = ctx.settings.messaging.whatsapp_templates.confirmation || DEFAULT_TEMPLATE_NAMES.confirmation;
   const days = ctx.settings.messaging.pre_arrival_days_before;
   const checkInTime = friendlyTime(ctx.settings.times.check_in, locale);
 
-  const guestsLine = pick(locale, {
-    en: `${b.adults} ${b.adults === 1 ? "adult" : "adults"}${b.children > 0 ? `, ${b.children} ${b.children === 1 ? "child" : "children"}` : ""}`,
-    ar: `${b.adults} ${b.adults === 1 ? "بالغ" : "بالغين"}${b.children > 0 ? `، ${b.children} ${b.children === 1 ? "طفل" : "أطفال"}` : ""}`,
-  });
-
   const details = bookingSummaryRows(ctx, locale);
-  details.push({ label: pick(locale, { en: "Guests", ar: "الضيوف" }), value: guestsLine });
   const transferUp = hasTransferUp(ctx);
   const pickup = transferUp ? ` ${transferUpLine(locale)}` : "";
   if (b.special_requests && b.special_requests.trim()) {
@@ -119,44 +114,18 @@ export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMe
   const blocks: Block[] = [
     {
       type: "heading",
-      text: pick(locale, {
-        en: `Hello ${name}, your stay at ${hotelName(ctx, locale)}, Jabal Al Akhdar is confirmed 🌄`,
-        ar: `أهلاً ${name}، تم تأكيد حجزكم في ${hotelName(ctx, locale)} – الجبل الأخضر 🌄`,
-      }),
-    },
-    {
-      type: "paragraph",
-      text: pick(locale, {
-        en: `Thank you for booking direct. Your booking reference is **${b.ref}** — keep it handy for check-in and any questions.`,
-        ar: `شكراً لحجزكم المباشر معنا. رقم حجزكم هو **${b.ref}** — احتفظوا به لتسجيل الوصول وأي استفسار.`,
+      text: pick(locale, { en: `${firstName(ctx)}, we're expecting you`, ar: `${firstName(ctx)}، نحن بانتظاركم` }),
+      sub: pick(locale, {
+        en: `Your stay at ${hotelName(ctx, locale)} is confirmed.\nThank you for booking direct.`,
+        ar: `تم تأكيد إقامتكم في ${hotelName(ctx, locale)}.\nشكراً لحجزكم المباشر معنا.`,
       }),
     },
     { type: "details", rows: details },
-    itemisedRows(ctx, locale),
     {
-      type: "callout",
-      title: pick(locale, {
-        en: "Pay at the hotel — no payment needed now",
-        ar: "الدفع في الفندق — لا يلزم أي دفع الآن",
-      }),
-      text: pick(locale, {
-        en: "Settle the total on arrival by cash or card. Nothing has been charged and no card details are required.",
-        ar: "يتم تسديد المبلغ عند الوصول نقداً أو بالبطاقة. لم يتم خصم أي مبلغ ولا حاجة لبيانات البطاقة.",
-      }),
-    },
-    {
-      type: "paragraph",
-      text: pick(locale, {
-        en: `**What happens next?** We'll message you ${days} ${days === 1 ? "day" : "days"} before arrival with directions and mountain tips${transferUp ? "" : " (a 4WD is required for the climb)"}.${pickup} Check-in is from ${checkInTime}. Reply to our WhatsApp message anytime — a real person answers.`,
-        ar: `**ما الخطوة التالية؟** سنراسلكم قبل الوصول بـ ${days} ${days === 1 ? "يوم" : "أيام"} بالاتجاهات وإرشادات الجبل${transferUp ? "" : " (يلزم سيارة دفع رباعي للصعود)"}.${pickup} تسجيل الوصول من الساعة ${checkInTime}. راسلونا على واتساب في أي وقت — يرد عليكم فريقنا شخصياً.`,
-      }),
-    },
-    {
-      type: "paragraph",
-      muted: true,
-      text: pick(locale, {
-        en: `**Cancellation policy:** ${ctx.settings.cancellation.policy_en}`,
-        ar: `**سياسة الإلغاء:** ${ctx.settings.cancellation.policy_ar}`,
+      ...itemisedRows(ctx, locale),
+      note: pick(locale, {
+        en: "**Pay at the hotel** on arrival, by cash or card. Nothing has been charged and no card details are needed.",
+        ar: "**الدفع في الفندق** عند الوصول نقداً أو بالبطاقة. لم يتم خصم أي مبلغ ولا حاجة لبيانات البطاقة.",
       }),
     },
     {
@@ -167,10 +136,25 @@ export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMe
       ],
     },
     { type: "divider" },
+    {
+      type: "paragraph",
+      text: pick(locale, {
+        en: `**Before you travel:** We'll email you ${days} ${days === 1 ? "day" : "days"} before arrival with directions and mountain tips.${transferUp ? "" : " You need a 4WD for the climb."}${pickup} Check-in starts at ${checkInTime}. Please keep your booking reference handy.`,
+        ar: `**قبل السفر:** سنرسل لكم بريداً إلكترونياً قبل الوصول بـ ${days} ${days === 1 ? "يوم" : "أيام"} بالاتجاهات وإرشادات الجبل.${transferUp ? "" : " يلزم سيارة دفع رباعي للصعود."}${pickup} تسجيل الوصول من الساعة ${checkInTime}. يرجى الاحتفاظ برقم الحجز.`,
+      }),
+    },
+    {
+      type: "paragraph",
+      muted: true,
+      text: pick(locale, {
+        en: `**Cancellation:** ${ctx.settings.cancellation.policy_en}`,
+        ar: `**سياسة الإلغاء:** ${ctx.settings.cancellation.policy_ar}`,
+      }),
+    },
     contactsBlock(ctx, locale),
   ];
 
-  const email = renderEmail({
+  const email = renderGuestEmail({
     locale,
     title: confirmationSubject(ctx, locale),
     preheader: pick(locale, {

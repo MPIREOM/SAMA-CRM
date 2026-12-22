@@ -1,13 +1,15 @@
 // Hand-built responsive email shell (600 px, inline styles, bilingual/RTL).
+// This layout is the staff alert's; guests get guest-shell.ts, which renders
+// the same blocks (and shares the plain-text renderer below).
 // Templates describe their content as blocks; the shell renders the same
 // blocks to HTML and to plain text so the two versions never drift.
 import type { Locale } from "../types";
 
 export type Block =
-  | { type: "heading"; text: string }
+  | { type: "heading"; text: string; /** Line under the heading (guest emails). */ sub?: string }
   | { type: "paragraph"; text: string; muted?: boolean }
-  | { type: "details"; rows: { label: string; value: string; ltr?: boolean }[] }
-  | { type: "items"; rows: { label: string; value: string; total?: boolean; negative?: boolean }[] }
+  | { type: "details"; rows: { label: string; value: string; /** Smaller second line (guest emails). */ sub?: string; ltr?: boolean }[] }
+  | { type: "items"; rows: { label: string; value: string; total?: boolean; negative?: boolean }[]; /** Line under the total (guest emails). */ note?: string }
   | { type: "callout"; title: string; text?: string }
   | { type: "guide"; items: { emoji: string; title: string; text: string }[] }
   | { type: "buttons"; buttons: { label: string; url: string; secondary?: boolean }[] }
@@ -58,7 +60,7 @@ function inline(value: string): string {
   return escapeHtml(value).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br/>");
 }
 
-function stripInline(value: string): string {
+export function stripInline(value: string): string {
   return value.replace(/\*\*(.+?)\*\*/g, "$1");
 }
 
@@ -153,17 +155,18 @@ function renderBlockHtml(block: Block, locale: Locale): string {
   }
 }
 
-function renderBlockText(block: Block): string[] {
+export function renderBlockText(block: Block): string[] {
   switch (block.type) {
     case "heading":
-      return [stripInline(block.text), ""];
+      return [stripInline(block.text), ...(block.sub ? [stripInline(block.sub)] : []), ""];
     case "paragraph":
       return [stripInline(block.text), ""];
     case "details":
-      return [...block.rows.map((r) => `${stripInline(r.label)}: ${stripInline(r.value)}`), ""];
+      return [...block.rows.map((r) => `${stripInline(r.label)}: ${stripInline(r.value)}${r.sub ? ` (${stripInline(r.sub)})` : ""}`), ""];
     case "items":
       return [
         ...block.rows.map((r) => `${r.total ? "= " : "  "}${stripInline(r.label)}: ${stripInline(r.value)}`),
+        ...(block.note ? [stripInline(block.note)] : []),
         "",
       ];
     case "callout":
