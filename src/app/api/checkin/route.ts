@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
+import { shouldRecordConsent } from "@/lib/marketing-consent";
 import { isIsoDate } from "@/lib/utils";
 
 // Public kiosk submit — the kiosk device is unauthenticated, so this route
@@ -72,11 +73,9 @@ export async function POST(req: Request) {
       //  - never revoke: an unticked box is not an explicit opt-out, and a
       //    forged request must not be able to silently unsubscribe a guest;
       //  - never override a WhatsApp STOP: that opt-out is authoritative and
-      //    only staff may reverse it after speaking with the guest.
-      const grantConsent =
-        consent &&
-        existing.consent !== true &&
-        existing.consent_source !== "whatsapp_stop";
+      //    only staff may reverse it after speaking with the guest;
+      //  - a tick replaces a consent that came with an imported list.
+      const grantConsent = consent && shouldRecordConsent(existing);
 
       const { error: updErr } = await admin
         .from("contacts")

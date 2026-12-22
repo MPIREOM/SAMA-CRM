@@ -293,7 +293,10 @@
       "unknown": "Something went wrong and your booking was not made. Nothing has been charged. Please try again, or message us on WhatsApp and we will book it for you.",
       "addon_not_found": "One of the add-ons you chose is no longer available. Please remove it and try again.",
       "addon_quantity": "You have asked for more of an add-on than we can take in one booking. Please reduce the quantity."
-    }
+    },
+    "offers": "Send me season news and offers from Sama Hotel on WhatsApp and email (optional).",
+    "offersStop": "You can stop them at any time by replying STOP.",
+    "offersTerms": "Offer terms"
   },
   "confirmation": {
     "eyebrow": "Booking confirmed",

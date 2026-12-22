@@ -237,7 +237,7 @@ The response is a JSON summary per trigger kind: `{ matched, sent, skipped, fail
 
 These rules are enforced centrally in `src/lib/send-service.ts` (app) and mirrored in the Edge Function — no send bypasses them:
 
-- **Consent** — marketing messages (any channel) require `consent = true`, captured with a source and timestamp (kiosk, import, manual, …).
+- **Consent** — marketing messages (any channel) require `consent = true`, captured with a source and timestamp (kiosk, website booking, import, manual, …). The boxes on the check-in form and in the website booking start unticked, and a guest's own tick replaces a consent that came with an import (`src/lib/marketing-consent.ts`).
 - **Opt-out** — an inbound WhatsApp message of `STOP`, `إلغاء`, or similar keywords immediately sets `consent = false` (`consent_source = 'whatsapp_stop'`). No further marketing is sent to that guest.
 - **WhatsApp marketing = Oman + GCC only** — marketing over WhatsApp never goes to International numbers, regardless of consent. Hard rule.
 - **Email marketing** — may reach all markets, consent still required.
