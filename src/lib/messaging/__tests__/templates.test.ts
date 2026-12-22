@@ -233,6 +233,16 @@ describe("Emails", () => {
     }
   });
 
+  it("holds the maroon with an image in Outlook's dark mode only", () => {
+    for (const kind of MESSAGE_KINDS) {
+      const { html } = buildMessage(kind, sampleContext("en"), "en").email;
+      expect(html).toContain("[data-ogsb] .g-page");
+      // Used nowhere else: Gmail darkens light text, which needs the page colour to flip with it.
+      expect(html.split("/images/email/maroon.png")).toHaveLength(2);
+      expect(html).not.toMatch(/style="[^"]*url\(/);
+    }
+  });
+
   it("confirmation keeps every booking fact: full name, both dates and times, nights, room, view, beds, guests", () => {
     const { email } = buildMessage("confirmation", sampleContext("en"), "en");
     for (const s of ["Ahmed, we&#39;re expecting you", "Ahmed Al Nabhani", "Thursday 17 September 2026", "from 2:00 PM", "Saturday 19 September 2026", "by 12:00 PM, after 2 nights", "Mountain &amp; Sunset View, twin beds", "2 adults, 1 child", "High floor if possible"]) {

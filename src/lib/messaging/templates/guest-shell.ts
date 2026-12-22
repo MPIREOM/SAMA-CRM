@@ -16,7 +16,6 @@ const C = {
   white: "#ffffff",
   text: "#f1e2d6",
   soft: "#d9bfb2",
-  line: "#64383a",
   card: "#faf5ee",
   cardLine: "#eadfcb",
   ink: "#2e1215",
@@ -25,7 +24,7 @@ const C = {
 } as const;
 
 /** Files in public/images/email — absolute, because mail apps load them from the website. */
-export function emailImage(file: "logo.png" | "star.png" | "hotel.jpg"): string {
+export function emailImage(file: "logo.png" | "star.png" | "hotel.jpg" | "maroon.png" | "line-gold.png" | "line-soft.png"): string {
   return `${appOrigin()}/images/email/${file}`;
 }
 
@@ -44,7 +43,32 @@ function fontStack(locale: Locale): string {
 /** Solid maroon that dark modes do not recolour: they invert `background-color` but leave gradients alone, so the light logo always has its dark ground. */
 const GROUND = `background-color:${C.page};background-image:linear-gradient(${C.page},${C.page});`;
 
+/**
+ * Outlook's apps repaint every background colour in dark mode (the maroon came
+ * out as #644345 on an iPhone) and mark what they touched with data-ogsb /
+ * data-ogab. Images are left alone, so there the maroon is laid over the
+ * repainted colour as an image. Only under those marks: Gmail's dark mode also
+ * turns the light text dark, which on a maroon that stays put would be
+ * unreadable. A style block of its own, since a client that rejects these
+ * selectors may drop the whole block.
+ */
+function outlookDark(): string {
+  const marks = ["data-ogsb", "data-ogab"];
+  const selectors = marks.flatMap((m) => [`[${m}] .g-page`, `.g-page[${m}]`]).join(",");
+  return `${selectors}{background-color:${C.page} !important;background-image:url("${emailImage("maroon.png")}") !important;background-repeat:repeat !important;}`;
+}
+
 const TABLE = `role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"`;
+
+/** A rule drawn with an image: Outlook's dark mode recolours CSS borders and backgrounds, never images. */
+function line(kind: "gold" | "soft", width: number): string {
+  return `<img src="${emailImage(`line-${kind}.png`)}" width="${width}" height="1" alt="" style="display:block;width:100%;max-width:${width}px;height:1px;border:0;"/>`;
+}
+
+/** The hairline under a row, as a row of its own. */
+function lineRow(): string {
+  return `<tr><td colspan="2" style="padding:0;font-size:1px;line-height:1px;mso-line-height-rule:exactly;">${line("soft", 484)}</td></tr>`;
+}
 
 /** Arabic letters join, so tracking and capitals are for English labels only. */
 function labelStyle(locale: Locale): string {
@@ -52,7 +76,7 @@ function labelStyle(locale: Locale): string {
 }
 
 function starDivider(margin: string): string {
-  const rule = `<td width="100" style="width:100px;vertical-align:middle;"><table ${TABLE}><tr><td height="1" bgcolor="${C.gold}" style="height:1px;line-height:1px;font-size:1px;mso-line-height-rule:exactly;background-color:${C.gold};">&nbsp;</td></tr></table></td>`;
+  const rule = `<td width="100" style="width:100px;vertical-align:middle;font-size:1px;line-height:1px;">${line("gold", 100)}</td>`;
   return (
     `<table role="presentation" align="center" width="240" cellpadding="0" cellspacing="0" border="0" style="width:240px;margin:${margin};"><tr>${rule}` +
     `<td width="40" align="center" style="width:40px;vertical-align:middle;"><img src="${emailImage("star.png")}" width="14" height="14" alt="" style="display:block;width:14px;height:14px;border:0;margin:0 auto;"/></td>${rule}</tr></table>`
@@ -81,7 +105,7 @@ function renderBlock(block: Block, locale: Locale): string {
     case "paragraph":
       return `<p style="margin:0 0 12px;${font}font-size:${block.muted ? 13 : 15}px;line-height:1.65;color:${block.muted ? C.soft : C.text};text-align:${start};">${inline(block.text, block.muted ? C.soft : C.goldLight)}</p>`;
     case "details": {
-      const cell = `border-bottom:1px solid ${C.line};vertical-align:top;`;
+      const cell = "vertical-align:top;";
       const rows = block.rows
         .map(
           (r) =>
@@ -91,6 +115,7 @@ function renderBlock(block: Block, locale: Locale): string {
             (r.sub ? `<div style="${font}font-size:13px;line-height:1.5;font-weight:400;color:${C.soft};">${inline(r.sub)}</div>` : "") +
             `</td></tr>`
         )
+        .map((row) => row + lineRow())
         .join("");
       return `<table ${TABLE} style="margin:0 0 24px;border-collapse:collapse;">${rows}</table>`;
     }
@@ -126,10 +151,10 @@ function renderBlock(block: Block, locale: Locale): string {
       const items = block.items
         .map(
           (it) =>
-            `<tr><td width="26" style="width:26px;padding:16px 0 0;vertical-align:top;border-bottom:1px solid ${C.line};"><img src="${emailImage("star.png")}" width="12" height="12" alt="" style="display:block;width:12px;height:12px;border:0;"/></td>` +
-            `<td style="padding:11px 0 13px;border-bottom:1px solid ${C.line};vertical-align:top;text-align:${start};">` +
+            `<tr><td width="26" style="width:26px;padding:16px 0 0;vertical-align:top;"><img src="${emailImage("star.png")}" width="12" height="12" alt="" style="display:block;width:12px;height:12px;border:0;"/></td>` +
+            `<td style="padding:11px 0 13px;vertical-align:top;text-align:${start};">` +
             `<div style="${font}font-size:16px;line-height:1.4;font-weight:700;color:${C.goldLight};">${inline(it.title)}</div>` +
-            `<div style="margin-top:3px;${font}font-size:14px;line-height:1.65;color:${C.text};">${inline(it.text, C.goldLight)}</div></td></tr>`
+            `<div style="margin-top:3px;${font}font-size:14px;line-height:1.65;color:${C.text};">${inline(it.text, C.goldLight)}</div></td></tr>${lineRow()}`
         )
         .join("");
       return `<table ${TABLE} style="margin:4px 0 24px;border-collapse:collapse;">${items}</table>`;
@@ -137,10 +162,12 @@ function renderBlock(block: Block, locale: Locale): string {
     case "buttons":
       return block.buttons
         .map((b) => {
-          const bg = b.secondary ? C.page : C.gold;
+          // The outlined button has no colour of its own, so the page shows through whatever a dark mode does.
+          const bg = b.secondary ? "" : ` bgcolor="${C.gold}"`;
+          const bgStyle = b.secondary ? "" : `background-color:${C.gold};`;
           const fg = b.secondary ? C.goldLight : C.page;
           return (
-            `<table ${TABLE} style="margin:0 0 12px;border-collapse:separate;"><tr><td align="center" bgcolor="${bg}" style="background-color:${bg};border:2px solid ${C.gold};border-radius:999px;mso-padding-alt:12px 16px;text-align:center;">` +
+            `<table ${TABLE} style="margin:0 0 12px;border-collapse:separate;"><tr><td align="center"${bg} style="${bgStyle}border:2px solid ${C.gold};border-radius:999px;mso-padding-alt:12px 16px;text-align:center;">` +
             `<a href="${escapeHtml(b.url)}" style="display:block;padding:12px 16px;${font}font-size:15px;line-height:1.4;font-weight:700;color:${fg};text-decoration:none;"><span style="color:${fg};">${inline(b.label)}</span></a></td></tr></table>`
           );
         })
@@ -206,17 +233,18 @@ export function renderGuestEmail(doc: EmailDocument): { html: string; text: stri
 .g-card{padding-left:16px !important;padding-right:16px !important;}
 }
 </style>
+<style>${outlookDark()}</style>
 </head>
-<body bgcolor="${C.page}" style="margin:0;padding:0;background-color:${C.page};" dir="${dir}">
+<body class="g-page" bgcolor="${C.page}" style="margin:0;padding:0;background-color:${C.page};" dir="${dir}">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${C.page};">${escapeHtml(doc.preheader)}</div>
-<table ${TABLE} bgcolor="${C.page}" style="background-color:${C.page};" dir="${dir}">
-<tr><td class="g-outer" align="center" bgcolor="${C.page}" style="background-color:${C.page};padding:20px 10px 0;">
+<table class="g-page" ${TABLE} bgcolor="${C.page}" style="background-color:${C.page};" dir="${dir}">
+<tr><td class="g-outer g-page" align="center" bgcolor="${C.page}" style="background-color:${C.page};padding:20px 10px 0;">
 <!--[if mso]><table role="presentation" align="center" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td width="560"><![endif]-->
 <table ${TABLE} style="width:100%;max-width:560px;margin:0 auto;">
-<tr><td bgcolor="${C.page}" style="background-color:${C.page};border:1px solid ${C.gold};border-radius:6px;padding:5px;">
+<tr><td style="border:1px solid ${C.gold};border-radius:6px;padding:5px;">
 <table ${TABLE} style="border-collapse:separate;">
-<tr><td class="g-inner" bgcolor="${C.page}" style="background-color:${C.page};border:1px solid ${C.goldDim};border-radius:4px;padding:28px 22px 26px;${font}color:${C.text};" dir="${dir}">
-<table ${TABLE}><tr><td align="center" bgcolor="${C.page}" style="${GROUND}padding:6px 0 18px;text-align:center;"><img src="${emailImage("logo.png")}" width="150" alt="${locale === "ar" ? "فندق سما" : "Sama Hotel"}" style="display:block;width:150px;height:auto;border:0;margin:0 auto;${font}font-size:24px;font-weight:700;color:${C.goldLight};"/></td></tr></table>
+<tr><td class="g-inner" style="border:1px solid ${C.goldDim};border-radius:4px;padding:28px 22px 26px;${font}color:${C.text};" dir="${dir}">
+<table ${TABLE}><tr><td class="g-page" align="center" bgcolor="${C.page}" style="${GROUND}padding:6px 0 18px;text-align:center;"><img src="${emailImage("logo.png")}" width="150" alt="${locale === "ar" ? "فندق سما" : "Sama Hotel"}" style="display:block;width:150px;height:auto;border:0;margin:0 auto;${font}font-size:24px;font-weight:700;color:${C.goldLight};"/></td></tr></table>
 ${starDivider("0 auto")}
 ${body}
 ${starDivider("12px auto 0")}
