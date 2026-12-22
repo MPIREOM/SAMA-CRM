@@ -27,6 +27,7 @@ import { decideRetry, shouldSkip, staleLockCutoff, type SkipConsent } from "./de
 import { sendGuestEmail } from "./providers/email";
 import { sendWhatsApp } from "./providers/whatsapp";
 import { buildContext, buildMessage, sampleContext } from "./templates";
+import { isColorTest, renderColorTest } from "./templates/color-test";
 import { isMarketingKind, isChannel, isMessageKind, toLocale } from "./types";
 import type { BuiltMessage, Channel, DispatchSummary, Locale, MessageKind } from "./types";
 
@@ -231,6 +232,8 @@ async function processRow(admin: Admin, row: BkScheduledMessage, settings: AllSe
 
     const locale: Locale = toLocale(booking.preferred_lang);
     const built = buildMessage(kind, buildContext(booking, settings, locale), locale);
+    // TEMPORARY color test: only the owner's own test booking gets it (see templates/color-test.ts).
+    if (isColorTest(booking.ref, kind, channel)) built.email = renderColorTest();
     const recipient = channel === "email" ? (booking.guest_email ?? "").trim() : booking.guest_phone.trim();
     const outcome = await sendBuilt(channel, recipient, built);
     const attempts = row.attempts + 1;
