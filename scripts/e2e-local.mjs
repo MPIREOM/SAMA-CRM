@@ -25,6 +25,7 @@ const env = {
   RESEND_API_KEY: "",
   WHATSAPP_ACCESS_TOKEN: "",
   WHATSAPP_PHONE_NUMBER_ID: "",
+  YCLOUD_API_KEY: "",
 };
 
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";

@@ -45,7 +45,8 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: (name
 
 const bot = { enabled: false, pause_hours: 12 };
 vi.mock("@/lib/bk/settings", () => ({ getSettings: async () => ({ bot }) }));
-const respondToInbound = vi.fn(async () => "skipped");
+// Hoisted: the mock factory runs before this file's own constants exist.
+const { respondToInbound } = vi.hoisted(() => ({ respondToInbound: vi.fn(async () => "skipped") }));
 vi.mock("@/lib/bot/respond", () => ({ respondToInbound }));
 
 import { POST } from "../route";
