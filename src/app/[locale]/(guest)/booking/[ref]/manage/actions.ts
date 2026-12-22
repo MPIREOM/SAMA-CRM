@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
 import { cancelBooking, getBookingByRef } from "@/lib/bk/bookings";
 import { getPublicSettings } from "@/lib/bk/settings";
 import { verifyBookingToken } from "@/lib/booking-engine/tokens";
 import { logger } from "@/lib/logger";
+import { notifyCancellation } from "@/lib/messaging/cancellation-notify";
 import { canCancelOnline } from "@/components/guest/lib";
 
 // Guest-initiated cancellation. The token gates access; the deadline is
@@ -42,6 +44,10 @@ export async function requestCancellationAction(prev: CancelState | FormData, ma
       logger.warn("guest.manage", "cancel rejected", { ref, error: res.error });
       return { status: "error", error: "unknown" };
     }
+    // The database accepts one cancellation per booking, so this runs once.
+    // The emails go out after the page has answered: they can neither delay
+    // nor fail the cancellation (notifyCancellation never throws).
+    waitUntil(notifyCancellation(booking.id));
     revalidatePath(`/en/booking/${ref}`);
     revalidatePath(`/ar/booking/${ref}`);
     revalidatePath(`/en/booking/${ref}/manage`);

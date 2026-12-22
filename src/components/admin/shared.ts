@@ -199,9 +199,11 @@ export const KIND_LABELS: Record<BkMessageKind, Localized> = {
   post_stay: { en: "Post-stay", ar: "بعد الإقامة" },
 };
 
-/** Log-only kinds (no scheduled row): the desk's new-booking alert. */
+/** Log-only kinds (no scheduled row): the desk's alerts and the guest's cancellation email. */
 export const EXTRA_KIND_LABELS: Record<string, Localized> = {
   staff_new_booking: { en: "New-booking alert (desk)", ar: "تنبيه حجز جديد (الاستقبال)" },
+  staff_cancellation: { en: "Cancellation alert (desk)", ar: "تنبيه إلغاء حجز (الاستقبال)" },
+  cancellation: { en: "Cancellation", ar: "إلغاء الحجز" },
 };
 
 export function kindLabel(kind: string | null | undefined, lang: Lang): string {
