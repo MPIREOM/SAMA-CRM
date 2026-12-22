@@ -40,23 +40,24 @@ function fontStack(locale: Locale): string {
     : "'Nunito','Nunito Sans','Segoe UI',Tahoma,Arial,sans-serif";
 }
 
-/** Solid maroon that dark modes do not recolour: they invert `background-color` but leave gradients alone, so the light logo always has its dark ground. */
-const GROUND = `background-color:${C.page};background-image:linear-gradient(${C.page},${C.page});`;
+/**
+ * The maroon ground: the colour, and the same maroon again as an image tile.
+ * Outlook's phone apps repaint every background colour in dark mode (the
+ * maroon came out as #644345 on the owner's iPhone) but leave an inline
+ * background image alone. A gradient or a rule on Outlook's data-ogsb marks
+ * did not hold there; this did, in a test on that phone (22 Dec 2026).
+ */
+function ground(): string {
+  return `background-color:${C.page};background-image:url('${emailImage("maroon.png")}');background-repeat:repeat;`;
+}
 
 /**
- * Outlook's apps repaint every background colour in dark mode (the maroon came
- * out as #644345 on an iPhone) and mark what they touched with data-ogsb /
- * data-ogab. Images are left alone, so there the maroon is laid over the
- * repainted colour as an image. Only under those marks: Gmail's dark mode also
- * turns the light text dark, which on a maroon that stays put would be
- * unreadable. A style block of its own, since a client that rejects these
- * selectors may drop the whole block.
+ * Gmail's dark mode may turn the light text dark, which on a maroon that stays
+ * put would be unreadable. So Gmail (the only app where <u></u> comes before
+ * the body) keeps the plain colour, which it recolours together with the text.
+ * The logo's cell is left out: its lettering is an image and stays light.
  */
-function outlookDark(): string {
-  const marks = ["data-ogsb", "data-ogab"];
-  const selectors = marks.flatMap((m) => [`[${m}] .g-page`, `.g-page[${m}]`]).join(",");
-  return `${selectors}{background-color:${C.page} !important;background-image:url("${emailImage("maroon.png")}") !important;background-repeat:repeat !important;}`;
-}
+const GMAIL_PLAIN = "u + .g-body,u + .g-body .g-page{background-image:none !important;}";
 
 const TABLE = `role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"`;
 
@@ -233,18 +234,18 @@ export function renderGuestEmail(doc: EmailDocument): { html: string; text: stri
 .g-card{padding-left:16px !important;padding-right:16px !important;}
 }
 </style>
-<style>${outlookDark()}</style>
+<style>${GMAIL_PLAIN}</style>
 </head>
-<body class="g-page" bgcolor="${C.page}" style="margin:0;padding:0;background-color:${C.page};" dir="${dir}">
+<body class="g-body g-page" bgcolor="${C.page}" style="margin:0;padding:0;${ground()}" dir="${dir}">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${C.page};">${escapeHtml(doc.preheader)}</div>
-<table class="g-page" ${TABLE} bgcolor="${C.page}" style="background-color:${C.page};" dir="${dir}">
-<tr><td class="g-outer g-page" align="center" bgcolor="${C.page}" style="background-color:${C.page};padding:20px 10px 0;">
+<table class="g-page" ${TABLE} bgcolor="${C.page}" style="${ground()}" dir="${dir}">
+<tr><td class="g-outer g-page" align="center" bgcolor="${C.page}" style="${ground()}padding:20px 10px 0;">
 <!--[if mso]><table role="presentation" align="center" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td width="560"><![endif]-->
 <table ${TABLE} style="width:100%;max-width:560px;margin:0 auto;">
 <tr><td style="border:1px solid ${C.gold};border-radius:6px;padding:5px;">
 <table ${TABLE} style="border-collapse:separate;">
 <tr><td class="g-inner" style="border:1px solid ${C.goldDim};border-radius:4px;padding:28px 22px 26px;${font}color:${C.text};" dir="${dir}">
-<table ${TABLE}><tr><td class="g-page" align="center" bgcolor="${C.page}" style="${GROUND}padding:6px 0 18px;text-align:center;"><img src="${emailImage("logo.png")}" width="150" alt="${locale === "ar" ? "فندق سما" : "Sama Hotel"}" style="display:block;width:150px;height:auto;border:0;margin:0 auto;${font}font-size:24px;font-weight:700;color:${C.goldLight};"/></td></tr></table>
+<table ${TABLE}><tr><td align="center" bgcolor="${C.page}" style="${ground()}padding:6px 0 18px;text-align:center;"><img src="${emailImage("logo.png")}" width="150" alt="${locale === "ar" ? "فندق سما" : "Sama Hotel"}" style="display:block;width:150px;height:auto;border:0;margin:0 auto;${font}font-size:24px;font-weight:700;color:${C.goldLight};"/></td></tr></table>
 ${starDivider("0 auto")}
 ${body}
 ${starDivider("12px auto 0")}

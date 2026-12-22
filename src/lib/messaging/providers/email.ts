@@ -1,7 +1,7 @@
 import "server-only";
 
 import { Resend } from "resend";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, type SendEmailOptions } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { classifyEmailError, isSenderNotVerified } from "./errors";
 
@@ -61,11 +61,12 @@ export async function sendGuestEmail(
   to: string,
   subject: string,
   html: string,
-  text: string
+  text: string,
+  opts: SendEmailOptions = {}
 ): Promise<EmailSendResult> {
   if (!emailConfigured()) return STUB;
 
-  const first = await sendEmail(to, subject, html);
+  const first = await sendEmail(to, subject, html, opts);
   if (first.ok) {
     return { ok: true, stubbed: false, messageId: first.messageId, error: null, reason: null, retryable: false, fallback_sender: false };
   }

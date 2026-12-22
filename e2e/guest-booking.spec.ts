@@ -516,6 +516,13 @@ test.describe("guest booking", () => {
     expect(row.cancel_reason).toBe("e2e");
     const sched = await db.rows<{ status: string }>("bk_scheduled_messages", `select=status&booking_id=eq.${far.id}&kind=neq.confirmation`);
     expect(sched.every((s) => s.status === "cancelled")).toBe(true);
+    // The guest and the desk are each written to once (stubbed: no email provider here).
+    const notices = () => db.rows<{ kind: string; recipient: string }>("bk_message_log", `select=kind,recipient&booking_id=eq.${far.id}&kind=in.(cancellation,staff_cancellation)`);
+    await expect.poll(async () => (await notices()).map((n) => `${n.kind} ${n.recipient}`).sort()).toEqual([
+      "cancellation e2e-manage@example.com",
+      "staff_cancellation operations@samahotel.net",
+      "staff_cancellation reservations@samahotel.net",
+    ]);
     // Confirmation page now shows the cancelled state.
     await page.goto(`/en/booking/${far.ref}?token=${token(far.ref)}`);
     await expect(page.getByRole("heading", { name: "This booking has been cancelled" })).toBeVisible();

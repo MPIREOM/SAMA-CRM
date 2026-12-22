@@ -63,10 +63,16 @@ export function splitBilingual(template: string): { ar: string; en: string } {
   return { ar: template.trim(), en: template.trim() };
 }
 
+export interface SendEmailOptions {
+  /** Resend drops a second request with the same key (24 h), so a retry can never deliver twice. */
+  idempotencyKey?: string;
+}
+
 export async function sendEmail(
   to: string,
   subject: string,
-  html: string
+  html: string,
+  opts: SendEmailOptions = {}
 ): Promise<EmailResult> {
   if (!emailConfigured()) {
     return {
@@ -84,12 +90,10 @@ export async function sendEmail(
   }
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    const { data, error } = await resend.emails.send({
-      from: process.env.EMAIL_FROM!,
-      to,
-      subject,
-      html,
-    });
+    const payload = { from: process.env.EMAIL_FROM!, to, subject, html };
+    const { data, error } = opts.idempotencyKey
+      ? await resend.emails.send(payload, { idempotencyKey: opts.idempotencyKey })
+      : await resend.emails.send(payload);
     if (error) return { ok: false, messageId: null, error: error.message };
     return { ok: true, messageId: data?.id ?? null, error: null };
   } catch (e) {

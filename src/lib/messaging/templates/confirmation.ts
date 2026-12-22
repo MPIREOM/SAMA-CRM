@@ -114,7 +114,7 @@ export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMe
   const blocks: Block[] = [
     {
       type: "heading",
-      text: pick(locale, { en: `${firstName(ctx)}, we're expecting you`, ar: `${firstName(ctx)}، نحن بانتظاركم` }),
+      text: pick(locale, { en: `${firstName(ctx)}, we're expecting\u00a0you`, ar: `${firstName(ctx)}، نحن بانتظاركم` }),
       sub: pick(locale, {
         en: `Your stay at ${hotelName(ctx, locale)} is confirmed.\nThank you for booking direct.`,
         ar: `تم تأكيد إقامتكم في ${hotelName(ctx, locale)}.\nشكراً لحجزكم المباشر معنا.`,

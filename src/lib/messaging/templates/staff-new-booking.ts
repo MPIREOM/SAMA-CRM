@@ -62,7 +62,7 @@ export function compactRange(checkIn: string, checkOut: string): string {
 }
 
 /** ISO instant → "16 Sep 2026, 10:42" in hotel time. */
-function muscatStamp(iso: string | null | undefined): string | null {
+export function muscatStamp(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
@@ -95,7 +95,7 @@ function nightlyRatesLine(ctx: TemplateContext): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-function guestsLine(adults: number, children: number): string {
+export function guestsLine(adults: number, children: number): string {
   const a = `${adults} ${adults === 1 ? "adult" : "adults"}`;
   return children > 0 ? `${a}, ${children} ${children === 1 ? "child" : "children"}` : a;
 }

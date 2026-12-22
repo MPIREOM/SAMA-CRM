@@ -233,19 +233,23 @@ describe("Emails", () => {
     }
   });
 
-  it("holds the maroon with an image in Outlook's dark mode only", () => {
+  it("lays the maroon as an inline image wherever it is a background, and lets Gmail recolour it", () => {
     for (const kind of MESSAGE_KINDS) {
-      const { html } = buildMessage(kind, sampleContext("en"), "en").email;
-      expect(html).toContain("[data-ogsb] .g-page");
-      // Used nowhere else: Gmail darkens light text, which needs the page colour to flip with it.
-      expect(html.split("/images/email/maroon.png")).toHaveLength(2);
-      expect(html).not.toMatch(/style="[^"]*url\(/);
+      for (const locale of ["en", "ar"] as const) {
+        const { html } = buildMessage(kind, sampleContext(locale), locale).email;
+        // Body, outer table, outer cell, logo cell. Outlook's phone apps repaint any of them that is a colour only.
+        const maroon = html.match(/<[^>]*bgcolor="#3b171b"[^>]*>/g) ?? [];
+        expect(maroon).toHaveLength(4);
+        for (const tag of maroon) expect(tag).toContain("/images/email/maroon.png')");
+        expect(html.match(/background-color:#3b171b/g)).toHaveLength(4);
+        expect(html).toContain("u + .g-body .g-page{background-image:none !important;}");
+      }
     }
   });
 
   it("confirmation keeps every booking fact: full name, both dates and times, nights, room, view, beds, guests", () => {
     const { email } = buildMessage("confirmation", sampleContext("en"), "en");
-    for (const s of ["Ahmed, we&#39;re expecting you", "Ahmed Al Nabhani", "Thursday 17 September 2026", "from 2:00 PM", "Saturday 19 September 2026", "by 12:00 PM, after 2 nights", "Mountain &amp; Sunset View, twin beds", "2 adults, 1 child", "High floor if possible"]) {
+    for (const s of ["Ahmed, we&#39;re expecting\u00a0you", "Ahmed Al Nabhani", "Thursday 17 September 2026", "from 2:00 PM", "Saturday 19 September 2026", "by 12:00 PM, after 2 nights", "Mountain &amp; Sunset View, twin beds", "2 adults, 1 child", "High floor if possible"]) {
       expect(email.html.replace(/'/g, "&#39;")).toContain(s);
     }
     expect(buildMessage("confirmation", sampleContext("ar"), "ar").email.html).toContain("الخميس 17 سبتمبر 2026");

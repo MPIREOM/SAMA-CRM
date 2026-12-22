@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getSettings } from "@/lib/bk/settings";
 import { logger } from "@/lib/logger";
 import { dispatchDueMessages } from "@/lib/messaging/dispatch";
+import { notifyPendingCancellations } from "@/lib/messaging/cancellation-notify";
 import { notifyStaffPendingBookings } from "@/lib/messaging/staff-notify";
 
 // Scheduled-message dispatcher endpoint.
@@ -62,9 +63,11 @@ async function handle(req: Request): Promise<Response> {
   const summary = await dispatchDueMessages(BATCH);
   // Desk alerts that never went out (Resend down, inline send crashed) are re-sent here.
   const staffAlerts = await notifyStaffPendingBookings();
+  // Same for the emails about a guest's online cancellation.
+  const cancellations = await notifyPendingCancellations();
   const ms = Date.now() - started;
-  logger.info("cron.dispatch", "run complete", { ...summary, errors: summary.errors.length, staff_alerts: staffAlerts, ms });
-  return NextResponse.json({ ok: true, ms, ...summary, staff_alerts: staffAlerts });
+  logger.info("cron.dispatch", "run complete", { ...summary, errors: summary.errors.length, staff_alerts: staffAlerts, cancellations, ms });
+  return NextResponse.json({ ok: true, ms, ...summary, staff_alerts: staffAlerts, cancellations });
 }
 
 export async function GET(req: Request) {

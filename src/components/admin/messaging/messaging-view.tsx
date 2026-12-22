@@ -72,8 +72,8 @@ const STR = {
   staffAlertOn: { en: "Email the desk on every new booking", ar: "إرسال بريد إلى الاستقبال عند كل حجز جديد" },
   staffAlertTo: { en: "Send to", ar: "إرسال إلى" },
   staffAlertHint: {
-    en: "One email per booking — website and back-office alike — with the guest's details, the stay, add-ons, requests and the full price. Up to five addresses, separated by commas, then Save. Send test sends a sample (marked TEST) to the addresses typed, without saving them. A send that fails is retried by the scheduler up to three times; every attempt shows in the log below.",
-    ar: "بريد واحد لكل حجز — من الموقع أو من النظام — يتضمن بيانات الضيف والإقامة والخدمات الإضافية والطلبات والسعر الكامل. حتى خمسة عناوين مفصولة بفواصل ثم احفظوا. الإرسال التجريبي يرسل نموذجاً (معلَّماً TEST) إلى العناوين المكتوبة دون حفظها. يعيد المجدوِل محاولة الإرسال الفاشل حتى ثلاث مرات، وتظهر كل محاولة في السجل أدناه.",
+    en: "One email per booking — website and back-office alike — with the guest's details, the stay, add-ons, requests and the full price. Up to five addresses, separated by commas, then Save. Send test sends a sample (marked TEST) to the addresses typed, without saving them. A send that fails is retried by the scheduler up to three times; every attempt shows in the log below. The same addresses also get an email when a guest cancels on the website; the switch covers both.",
+    ar: "بريد واحد لكل حجز — من الموقع أو من النظام — يتضمن بيانات الضيف والإقامة والخدمات الإضافية والطلبات والسعر الكامل. حتى خمسة عناوين مفصولة بفواصل ثم احفظوا. الإرسال التجريبي يرسل نموذجاً (معلَّماً TEST) إلى العناوين المكتوبة دون حفظها. يعيد المجدوِل محاولة الإرسال الفاشل حتى ثلاث مرات، وتظهر كل محاولة في السجل أدناه. تصل إلى العناوين نفسها رسالة عندما يلغي الضيف حجزه من الموقع، ويشمل المفتاح التنبيهين.",
   },
   staffAlertSaved: { en: "New-booking alert saved", ar: "تم حفظ إعداد التنبيه" },
   staffAlertBad: { en: "Not an email address", ar: "ليس عنوان بريد إلكتروني" },

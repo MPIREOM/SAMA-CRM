@@ -19,6 +19,9 @@ import "server-only";
 // Two cron callers (Vercel every 15 min, pg_cron every 10 min) coincide twice
 // an hour, so the catch-up first claims a short lock on a bk_settings row.
 // Nothing in here throws: a failed alert must never fail the booking.
+//
+// cancellation-notify.ts keeps its own ledger in the same log with the
+// helpers exported below.
 // ---------------------------------------------------------------------------
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -95,7 +98,7 @@ interface LogRow {
 }
 
 /** What the log says about one booking, per address (lower-cased). */
-interface Ledger {
+export interface Ledger {
   /** Addresses with a `sent` row. */
   delivered: Set<string>;
   /** Addresses an attempt was meant for (payload.recipients) or that have a row of their own. */
@@ -112,14 +115,14 @@ function plannedIn(payload: Json | null): string[] {
   return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
 }
 
-async function readLog(admin: Admin, bookingIds: string[]): Promise<Map<string, Ledger>> {
+export async function readLog(admin: Admin, bookingIds: string[], kind: string = STAFF_NEW_BOOKING_KIND): Promise<Map<string, Ledger>> {
   const out = new Map<string, Ledger>();
   for (let i = 0; i < bookingIds.length; i += LOG_CHUNK) {
     const chunk = bookingIds.slice(i, i + LOG_CHUNK);
     const { data, error } = await admin
       .from("bk_message_log")
       .select("booking_id, recipient, status, payload")
-      .eq("kind", STAFF_NEW_BOOKING_KIND)
+      .eq("kind", kind)
       .in("booking_id", chunk)
       .limit(1000);
     if (error) throw new Error(`staff alert log read failed: ${error.message}`);
@@ -137,7 +140,7 @@ async function readLog(admin: Admin, bookingIds: string[]): Promise<Map<string, 
   return out;
 }
 
-function emptyLedger(attempted: boolean): Ledger {
+export function emptyLedger(attempted: boolean): Ledger {
   return { delivered: new Set(), planned: new Set(), failures: new Map(), attempted };
 }
 
@@ -146,7 +149,7 @@ function emptyLedger(attempted: boolean): Ledger {
  * whole list; otherwise only addresses an earlier attempt meant to reach, that
  * neither got it nor failed MAX_STAFF_ALERT_FAILURES times.
  */
-function owed(recipients: string[], ledger: Ledger): string[] {
+export function owed(recipients: string[], ledger: Ledger): string[] {
   if (!ledger.attempted) return recipients;
   return recipients.filter((r) => {
     const key = r.toLowerCase();
@@ -161,6 +164,7 @@ function gaveUp(recipients: string[], ledger: Ledger): boolean {
 
 async function writeLog(
   admin: Admin,
+  kind: string,
   bookingId: string | null,
   recipient: string,
   status: "sent" | "failed" | "stubbed" | "test",
@@ -172,7 +176,7 @@ async function writeLog(
     booking_id: bookingId,
     scheduled_id: null,
     channel: "email",
-    kind: STAFF_NEW_BOOKING_KIND,
+    kind,
     recipient,
     provider_message_id: messageId,
     payload: payload as Json,
@@ -182,41 +186,54 @@ async function writeLog(
   if (dbError) logger.error(SCOPE, "bk_message_log insert failed", { error: dbError.message, booking_id: bookingId, recipient });
 }
 
+export interface DeliverOptions {
+  test?: boolean;
+  /** Log kind of the rows (default: the new-booking alert). */
+  kind?: string;
+  /** Resend idempotency key per address, for mail that must never arrive twice. */
+  idempotencyKey?: (to: string) => string;
+}
+
 /** Send one built email to each address, logging one row per address. */
-async function deliver(
+export async function deliver(
   admin: Admin,
   bookingId: string | null,
   recipients: string[],
   built: StaffEmail,
   extraPayload: Record<string, Json | undefined>,
-  test: boolean
-): Promise<{ sent: string[]; failed: string[]; stubbed: boolean; error: string | null }> {
+  opts: DeliverOptions = {}
+): Promise<{ sent: string[]; failed: string[]; stubbed: boolean; error: string | null; messageId: string | null }> {
+  const { test = false, kind = STAFF_NEW_BOOKING_KIND, idempotencyKey } = opts;
   const sent: string[] = [];
   const failed: string[] = [];
   let stubbed = false;
   let lastError: string | null = null;
+  let messageId: string | null = null;
   for (const to of recipients) {
-    const r = await sendGuestEmail(to, built.subject, built.html, built.text);
+    const r = idempotencyKey
+      ? await sendGuestEmail(to, built.subject, built.html, built.text, { idempotencyKey: idempotencyKey(to) })
+      : await sendGuestEmail(to, built.subject, built.html, built.text);
     const payload = { subject: built.subject, recipients, fallback_sender: r.fallback_sender, ...extraPayload, ...(test ? { test: true } : {}) };
     if (r.stubbed) {
       stubbed = true;
       lastError = r.reason ?? r.error;
-      await writeLog(admin, bookingId, to, test ? "test" : "stubbed", payload, null, lastError);
+      await writeLog(admin, kind, bookingId, to, test ? "test" : "stubbed", payload, null, lastError);
       continue;
     }
     if (r.ok) {
       sent.push(to);
-      await writeLog(admin, bookingId, to, test ? "test" : "sent", payload, r.messageId, r.reason);
+      messageId = r.messageId;
+      await writeLog(admin, kind, bookingId, to, test ? "test" : "sent", payload, r.messageId, r.reason);
     } else {
       failed.push(to);
       lastError = r.reason ?? r.error ?? "unknown";
-      await writeLog(admin, bookingId, to, test ? "test" : "failed", payload, null, lastError);
+      await writeLog(admin, kind, bookingId, to, test ? "test" : "failed", payload, null, lastError);
     }
   }
-  return { sent, failed, stubbed, error: lastError };
+  return { sent, failed, stubbed, error: lastError, messageId };
 }
 
-function alertRecipients(settings: AllSettings): string[] {
+export function alertRecipients(settings: AllSettings): string[] {
   return parseRecipients(settings.messaging.notify_email);
 }
 
@@ -249,7 +266,7 @@ export async function notifyStaffNewBooking(bookingId: string, opts: { force?: b
     const already = all.filter((a) => ledger.delivered.has(a.toLowerCase()));
     if (recipients.length === 0) return { status: "already_sent", recipients: [], delivered: already, error: null };
 
-    const result = await deliver(admin, booking.id, recipients, buildStaffNewBooking(buildContext(booking, settings, "en")), { ref: booking.ref, source: booking.source }, false);
+    const result = await deliver(admin, booking.id, recipients, buildStaffNewBooking(buildContext(booking, settings, "en")), { ref: booking.ref, source: booking.source });
     const delivered = already.concat(result.sent);
     const status: StaffAlertStatus = result.stubbed && result.sent.length === 0 && result.failed.length === 0 ? "stubbed" : result.failed.length > 0 ? "failed" : "sent";
     logger.info(SCOPE, status, { booking_id: bookingId, ref: booking.ref, recipients, failed: result.failed });
@@ -272,26 +289,26 @@ export async function notifyStaffNewBooking(bookingId: string, opts: { force?: b
  * row is created on first use (an expired claim), and a losing concurrent
  * insert simply fails on the primary key.
  */
-async function claimCatchUpLock(admin: Admin, now: Date): Promise<boolean> {
+export async function claimCatchUpLock(admin: Admin, now: Date, key: string = CATCH_UP_LOCK_KEY): Promise<boolean> {
   const nowIso = now.toISOString();
   const expiredBefore = new Date(now.getTime() - CATCH_UP_LOCK_TTL_MS).toISOString();
   const claim = async (): Promise<boolean> => {
     const { data, error } = await admin
       .from("bk_settings")
       .update({ value: { locked_at: nowIso }, updated_at: nowIso })
-      .eq("key", CATCH_UP_LOCK_KEY)
+      .eq("key", key)
       .lt("updated_at", expiredBefore)
       .select("key");
     if (error) throw new Error(`lock update failed: ${error.message}`);
     return (data ?? []).length > 0;
   };
   if (await claim()) return true;
-  const { data: existing, error: readError } = await admin.from("bk_settings").select("key").eq("key", CATCH_UP_LOCK_KEY).maybeSingle();
+  const { data: existing, error: readError } = await admin.from("bk_settings").select("key").eq("key", key).maybeSingle();
   if (readError) throw new Error(`lock read failed: ${readError.message}`);
   if (existing) return false; // someone else holds a fresh claim
   const { error: insertError } = await admin
     .from("bk_settings")
-    .insert({ key: CATCH_UP_LOCK_KEY, value: { locked_at: null }, updated_at: new Date(0).toISOString(), updated_by: null });
+    .insert({ key, value: { locked_at: null }, updated_at: new Date(0).toISOString(), updated_by: null });
   if (insertError && !/duplicate|23505|exists|conflict/i.test(insertError.message)) throw new Error(`lock insert failed: ${insertError.message}`);
   return claim();
 }
@@ -367,7 +384,7 @@ export async function sendStaffNewBookingTest(to: string[]): Promise<{ ok: boole
     const admin = createAdminClient();
     const booking: BookingWithRelations = sampleBooking("en");
     const built = buildStaffNewBooking(buildContext(booking, settings, "en"), undefined, { test: true });
-    const r = await deliver(admin, null, to, built, { ref: booking.ref, source: booking.source }, true);
+    const r = await deliver(admin, null, to, built, { ref: booking.ref, source: booking.source }, { test: true });
     if (r.stubbed && r.sent.length === 0) return { ok: false, stubbed: true, error: r.error };
     return { ok: r.failed.length === 0, stubbed: false, error: r.failed.length > 0 ? r.error : null };
   } catch (e) {
