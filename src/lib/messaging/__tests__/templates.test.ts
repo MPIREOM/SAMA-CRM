@@ -69,8 +69,8 @@ describe("WhatsApp template parameters", () => {
     const ctx = sampleContext("en");
     const plain = { ...ctx, booking: { ...ctx.booking, bed_preference: null } };
     expect(buildMessage("confirmation", plain, "en").whatsapp.params[2]).toBe("Deluxe Room — Mountain & Sunset View");
-    expect(buildMessage("confirmation", plain, "en").email.text).not.toContain("Beds");
-    expect(buildMessage("confirmation", ctx, "en").email.text).toContain("Twin beds");
+    expect(buildMessage("confirmation", plain, "en").email.text).not.toMatch(/twin beds/i);
+    expect(buildMessage("confirmation", ctx, "en").email.text).toContain("twin beds");
   });
 
   it("pre-arrival params are (name, check-in date, maps link)", () => {
@@ -124,7 +124,7 @@ describe("Emails", () => {
       expect(email.html).toContain(`lang="${locale}"`);
       expect(email.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
       expect(email.html).toContain("#3b171b");
-      expect(email.html).toContain("SAMA HOTEL &nbsp;|&nbsp; فندق سما");
+      for (const file of ["logo.png", "hotel.jpg", "star.png"]) expect(email.html).toContain(`/images/email/${file}`);
       expect(email.html).toContain(ctx.links.manage);
       expect(email.html).toContain("/manage?token=");
       expect(email.html).toContain(SAMPLE_SETTINGS.contact.maps_link);
@@ -170,7 +170,7 @@ describe("Emails", () => {
     const { email } = buildMessage("confirmation", ctx, "en");
     expect(email.html).not.toContain("Add-ons (paid at the hotel)");
     expect(email.html).not.toContain("pickup at the Birkat Al Mouz checkpoint is booked");
-    expect(email.html).toContain("a 4WD is required for the climb");
+    expect(email.html).toContain("You need a 4WD for the climb");
     expect(email.html).toContain("155.232");
   });
 
@@ -223,6 +223,34 @@ describe("Emails", () => {
     const both = buildMessage("post_stay", sampleContext("en", withReviews("https://g/x", "https://ta/y")), "en").email.html;
     expect(both).toContain('href="https://g/x"');
     expect(both).toContain('href="https://ta/y"');
+  });
+
+  it("guest emails never ask for a reply to a WhatsApp message, and carry the hotel's own WhatsApp number", () => {
+    for (const kind of MESSAGE_KINDS) {
+      const { email } = buildMessage(kind, sampleContext("en"), "en");
+      expect(email.html).not.toMatch(/reply to our WhatsApp/i);
+      expect(email.text).toContain(SAMPLE_SETTINGS.contact.whatsapp);
+    }
+  });
+
+  it("confirmation keeps every booking fact: full name, both dates and times, nights, room, view, beds, guests", () => {
+    const { email } = buildMessage("confirmation", sampleContext("en"), "en");
+    for (const s of ["Ahmed, we&#39;re expecting you", "Ahmed Al Nabhani", "Thursday 17 September 2026", "from 2:00 PM", "Saturday 19 September 2026", "by 12:00 PM, after 2 nights", "Mountain &amp; Sunset View, twin beds", "2 adults, 1 child", "High floor if possible"]) {
+      expect(email.html.replace(/'/g, "&#39;")).toContain(s);
+    }
+    expect(buildMessage("confirmation", sampleContext("ar"), "ar").email.html).toContain("الخميس 17 سبتمبر 2026");
+  });
+
+  it("greets by first name only when the first word stands alone", () => {
+    const heading = (name: string) => {
+      const ctx = sampleContext("en");
+      ctx.booking.guest_name = name;
+      return buildMessage("post_stay", ctx, "en").email.text.split("\n")[0];
+    };
+    expect(heading("Ahmed Al Nabhani")).toBe("Thank you, Ahmed");
+    expect(heading("Abdul Rahman Said")).toBe("Thank you, Abdul Rahman Said");
+    expect(heading("Dr. Sara Khan")).toBe("Thank you, Dr. Sara Khan");
+    expect(heading("Sara")).toBe("Thank you, Sara");
   });
 
   it("escapes HTML in guest-supplied text", () => {

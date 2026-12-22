@@ -20,6 +20,19 @@ export function guestName(ctx: TemplateContext): string {
   return cleanParam(ctx.booking.guest_name) || pick(ctxLocale(ctx), { en: "Guest", ar: "ضيفنا الكريم" });
 }
 
+const TITLES = new Set(["mr", "mrs", "ms", "miss", "dr", "eng", "prof", "sir", "sheikh", "shaikh", "sheikha", "sayyid", "sayyida", "السيد", "السيدة", "الشيخ", "الشيخة", "الدكتور", "الدكتورة", "المهندس", "المهندسة", "الأستاذ", "الأستاذة", "الفاضل", "الفاضلة", "دكتور", "دكتورة", "مهندس", "مهندسة"]);
+/** First words that are only half a name: "Abdul Rahman", "أبو أحمد". */
+const NAME_PREFIXES = new Set(["abd", "abdul", "abdel", "abdal", "abu", "abo", "um", "umm", "bin", "bint", "al", "el", "عبد", "أبو", "ابو", "أم", "ام", "بن", "بنت", "آل"]);
+
+/** The guest's first name for a greeting; the full name whenever the first word could not stand alone. */
+export function firstName(ctx: TemplateContext): string {
+  const full = guestName(ctx);
+  const [first, second] = full.split(" ");
+  const key = first.toLowerCase().replace(/[.,]/g, "");
+  if (!second || Array.from(key).length <= 2 || TITLES.has(key) || NAME_PREFIXES.has(key)) return full;
+  return first;
+}
+
 /** The booking's own language (used only as a fallback for defaults). */
 function ctxLocale(ctx: TemplateContext): Locale {
   return ctx.booking.preferred_lang === "ar" ? "ar" : "en";
@@ -53,6 +66,26 @@ export function nightsOf(ctx: TemplateContext): number {
 export function longDate(dateStr: string, locale: Locale): string {
   const s = cleanParam(formatLongDate(dateStr, locale));
   return locale === "en" ? s.replace(/\bSept\b/, "Sep") : s;
+}
+
+/** "Sunday 27 December 2026" / "الأحد 27 ديسمبر 2026" — the spelled-out date of the guest emails (Latin digits). */
+export function fullDate(dateStr: string, locale: Locale): string {
+  const parts = new Intl.DateTimeFormat(locale === "ar" ? "ar-OM" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+    numberingSystem: "latn",
+  }).formatToParts(new Date(`${dateStr}T12:00:00Z`));
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return cleanParam(`${get("weekday")} ${get("day")} ${get("month")} ${get("year")}`);
+}
+
+/** "2 nights" / "ليلتان". */
+export function nightsLabel(n: number, locale: Locale): string {
+  if (locale === "en") return `${n} ${n === 1 ? "night" : "nights"}`;
+  return n === 1 ? "ليلة واحدة" : n === 2 ? "ليلتان" : `${n} ${n <= 10 ? "ليالٍ" : "ليلة"}`;
 }
 
 /** "14:00" → "2:00 PM" / "2:00 ظهراً" — 24h settings value to guest-friendly text. */
@@ -89,12 +122,10 @@ export function contactsBlock(ctx: TemplateContext, locale: Locale): Block {
   };
 }
 
+/** Small print under the contact lines (hotel name, address and phone are in the contacts block). */
 export function emailFooter(ctx: TemplateContext, locale: Locale): string[] {
   const h = ctx.settings.hotel;
-  const c = ctx.settings.contact;
   return [
-    `${h.name_en} · ${h.name_ar}`,
-    locale === "ar" ? c.address_ar : c.address_en,
     h.legal_name,
     pick(locale, {
       en: "You are receiving this email because you booked a stay with us.",
@@ -162,28 +193,43 @@ export function transferUpLine(locale: Locale): string {
   });
 }
 
+/** "2 adults, 1 child". */
+export function guestsLine(ctx: TemplateContext, locale: Locale): string {
+  const b = ctx.booking;
+  return pick(locale, {
+    en: `${b.adults} ${b.adults === 1 ? "adult" : "adults"}${b.children > 0 ? `, ${b.children} ${b.children === 1 ? "child" : "children"}` : ""}`,
+    ar: `${b.adults} ${b.adults === 1 ? "بالغ" : "بالغين"}${b.children > 0 ? `، ${b.children} ${b.children === 1 ? "طفل" : "أطفال"}` : ""}`,
+  });
+}
+
 /** Booking summary rows used by more than one email. */
 export function bookingSummaryRows(
   ctx: TemplateContext,
   locale: Locale
-): { label: string; value: string; ltr?: boolean }[] {
+): { label: string; value: string; sub?: string; ltr?: boolean }[] {
   const b = ctx.booking;
   const times = ctx.settings.times;
-  const checkIn = `${longDate(b.check_in, locale)} · ${pick(locale, {
-    en: `from ${friendlyTime(times.check_in, locale)}`,
-    ar: `من الساعة ${friendlyTime(times.check_in, locale)}`,
-  })}`;
-  const checkOut = `${longDate(b.check_out, locale)} · ${pick(locale, {
-    en: `by ${friendlyTime(times.check_out, locale)}`,
-    ar: `حتى الساعة ${friendlyTime(times.check_out, locale)}`,
-  })}`;
+  const chosen = bedChoice(ctx, locale);
+  const bed = chosen && locale === "en" ? chosen.charAt(0).toLowerCase() + chosen.slice(1) : chosen;
+  // "Deluxe Room — Mountain & Sunset View" reads as a name and a second line.
+  const [room, ...view] = roomName(ctx, locale).split(" — ");
+  const roomSub = [view.join(" — "), bed].filter(Boolean).join(pick(locale, { en: ", ", ar: "، " }));
   return [
-    { label: pick(locale, { en: "Booking ref", ar: "رقم الحجز" }), value: b.ref, ltr: true },
-    { label: pick(locale, { en: "Guest", ar: "الضيف" }), value: guestName(ctx) },
-    { label: pick(locale, { en: "Room", ar: "الغرفة" }), value: roomName(ctx, locale) },
-    ...(bedChoice(ctx, locale) ? [{ label: pick(locale, { en: "Beds", ar: "الأسرّة" }), value: bedChoice(ctx, locale) as string }] : []),
-    { label: pick(locale, { en: "Check-in", ar: "تسجيل الوصول" }), value: checkIn },
-    { label: pick(locale, { en: "Check-out", ar: "تسجيل المغادرة" }), value: checkOut },
-    { label: pick(locale, { en: "Nights", ar: "عدد الليالي" }), value: String(nightsOf(ctx)) },
+    {
+      label: pick(locale, { en: "Check-in", ar: "تسجيل الوصول" }),
+      value: fullDate(b.check_in, locale),
+      sub: pick(locale, { en: `from ${friendlyTime(times.check_in, "en")}`, ar: `من الساعة ${friendlyTime(times.check_in, "ar")}` }),
+    },
+    {
+      label: pick(locale, { en: "Check-out", ar: "تسجيل المغادرة" }),
+      value: fullDate(b.check_out, locale),
+      sub: pick(locale, {
+        en: `by ${friendlyTime(times.check_out, "en")}, after ${nightsLabel(nightsOf(ctx), "en")}`,
+        ar: `حتى الساعة ${friendlyTime(times.check_out, "ar")} · ${nightsLabel(nightsOf(ctx), "ar")}`,
+      }),
+    },
+    { label: pick(locale, { en: "Room", ar: "الغرفة" }), value: room, ...(roomSub ? { sub: roomSub } : {}) },
+    { label: pick(locale, { en: "Guests", ar: "الضيوف" }), value: guestsLine(ctx, locale), sub: guestName(ctx) },
+    { label: pick(locale, { en: "Reference", ar: "رقم الحجز" }), value: b.ref, ltr: true },
   ];
 }

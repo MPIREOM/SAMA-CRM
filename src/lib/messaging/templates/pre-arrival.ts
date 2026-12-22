@@ -1,13 +1,16 @@
 // Pre-arrival guide — WhatsApp `sama_pre_arrival_guide` (3 params) + the
 // five-point email from docs/hotel-facts.md.
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
-import { renderEmail, type Block } from "./email-shell";
+import type { Block } from "./email-shell";
+import { displayPhone, renderGuestEmail } from "./guest-shell";
 import {
   addonSummaryRow,
   bookingSummaryRows,
   contactsBlock,
   emailFooter,
+  firstName,
   friendlyTime,
+  fullDate,
   guestName,
   hasTransferUp,
   hotelName,
@@ -32,11 +35,10 @@ export function preArrivalSubject(ctx: TemplateContext, locale: Locale): string 
 
 export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMessage {
   const b = ctx.booking;
-  const name = guestName(ctx);
   const params = preArrivalParams(ctx, locale);
   const templateName = ctx.settings.messaging.whatsapp_templates.pre_arrival || DEFAULT_TEMPLATE_NAMES.pre_arrival;
   const checkInTime = friendlyTime(ctx.settings.times.check_in, locale);
-  const whatsapp = ctx.settings.contact.whatsapp;
+  const whatsapp = displayPhone(ctx.settings.contact.whatsapp);
   const altitude = ctx.settings.hotel.altitude_m.toLocaleString("en");
   const h = ctx.settings.hotel.drive_from_muscat_h;
   const driveEn = h === 1 ? "1 hour" : `${h} hours`;
@@ -49,9 +51,10 @@ export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMess
   const blocks: Block[] = [
     {
       type: "heading",
-      text: pick(locale, {
-        en: `Hello ${name}, we're looking forward to welcoming you on ${longDate(b.check_in, locale)}!`,
-        ar: `أهلاً ${name}، نتطلع لاستقبالكم يوم ${longDate(b.check_in, locale)}!`,
+      text: pick(locale, { en: `${firstName(ctx)}, see you soon`, ar: `${firstName(ctx)}، نراكم قريباً` }),
+      sub: pick(locale, {
+        en: `We're looking forward to welcoming you on ${fullDate(b.check_in, locale)}.`,
+        ar: `نتطلع لاستقبالكم يوم ${fullDate(b.check_in, locale)}.`,
       }),
     },
     {
@@ -74,8 +77,8 @@ export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMess
               emoji: "🚙",
               title: pick(locale, { en: "A 4WD is mandatory", ar: "سيارة الدفع الرباعي إلزامية" }),
               text: pick(locale, {
-                en: "The police checkpoint at Birkat Al Mouz does not allow 2WD cars up the mountain. No 4WD? Park at the checkpoint and arrange a transfer with us in advance — just reply to our WhatsApp message.",
-                ar: "نقطة التفتيش في بركة الموز لا تسمح بصعود سيارات الدفع الثنائي. لا تملكون دفع رباعي؟ يمكنكم ركن السيارة عند نقطة التفتيش وترتيب خدمة النقل معنا مسبقاً — راسلونا على واتساب.",
+                en: `The police checkpoint at Birkat Al Mouz does not allow 2WD cars up the mountain. No 4WD? Park at the checkpoint and arrange a transfer with us in advance: WhatsApp us on ${whatsapp}.`,
+                ar: `نقطة التفتيش في بركة الموز لا تسمح بصعود سيارات الدفع الثنائي. لا تملكون دفع رباعي؟ يمكنكم ركن السيارة عند نقطة التفتيش وترتيب خدمة النقل معنا مسبقاً: راسلونا على واتساب \u2066${whatsapp}\u2069.`,
               }),
             },
         {
@@ -107,7 +110,7 @@ export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMess
           title: pick(locale, { en: "While you're here", ar: "خلال إقامتكم" }),
           text: pick(locale, {
             en: `Sunrise from the terraces, The Peak speciality coffee shop (07:00–22:00), Sama Restaurant, and — in season — pomegranate and rose activities in the villages nearby. Anything at all: WhatsApp us on ${whatsapp}.`,
-            ar: `شروق الشمس من الشرفات، مقهى ذا بيك للقهوة المختصة (07:00–22:00)، مطعم سما، وفي الموسم أنشطة الرمان والورد في القرى المجاورة. لأي طلب: راسلونا على واتساب ${whatsapp}.`,
+            ar: `شروق الشمس من الشرفات، مقهى ذا بيك للقهوة المختصة (07:00–22:00)، مطعم سما، وفي الموسم أنشطة الرمان والورد في القرى المجاورة. لأي طلب: راسلونا على واتساب \u2066${whatsapp}\u2069.`,
           }),
         },
       ],
@@ -132,7 +135,7 @@ export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMess
     contactsBlock(ctx, locale),
   ];
 
-  const email = renderEmail({
+  const email = renderGuestEmail({
     locale,
     title: preArrivalSubject(ctx, locale),
     preheader: pick(locale, {

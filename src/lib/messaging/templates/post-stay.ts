@@ -1,7 +1,8 @@
 // Post-stay thank-you — WhatsApp `sama_post_stay_review` (2 params) + email.
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
-import { renderEmail, type Block } from "./email-shell";
-import { contactsBlock, emailFooter, guestName, hotelName, pick } from "./shared";
+import type { Block } from "./email-shell";
+import { renderGuestEmail } from "./guest-shell";
+import { contactsBlock, emailFooter, firstName, guestName, hotelName, pick } from "./shared";
 import { cleanParam, DEFAULT_TEMPLATE_NAMES, renderWhatsAppBody } from "./whatsapp-bodies";
 
 export const RETURNING_GUEST_CODE = "SAMA10";
@@ -20,7 +21,6 @@ export function postStaySubject(ctx: TemplateContext, locale: Locale): string {
 }
 
 export function buildPostStay(ctx: TemplateContext, locale: Locale): BuiltMessage {
-  const name = guestName(ctx);
   const params = postStayParams(ctx);
   const templateName = ctx.settings.messaging.whatsapp_templates.post_stay || DEFAULT_TEMPLATE_NAMES.post_stay;
 
@@ -42,14 +42,8 @@ export function buildPostStay(ctx: TemplateContext, locale: Locale): BuiltMessag
   const blocks: Block[] = [
     {
       type: "heading",
-      text: pick(locale, {
-        en: `Thank you for staying with us, ${name} 🌿`,
-        ar: `شكراً لإقامتكم معنا ${name} 🌿`,
-      }),
-    },
-    {
-      type: "paragraph",
-      text: pick(locale, {
+      text: pick(locale, { en: `Thank you, ${firstName(ctx)}`, ar: `شكراً لكم، ${firstName(ctx)}` }),
+      sub: pick(locale, {
         en: `We hope the mountain air did you good and that ${hotelName(ctx, locale)} felt like a home in the clouds. It was a pleasure having you in Jabal Al Akhdar.`,
         ar: `نأمل أن تكونوا قد استمتعتم بأجواء الجبل وأن ${hotelName(ctx, locale)} كان بيتاً لكم فوق السحاب. سعدنا باستضافتكم في الجبل الأخضر.`,
       }),
@@ -81,7 +75,7 @@ export function buildPostStay(ctx: TemplateContext, locale: Locale): BuiltMessag
     contactsBlock(ctx, locale),
   ];
 
-  const email = renderEmail({
+  const email = renderGuestEmail({
     locale,
     title: postStaySubject(ctx, locale),
     preheader: pick(locale, {
