@@ -39,6 +39,35 @@ export function isNetworkError(message: string): boolean {
   return NETWORK_RE.test(message);
 }
 
+/**
+ * Refusals by YCloud itself (src/lib/ycloud/client.ts). An empty balance is
+ * retried: a top-up within the backoff window saves the message. A timeout is
+ * NOT — the message may have gone out, and a guest should not get it twice.
+ */
+export function classifyYCloudError(msg: string, templateName: string, langCode: string): Classification | null {
+  if (/gave no answer in time/.test(msg)) return { retryable: false, code: null, reason: `${msg}. Check the conversation before sending it again.` };
+  const m = /^YCloud ([A-Z_]+):/.exec(msg);
+  if (!m) return null;
+  switch (m[1]) {
+    case "WHATSAPP_TEMPLATE_UNAVAILABLE":
+      return { retryable: false, code: null, reason: `Template ${templateName} (${langCode}) is not approved in Meta: ${msg}` };
+    case "BALANCE_INSUFFICIENT":
+      return { retryable: true, code: null, reason: `The YCloud balance is empty — top it up in YCloud: ${msg}` };
+    case "RECIPIENT_UNSUBSCRIBED":
+    case "RECIPIENT_IN_BLOCK_LIST":
+      return { retryable: false, code: null, reason: `Recipient cannot receive this message: ${msg}` };
+    case "TOO_MANY_REQUESTS":
+    case "ACCOUNT_RATE_LIMITED":
+    case "SENDER_RATE_LIMITED":
+      return { retryable: true, code: null, reason: `Rate limited by YCloud: ${msg}` };
+    case "SERVICE_UNAVAILABLE":
+    case "INTERNAL_SERVER_ERROR":
+      return { retryable: true, code: null, reason: `Temporary YCloud error: ${msg}` };
+    default:
+      return { retryable: false, code: null, reason: msg };
+  }
+}
+
 export function classifyWhatsAppError(message: string, templateName: string, langCode: string): Classification {
   const msg = message || "Unknown WhatsApp error";
   const code = parseMetaCode(msg);
@@ -63,6 +92,10 @@ export function classifyWhatsAppError(message: string, templateName: string, lan
     // Auth / permission / unknown Meta codes: retrying won't help until someone fixes config.
     return { retryable: false, code, reason: msg };
   }
+
+  // YCloud's own refusals: "YCloud <CODE>: <message> (HTTP <status>)".
+  const y = classifyYCloudError(msg, templateName, langCode);
+  if (y) return y;
 
   // No numeric code — fall back to text and HTTP status.
   if (/template/i.test(msg) && /(not\s+(approved|exist|found)|does not exist|paused|disabled|mismatch)/i.test(msg)) {

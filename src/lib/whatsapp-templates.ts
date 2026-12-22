@@ -23,6 +23,10 @@ export async function resolveTemplateEnv(): Promise<TemplateEnv> {
     withStoredBusinessAccountId(whatsappEnv(), settings.messaging.whatsapp_business_account_id),
     settings.messaging.whatsapp_app_id
   );
+  if (env.provider === "ycloud") {
+    const { wabaId, notes } = await discoverWabaId(env);
+    return { env, wabaId, appId: null, wabaNotes: notes };
+  }
   if (!env.accessToken) return { env, wabaId: env.businessAccountId, appId: env.appId, wabaNotes: ["WHATSAPP_ACCESS_TOKEN is not set"] };
   const token = await debugToken(env);
   const discovery = await discoverWabaId(env, token.ok ? token.data : null);
@@ -32,6 +36,11 @@ export async function resolveTemplateEnv(): Promise<TemplateEnv> {
     appId: env.appId ?? (token.ok ? token.data.appId : null),
     wabaNotes: discovery.notes,
   };
+}
+
+/** Media samples: Meta wants an upload through the app id, YCloud just a public URL. */
+export function canUploadSamples(t: TemplateEnv): boolean {
+  return t.env.provider === "ycloud" || Boolean(t.appId);
 }
 
 export interface TemplatesIndex {
@@ -44,9 +53,9 @@ export interface TemplatesIndex {
 export async function loadTemplatesIndex(): Promise<TemplatesIndex> {
   const t = await resolveTemplateEnv();
   if (!t.wabaId) {
-    return { templates: [], wabaId: null, appIdKnown: Boolean(t.appId), error: `WhatsApp Business Account unknown (${t.wabaNotes.join("; ")}). Set it on the WhatsApp setup page.` };
+    return { templates: [], wabaId: null, appIdKnown: canUploadSamples(t), error: `WhatsApp Business Account unknown (${t.wabaNotes.join("; ")}). Set it on the WhatsApp setup page.` };
   }
   const r = await listAllTemplates(t.wabaId, t.env);
-  if (!r.ok) return { templates: [], wabaId: t.wabaId, appIdKnown: Boolean(t.appId), error: r.error };
-  return { templates: r.data, wabaId: t.wabaId, appIdKnown: Boolean(t.appId), error: null };
+  if (!r.ok) return { templates: [], wabaId: t.wabaId, appIdKnown: canUploadSamples(t), error: r.error };
+  return { templates: r.data, wabaId: t.wabaId, appIdKnown: canUploadSamples(t), error: null };
 }

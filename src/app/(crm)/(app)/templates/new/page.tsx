@@ -2,7 +2,7 @@ import { ADMIN_ROLES } from "@/lib/bk/staff";
 import { guardPage, loadErrorMessage } from "@/components/admin/server";
 import { NoAccess } from "@/components/admin/no-access";
 import { LoadError } from "@/components/admin/load-error";
-import { resolveTemplateEnv } from "@/lib/whatsapp-templates";
+import { canUploadSamples, resolveTemplateEnv } from "@/lib/whatsapp-templates";
 import { emptyDraft } from "@/lib/messaging/meta-template-model";
 import { TemplateEditor } from "@/components/admin/templates/template-editor";
 
@@ -13,7 +13,7 @@ export default async function NewTemplatePage() {
   if (!session) return <NoAccess title="Templates" />;
   try {
     const t = await resolveTemplateEnv();
-    return <TemplateEditor mode="create" initial={emptyDraft()} appIdKnown={Boolean(t.appId)} />;
+    return <TemplateEditor mode="create" initial={emptyDraft()} appIdKnown={canUploadSamples(t)} />;
   } catch (e) {
     return <LoadError title="Templates" message={loadErrorMessage(e)} />;
   }

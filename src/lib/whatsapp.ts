@@ -2,9 +2,12 @@ import "server-only";
 
 import { toWaId } from "@/lib/phone";
 import type { WaTemplateComponent } from "@/lib/messaging/meta-template-model";
+import { whatsappNotConfiguredMessage, whatsappProvider, whatsappSendConfigured } from "@/lib/whatsapp-env";
+import { ycloudSend } from "@/lib/ycloud/client";
 
-// WhatsApp Cloud API send helpers. SERVER ONLY.
-// Requires WHATSAPP_ACCESS_TOKEN + WHATSAPP_PHONE_NUMBER_ID (see .env.example).
+// WhatsApp send helpers. SERVER ONLY. Two providers, chosen by the environment
+// (src/lib/whatsapp-env.ts): YCloud when YCLOUD_API_KEY is set, otherwise
+// Meta's Cloud API (WHATSAPP_ACCESS_TOKEN + WHATSAPP_PHONE_NUMBER_ID).
 
 const GRAPH_VERSION = "v20.0";
 
@@ -14,21 +17,29 @@ interface WaSendResult {
   error: string | null;
 }
 
-function waConfigured(): boolean {
-  const token = process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  return Boolean(token && phoneId && !token.startsWith("YOUR_") && !phoneId.startsWith("YOUR_"));
+/** The parts of a message both providers share (YCloud mirrors Meta's shapes). */
+type WaMessageContent =
+  | { type: "text"; text: { preview_url: boolean; body: string } }
+  | { type: "template"; template: { name: string; language: { code: string }; components?: WaTemplateComponent[] } };
+
+/** YCloud's one difference: button indexes are numbers, Meta's are strings. */
+function toYCloudContent(content: WaMessageContent): { type: "text" | "template" } & Record<string, unknown> {
+  if (content.type !== "template" || !content.template.components) return content;
+  const components = content.template.components.map((c) => (c.index === undefined ? c : { ...c, index: Number(c.index) }));
+  return { type: "template", template: { ...content.template, components } };
 }
 
-async function waPost(payload: Record<string, unknown>): Promise<WaSendResult> {
-  if (!waConfigured()) {
-    return {
-      ok: false,
-      messageId: null,
-      error:
-        "WhatsApp Cloud API is not configured (WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID).",
-    };
+async function waPost(phone: string, content: WaMessageContent): Promise<WaSendResult> {
+  if (!whatsappSendConfigured()) {
+    return { ok: false, messageId: null, error: whatsappNotConfiguredMessage() };
   }
+  if (whatsappProvider() === "ycloud") return ycloudSend(phone, toYCloudContent(content));
+  const payload = {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to: toWaId(phone),
+    ...content,
+  };
   try {
     const res = await fetch(
       `https://graph.facebook.com/${GRAPH_VERSION}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
@@ -67,10 +78,7 @@ export async function sendWhatsAppText(
   phone: string,
   body: string
 ): Promise<WaSendResult> {
-  return waPost({
-    messaging_product: "whatsapp",
-    recipient_type: "individual",
-    to: toWaId(phone),
+  return waPost(phone, {
     type: "text",
     text: { preview_url: true, body },
   });
@@ -78,7 +86,7 @@ export async function sendWhatsAppText(
 
 /**
  * Pre-approved template message — required OUTSIDE the 24h window.
- * `templateName` must exist and be APPROVED in WhatsApp Manager.
+ * `templateName` must exist and be APPROVED on the WhatsApp Business Account.
  * `bodyParams` fill the template's {{1}}, {{2}}, … placeholders in order.
  * Meta rejects text parameters containing newlines/tabs or 4+ consecutive
  * spaces, so params are collapsed to single-spaced text before sending.
@@ -90,10 +98,7 @@ export async function sendWhatsAppTemplate(
   bodyParams: string[] = []
 ): Promise<WaSendResult> {
   bodyParams = bodyParams.map((p) => p.replace(/\s+/g, " ").trim());
-  return waPost({
-    messaging_product: "whatsapp",
-    recipient_type: "individual",
-    to: toWaId(phone),
+  return waPost(phone, {
     type: "template",
     template: {
       name: templateName,
@@ -127,10 +132,7 @@ export async function sendWhatsAppTemplateComponents(
     ...c,
     parameters: c.parameters.map((p) => (p.type === "text" ? { ...p, text: p.text.replace(/\s+/g, " ").trim() || "-" } : p)),
   }));
-  return waPost({
-    messaging_product: "whatsapp",
-    recipient_type: "individual",
-    to: toWaId(phone),
+  return waPost(phone, {
     type: "template",
     template: {
       name: templateName,

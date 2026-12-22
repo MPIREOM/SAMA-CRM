@@ -125,6 +125,17 @@ set role = 'super_admin'   -- or 'reservation_desk'
 where id = (select id from auth.users where email = 'staff@example.com');
 ```
 
+## WhatsApp through YCloud
+
+The hotel's number can run through [YCloud](https://www.ycloud.com) instead of a Meta app of our own. YCloud holds the number and the Meta credentials; this app holds one API key.
+
+1. Connect the number in a YCloud account that belongs to the hotel only.
+2. In Vercel (Production) set `YCLOUD_API_KEY` and `YCLOUD_WHATSAPP_NUMBER` (e.g. `+96876832224`).
+3. In YCloud → **Developers → Webhook**, add `https://www.samahotel.net/api/webhooks/ycloud` with the events `whatsapp.inbound_message.received` and `whatsapp.message.updated`; save its signing secret in Vercel as `YCLOUD_WEBHOOK_SECRET`. Redeploy.
+4. `/messaging/whatsapp` shows the number, the webhook and the templates; submit the templates there.
+
+`YCLOUD_API_KEY` is the switch (`src/lib/whatsapp-env.ts`): with it set, sending, templates and campaigns use YCloud and the Cloud API variables are ignored. The `automation-runner` Edge Function has its own secrets and still knows only the Cloud API, so its automations do not send through YCloud. Nothing is sent retroactively: failed messages stay failed, only `pending` rows go out when due.
+
 ## WhatsApp Cloud API setup
 
 1. Create a Meta app at [developers.facebook.com](https://developers.facebook.com) (type *Business*) and add the **WhatsApp** product.

@@ -46,6 +46,10 @@ async function envWithStoredWaba(): Promise<WhatsAppEnv> {
 }
 
 async function wabaIdOrError(env: WhatsAppEnv): Promise<{ wabaId: string } | { error: string }> {
+  if (env.provider === "ycloud") {
+    const { wabaId, notes } = await discoverWabaId(env);
+    return wabaId ? { wabaId } : { error: `YCloud: ${notes.join("; ")}.` };
+  }
   if (!env.accessToken) return { error: "WHATSAPP_ACCESS_TOKEN is not set in Vercel." };
   const token = await debugToken(env);
   const found = await discoverWabaId(env, token.ok ? token.data : null);
@@ -104,6 +108,7 @@ export async function registerWebhook(): Promise<ActionResult<{ callbackUrl: str
   return runAction<{ callbackUrl: string; level: "phone" | "account" }>("whatsapp.webhook", async () => {
     const { actor } = await requireStaff(ADMIN_ROLES);
     const env = await envWithStoredWaba();
+    if (env.provider === "ycloud") return { ok: false, error: "The number runs through YCloud: its webhook is set in YCloud → Developers → Webhook." };
     if (!env.accessToken) return { ok: false, error: "WHATSAPP_ACCESS_TOKEN is not set in Vercel." };
     if (!env.phoneNumberId) return { ok: false, error: "WHATSAPP_PHONE_NUMBER_ID is not set in Vercel." };
     if (!env.verifyToken) {
@@ -248,9 +253,10 @@ export async function createMarketingTemplates(): Promise<ActionResult<{ results
   return runAction<{ results: TemplateCreateOutcome[] }>("whatsapp.marketing_templates", async () => {
     const { actor } = await requireStaff(ADMIN_ROLES);
     const t = await resolveTemplateEnv();
-    if (!t.env.accessToken) return { ok: false, error: "WHATSAPP_ACCESS_TOKEN is not set in Vercel." };
-    if (!t.wabaId) return { ok: false, error: `WhatsApp Business Account unknown (${t.wabaNotes.join("; ")}). Paste it into the field above and save.` };
-    if (!t.appId) {
+    const ycloud = t.env.provider === "ycloud";
+    if (!ycloud && !t.env.accessToken) return { ok: false, error: "WHATSAPP_ACCESS_TOKEN is not set in Vercel." };
+    if (!t.wabaId) return { ok: false, error: `WhatsApp Business Account unknown (${t.wabaNotes.join("; ")}).${ycloud ? "" : " Paste it into the field above and save."}` };
+    if (!ycloud && !t.appId) {
       return { ok: false, error: "Meta needs the app id to accept the header images. Enter it in the “Meta app ID” field above (Meta for Developers shows it at the top of the app dashboard) or set WHATSAPP_APP_ID in Vercel." };
     }
     const existing = await listTemplates(t.wabaId, MARKETING_PACK_NAMES, t.env);
@@ -271,14 +277,15 @@ export async function createMarketingTemplates(): Promise<ActionResult<{ results
           continue;
         }
 
-        let handle = handles.get(tpl.headerImage);
+        // YCloud takes the public address of the sample instead of an upload.
+        let handle = ycloud ? `${appBaseUrl()}${tpl.headerImage}` : handles.get(tpl.headerImage);
         if (!handle) {
           const bytes = await packImageBytes(tpl.headerImage);
           if (!(bytes instanceof ArrayBuffer)) {
             results.push({ ...base, ok: false, status: match?.status ?? null, error: bytes.error, action: "failed" });
             continue;
           }
-          const up = await uploadMediaHandle(t.appId, { name: path.basename(tpl.headerImage), type: "image/jpeg", bytes }, t.env);
+          const up = await uploadMediaHandle(t.appId!, { name: path.basename(tpl.headerImage), type: "image/jpeg", bytes }, t.env);
           if (!up.ok) {
             results.push({ ...base, ok: false, status: match?.status ?? null, error: `Meta refused the header image: ${up.error}`, action: "failed" });
             continue;

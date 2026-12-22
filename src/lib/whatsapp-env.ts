@@ -11,6 +11,7 @@ import "server-only";
 // Values are never logged and never leave the server; the setup page only
 // reports whether each one is present.
 import { appOrigin } from "@/lib/app-url";
+import { normalizePhone } from "@/lib/phone";
 
 /** "YOUR_" anywhere marks a .env.example placeholder value. */
 export function isPlaceholder(value: string | undefined | null): boolean {
@@ -37,7 +38,24 @@ export function parseForwardSenders(raw: string | undefined | null): string[] {
   return out;
 }
 
+/**
+ * YCloud (ycloud.com) is a WhatsApp provider in front of Meta: it holds the
+ * number and the Meta credentials, we hold one API key. Used instead of the
+ * Cloud API as soon as YCLOUD_API_KEY is set.
+ */
+export interface YCloudEnv {
+  apiKey: string | null;
+  /** The hotel's WhatsApp number in E.164 form ("+96876832224"). */
+  from: string | null;
+  /** Signing secret of the webhook endpoint created in YCloud. */
+  webhookSecret: string | null;
+}
+
+export type WhatsAppProvider = "meta" | "ycloud";
+
 export interface WhatsAppEnv {
+  provider: WhatsAppProvider;
+  ycloud: YCloudEnv;
   accessToken: string | null;
   phoneNumberId: string | null;
   /** WABA id — optional, discovered from the token when unset. */
@@ -52,8 +70,40 @@ export interface WhatsAppEnv {
   forwardSenders: string[];
 }
 
+export function ycloudEnv(): YCloudEnv {
+  return {
+    apiKey: clean(process.env.YCLOUD_API_KEY),
+    from: normalizePhone(clean(process.env.YCLOUD_WHATSAPP_NUMBER)),
+    webhookSecret: clean(process.env.YCLOUD_WEBHOOK_SECRET),
+  };
+}
+
+/**
+ * Setting the YCloud key is the switch. A key without the number counts as
+ * "not configured" (see whatsappSendConfigured) — it never falls back to the
+ * Cloud API, so a half-finished setup cannot send from the wrong number.
+ */
+export function whatsappProvider(): WhatsAppProvider {
+  return ycloudEnv().apiKey ? "ycloud" : "meta";
+}
+
+/** True when the active provider has everything it needs to send. */
+export function whatsappSendConfigured(): boolean {
+  const env = whatsappEnv();
+  return env.provider === "ycloud" ? Boolean(env.ycloud.from) : Boolean(env.accessToken && env.phoneNumberId);
+}
+
+/** Which variables are missing, for error messages. */
+export function whatsappNotConfiguredMessage(): string {
+  return whatsappProvider() === "ycloud"
+    ? "WhatsApp through YCloud is not configured (YCLOUD_WHATSAPP_NUMBER)."
+    : "WhatsApp Cloud API is not configured (WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID).";
+}
+
 export function whatsappEnv(): WhatsAppEnv {
   return {
+    provider: whatsappProvider(),
+    ycloud: ycloudEnv(),
     accessToken: clean(process.env.WHATSAPP_ACCESS_TOKEN),
     phoneNumberId: clean(process.env.WHATSAPP_PHONE_NUMBER_ID),
     businessAccountId: clean(process.env.WHATSAPP_BUSINESS_ACCOUNT_ID),
@@ -91,4 +141,9 @@ export function appBaseUrl(): string {
 /** The callback URL Meta must call for this deployment. */
 export function webhookCallbackUrl(): string {
   return `${appBaseUrl()}/api/webhooks/whatsapp`;
+}
+
+/** The webhook address to enter in YCloud (Developers → Webhook). */
+export function ycloudWebhookUrl(): string {
+  return `${appBaseUrl()}/api/webhooks/ycloud`;
 }

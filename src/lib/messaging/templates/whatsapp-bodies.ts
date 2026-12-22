@@ -21,14 +21,14 @@ export const TEMPLATE_PARAM_COUNT: Record<MessageKind, number> = {
 export const WHATSAPP_BODIES: Record<MessageKind, Record<Locale, string>> = {
   confirmation: {
     en: [
-      "Hello {{1}}, your stay at Sama Hotel, Jabal Al Akhdar is confirmed 🌄",
+      "Hello {{1}}, your stay at Sama Hotel, Jabal Al Akhdar is confirmed.",
       "Booking ref: {{2}}",
       "Room: {{3}}",
       "Check-in: {{4}} (from 2:00 PM)",
       "Check-out: {{5}} (by 12:00 PM)",
       "Nights: {{6}}",
       "Total: OMR {{7}} — payable at the hotel, no payment needed now.",
-      "Need to change your booking? Reply to this message — we're happy to help.",
+      "To change or cancel your booking, reply to this message.",
     ].join("\n"),
     ar: [
       "عزيزي {{1}}، تم تأكيد حجزكم في فندق سما – الجبل الأخضر.",

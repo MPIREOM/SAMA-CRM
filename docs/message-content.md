@@ -39,7 +39,7 @@ code sent to Meta and the email language.
 
 ## 1. `sama_booking_confirmation` — Utility
 
-Keep this body strictly about the booking. Meta rejected an earlier version whose last line promised "directions and tips" as `INCORRECT_CATEGORY`: any utility text with extra, non-transactional content is classified as marketing. The Arabic body was rejected again (Sep 2026) with the 🌄 emoji and the "we're happy to help" closing, so it now has no emoji and a plain "reply to this message to change or cancel" line.
+Keep this body strictly about the booking. Meta rejected an earlier version whose last line promised "directions and tips" as `INCORRECT_CATEGORY`: any utility text with extra, non-transactional content is classified as marketing. The Arabic body was rejected again (Sep 2026) with the 🌄 emoji and the "we're happy to help" closing, so it now has no emoji and a plain "reply to this message to change or cancel" line. The English body follows the same rule since the move to YCloud (Dec 2026), where all templates start over in a new WhatsApp account.
 
 Parameters (order is contractual — `{{n}}` ↔ index `n-1` of `params`):
 
@@ -55,14 +55,14 @@ Parameters (order is contractual — `{{n}}` ↔ index `n-1` of `params`):
 
 ### en
 ```
-Hello {{1}}, your stay at Sama Hotel, Jabal Al Akhdar is confirmed 🌄
+Hello {{1}}, your stay at Sama Hotel, Jabal Al Akhdar is confirmed.
 Booking ref: {{2}}
 Room: {{3}}
 Check-in: {{4}} (from 2:00 PM)
 Check-out: {{5}} (by 12:00 PM)
 Nights: {{6}}
 Total: OMR {{7}} — payable at the hotel, no payment needed now.
-Need to change your booking? Reply to this message — we're happy to help.
+To change or cancel your booking, reply to this message.
 ```
 
 ### ar

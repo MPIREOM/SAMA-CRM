@@ -1,7 +1,27 @@
 // Serializable status shared by the WhatsApp setup page (server) and its
 // view (client). Contains no secrets — only presence flags and Meta metadata.
 
+/** Steps 1–2 when the number runs through YCloud. */
+export interface YCloudConnectionStatus {
+  env: { number: boolean; webhookSecret: boolean };
+  number: {
+    error: string | null;
+    display: string | null;
+    verifiedName: string | null;
+    qualityRating: string | null;
+    /** CONNECTED once the number can send. */
+    status: string | null;
+    messagingLimit: string | null;
+    wabaId: string | null;
+  };
+  webhookUrl: string;
+  webhookEvents: string[];
+  endpoint: { error: string | null; found: boolean; status: string | null; missingEvents: string[] };
+}
+
 export interface WhatsAppSetupStatus {
+  /** Set when YCloud is the provider; the Meta token and webhook sections are then empty and not shown. */
+  ycloud: YCloudConnectionStatus | null;
   /** Which environment variables are present (values never leave the server). */
   env: {
     accessToken: boolean;

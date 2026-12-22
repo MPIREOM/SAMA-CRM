@@ -2,7 +2,14 @@ import "server-only";
 
 import { whatsappEnv, type WhatsAppEnv } from "./whatsapp-env";
 import type { MetaComponent, MetaTemplateSummary } from "./messaging/meta-template-model";
+import { ycloudCreateTemplate, ycloudDeleteTemplate, ycloudEditTemplate, ycloudListTemplates, ycloudNumber } from "./ycloud/admin";
+import type { YCloudResult } from "./ycloud/client";
 
+// Number and template management for the back-office. With YCloud as provider
+// (env.provider === "ycloud") the phone number, account lookup and template
+// functions go through src/lib/ycloud/admin.ts; the token and webhook functions
+// are Meta-only and are not used then.
+//
 // Meta Graph API *management* calls used by the back-office WhatsApp setup
 // page: token inspection, phone number info, WABA discovery, webhook
 // subscription (WABA-level callback override) and message templates.
@@ -68,6 +75,26 @@ function needToken(env: WhatsAppEnv): GraphFailure | null {
   return null;
 }
 
+/** YCloud's result in this file's shape. */
+function fromYCloud<A, B>(r: YCloudResult<A>, map: (data: A) => B): GraphResult<B> {
+  return r.ok ? { ok: true, data: map(r.data) } : { ok: false, error: r.error, code: null, subcode: null, status: r.status };
+}
+
+function failure(error: string): GraphFailure {
+  return { ok: false, error, code: null, subcode: null, status: null };
+}
+
+/** YCloud addresses templates by name + language; resolve Meta's id to them. */
+async function findYCloudTemplate(templateId: string): Promise<GraphResult<{ wabaId: string; template: MetaTemplateSummary }>> {
+  const number = await ycloudNumber();
+  if (!number.ok) return failure(number.error);
+  if (!number.data.wabaId) return failure("YCloud returned no WhatsApp Business Account for the number");
+  const list = await ycloudListTemplates(number.data.wabaId);
+  if (!list.ok) return failure(list.error);
+  const template = list.data.find((t) => t.id === templateId);
+  return template ? { ok: true, data: { wabaId: number.data.wabaId, template } } : failure("Template not found");
+}
+
 // ---------------------------------------------------------------------------
 // Token
 // ---------------------------------------------------------------------------
@@ -128,6 +155,15 @@ export interface PhoneNumberInfo {
 }
 
 export async function getPhoneNumber(env: WhatsAppEnv = whatsappEnv()): Promise<GraphResult<PhoneNumberInfo>> {
+  if (env.provider === "ycloud") {
+    return fromYCloud(await ycloudNumber(), (n) => ({
+      id: n.phoneNumber ?? "",
+      displayPhoneNumber: n.displayPhoneNumber,
+      verifiedName: n.verifiedName,
+      qualityRating: n.qualityRating,
+      codeVerificationStatus: n.status,
+    }));
+  }
   const missing = needToken(env);
   if (missing) return missing;
   if (!env.phoneNumberId) {
@@ -173,6 +209,12 @@ export interface WabaDiscovery {
  * against the phone number id; a single unverifiable candidate is accepted.
  */
 export async function discoverWabaId(env: WhatsAppEnv = whatsappEnv(), token?: TokenInfo | null): Promise<WabaDiscovery> {
+  if (env.provider === "ycloud") {
+    // Always from the number itself: ids saved for the Cloud API belong to another account.
+    const n = await ycloudNumber();
+    const id = n.ok ? n.data.wabaId : null;
+    return { wabaId: id, candidates: id ? [id] : [], notes: [n.ok ? "YCloud" : n.error] };
+  }
   const notes: string[] = [];
   if (env.businessAccountId) {
     return { wabaId: env.businessAccountId, candidates: [env.businessAccountId], notes: ["configured id"] };
@@ -409,6 +451,22 @@ export async function listTemplates(
   names: readonly string[],
   env: WhatsAppEnv = whatsappEnv()
 ): Promise<GraphResult<TemplateStatus[]>> {
+  if (env.provider === "ycloud") {
+    return fromYCloud(await ycloudListTemplates(wabaId), (list) =>
+      list
+        .filter((t) => names.includes(t.name))
+        .map((t) => ({
+          id: t.id || null,
+          name: t.name,
+          language: t.language,
+          status: t.status,
+          category: t.category,
+          correctCategory: null,
+          rejectedReason: t.rejectedReason,
+          body: t.components.find((c) => (c.type ?? "").toUpperCase() === "BODY")?.text ?? null,
+        }))
+    );
+  }
   const missing = needToken(env);
   if (missing) return missing;
   const wanted = new Set(names);
@@ -465,6 +523,10 @@ export async function createTemplate(
   input: TemplateCreateInput,
   env: WhatsAppEnv = whatsappEnv()
 ): Promise<GraphResult<{ id: string | null; status: string | null; category: string | null }>> {
+  const components: MetaComponent[] = [
+    { type: "BODY", text: input.body, ...(input.examples.length > 0 ? { example: { body_text: [input.examples] } } : {}) },
+  ];
+  if (env.provider === "ycloud") return createTemplateFromComponents(wabaId, { name: input.name, language: input.language, category: input.category, components }, env);
   const missing = needToken(env);
   if (missing) return missing;
   const r = await graph<{ id?: string; status?: string; category?: string }>(`${wabaId}/message_templates`, {
@@ -474,13 +536,7 @@ export async function createTemplate(
       name: input.name,
       language: input.language,
       category: input.category,
-      components: [
-        {
-          type: "BODY",
-          text: input.body,
-          ...(input.examples.length > 0 ? { example: { body_text: [input.examples] } } : {}),
-        },
-      ],
+      components,
     },
   });
   if (!r.ok) return r;
@@ -521,6 +577,7 @@ function toSummary(t: RawTemplate): MetaTemplateSummary {
 
 /** Every template on the account (all languages, all statuses), newest first as Meta returns them. */
 export async function listAllTemplates(wabaId: string, env: WhatsAppEnv = whatsappEnv()): Promise<GraphResult<MetaTemplateSummary[]>> {
+  if (env.provider === "ycloud") return fromYCloud(await ycloudListTemplates(wabaId), (list) => list);
   const missing = needToken(env);
   if (missing) return missing;
   const out: MetaTemplateSummary[] = [];
@@ -539,6 +596,10 @@ export async function listAllTemplates(wabaId: string, env: WhatsAppEnv = whatsa
 }
 
 export async function getTemplate(templateId: string, env: WhatsAppEnv = whatsappEnv()): Promise<GraphResult<MetaTemplateSummary>> {
+  if (env.provider === "ycloud") {
+    const found = await findYCloudTemplate(templateId);
+    return found.ok ? { ok: true, data: found.data.template } : found;
+  }
   const missing = needToken(env);
   if (missing) return missing;
   const r = await graph<RawTemplate>(templateId, { token: env.accessToken!, query: { fields: TEMPLATE_FIELDS } });
@@ -559,6 +620,9 @@ export async function createTemplateFromComponents(
   input: TemplateSubmitInput,
   env: WhatsAppEnv = whatsappEnv()
 ): Promise<GraphResult<{ id: string | null; status: string | null; category: string | null }>> {
+  if (env.provider === "ycloud") {
+    return fromYCloud(await ycloudCreateTemplate(wabaId, input), (t) => ({ id: t.id || null, status: t.status, category: t.category }));
+  }
   const missing = needToken(env);
   if (missing) return missing;
   const r = await graph<{ id?: string; status?: string; category?: string }>(`${wabaId}/message_templates`, {
@@ -583,6 +647,15 @@ export async function updateTemplate(
   input: TemplateUpdateInput,
   env: WhatsAppEnv = whatsappEnv()
 ): Promise<GraphResult<{ success: boolean }>> {
+  if (env.provider === "ycloud") {
+    const found = await findYCloudTemplate(templateId);
+    if (!found.ok) return found;
+    const { wabaId, template } = found.data;
+    if (input.category && template.category && input.category !== template.category) {
+      return failure(`YCloud cannot change a template's category (${template.category} → ${input.category}). Delete this template and create it again under a new name.`);
+    }
+    return fromYCloud(await ycloudEditTemplate(wabaId, template.name, template.language, input.components), () => ({ success: true }));
+  }
   const missing = needToken(env);
   if (missing) return missing;
   const r = await graph<{ success?: boolean }>(templateId, {
@@ -609,6 +682,15 @@ export async function deleteTemplate(
   hsmId: string | null,
   env: WhatsAppEnv = whatsappEnv()
 ): Promise<GraphResult<{ success: boolean }>> {
+  if (env.provider === "ycloud") {
+    let language: string | null = null;
+    if (hsmId) {
+      const found = await findYCloudTemplate(hsmId);
+      if (!found.ok) return found;
+      language = found.data.template.language;
+    }
+    return fromYCloud(await ycloudDeleteTemplate(wabaId, name, language), () => ({ success: true }));
+  }
   const missing = needToken(env);
   if (missing) return missing;
   const url = new URL(`${GRAPH}/${wabaId}/message_templates`);

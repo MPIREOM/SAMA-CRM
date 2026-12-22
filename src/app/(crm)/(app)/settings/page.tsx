@@ -1,4 +1,5 @@
 import { configuredAppUrl } from "@/lib/app-url";
+import { whatsappEnv, whatsappSendConfigured } from "@/lib/whatsapp-env";
 import { ADMIN_ROLES } from "@/lib/bk/staff";
 import { getSettings } from "@/lib/bk/settings";
 import { guardPage, loadErrorMessage } from "@/components/admin/server";
@@ -17,10 +18,12 @@ export default async function SettingsPage() {
   const session = await guardPage(ADMIN_ROLES);
   if (!session) return <NoAccess title="Settings" />;
 
+  const wa = whatsappEnv();
   // Presence only — secrets are never rendered.
   const env: EnvStatus = {
-    whatsapp: configured("WHATSAPP_ACCESS_TOKEN") && configured("WHATSAPP_PHONE_NUMBER_ID"),
-    whatsappWebhook: configured("WHATSAPP_VERIFY_TOKEN") && configured("WHATSAPP_APP_SECRET"),
+    whatsapp: whatsappSendConfigured(),
+    whatsappWebhook:
+      wa.provider === "ycloud" ? Boolean(wa.ycloud.webhookSecret && wa.ycloud.from) : Boolean(wa.verifyToken && wa.appSecret),
     resend: configured("RESEND_API_KEY"),
     emailFrom: configured("EMAIL_FROM"),
     serviceRole: configured("SUPABASE_SERVICE_ROLE_KEY"),

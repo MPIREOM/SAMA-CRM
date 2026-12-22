@@ -7,7 +7,7 @@ import { audit } from "@/lib/bk/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runAction } from "@/components/admin/server";
 import type { ActionResult } from "@/components/admin/shared";
-import { resolveTemplateEnv } from "@/lib/whatsapp-templates";
+import { canUploadSamples, resolveTemplateEnv } from "@/lib/whatsapp-templates";
 import {
   createTemplateFromComponents,
   deleteTemplate,
@@ -155,13 +155,17 @@ export async function uploadTemplateMedia(formData: FormData): Promise<ActionRes
     const checked = mediaChecks(formData.get("file"));
     if (!checked.ok) return { ok: false, error: checked.error };
     const t = await resolveTemplateEnv();
-    if (!t.appId) {
+    if (!canUploadSamples(t)) {
       return { ok: false, error: "Meta needs the app id to accept a media sample. Enter it on the WhatsApp setup page (Meta for Developers shows it at the top of the app dashboard) or set WHATSAPP_APP_ID in Vercel." };
     }
     const stored = await storeMedia(checked.file, checked.ext, "templates");
     if ("error" in stored) return { ok: false, error: stored.error };
+    if (t.env.provider === "ycloud") {
+      await audit(actor, "template.upload_media", "meta_template", null, { path: stored.path, size: checked.file.size, type: checked.file.type });
+      return { ok: true, data: { handle: stored.url, url: stored.url } };
+    }
     const bytes = await checked.file.arrayBuffer();
-    const handle = await uploadMediaHandle(t.appId, { name: checked.file.name, type: checked.file.type, bytes }, t.env);
+    const handle = await uploadMediaHandle(t.appId!, { name: checked.file.name, type: checked.file.type, bytes }, t.env);
     if (!handle.ok) return { ok: false, error: `Stored the file, but Meta refused the sample upload: ${handle.error}` };
     await audit(actor, "template.upload_media", "meta_template", null, { path: stored.path, size: checked.file.size, type: checked.file.type });
     return { ok: true, data: { handle: handle.data.handle, url: stored.url } };

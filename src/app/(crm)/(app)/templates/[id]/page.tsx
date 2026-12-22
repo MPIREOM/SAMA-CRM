@@ -2,7 +2,7 @@ import { ADMIN_ROLES } from "@/lib/bk/staff";
 import { guardPage, loadErrorMessage } from "@/components/admin/server";
 import { NoAccess } from "@/components/admin/no-access";
 import { LoadError } from "@/components/admin/load-error";
-import { resolveTemplateEnv } from "@/lib/whatsapp-templates";
+import { canUploadSamples, resolveTemplateEnv } from "@/lib/whatsapp-templates";
 import { getTemplate } from "@/lib/whatsapp-admin";
 import { componentsToDraft } from "@/lib/messaging/meta-template-model";
 import { TemplateEditor } from "@/components/admin/templates/template-editor";
@@ -25,7 +25,7 @@ export default async function EditTemplatePage({ params }: { params: { id: strin
         rejectedReason={r.data.rejectedReason}
         correctCategory={r.data.correctCategory ?? null}
         initial={componentsToDraft(r.data)}
-        appIdKnown={Boolean(t.appId)}
+        appIdKnown={canUploadSamples(t)}
       />
     );
   } catch (e) {

@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { adoptPublicNumber, createMarketingTemplates, createMissingTemplates, registerWebhook, resubmitTemplate, saveAppId, saveBusinessAccountId } from "@/app/(crm)/(app)/messaging/whatsapp/actions";
 import { InlineAlert } from "../load-error";
 import { kindLabel } from "../shared";
+import { YCloudConnection } from "./ycloud-connection";
 import type { TemplateCreateOutcome, WhatsAppSetupStatus } from "./whatsapp-setup-types";
 
 const STR = {
@@ -124,7 +125,7 @@ const STR = {
   status: { en: "Status", ar: "الحالة" },
   note: { en: "Note", ar: "ملاحظة" },
   current: { en: "Website currently shows", ar: "الموقع يعرض حالياً" },
-  cloudNumber: { en: "Number behind the Cloud API", ar: "الرقم خلف Cloud API" },
+  cloudNumber: { en: "Number that messages guests", ar: "الرقم الذي يراسل النزلاء" },
   adopt: { en: "Use this number on the website", ar: "استخدام هذا الرقم على الموقع" },
   adopted: { en: "Website contact updated.", ar: "تم تحديث رقم التواصل على الموقع." },
   sameNumber: { en: "Same number — nothing to change.", ar: "الرقم نفسه — لا حاجة لأي تغيير." },
@@ -252,6 +253,10 @@ export function WhatsAppSetupView({ status, publicWhatsApp, whatsappEnabled }: P
         {!whatsappEnabled && <InlineAlert kind="error" message={STR.channelOff[lang]} />}
       </div>
 
+      {status.ycloud ? (
+        <YCloudConnection status={status.ycloud} />
+      ) : (
+        <>
       {/* 1 · Credentials */}
       <Card className="mb-6">
         <CardHeader>
@@ -464,6 +469,8 @@ export function WhatsAppSetupView({ status, publicWhatsApp, whatsappEnabled }: P
           </div>
         </CardContent>
       </Card>
+        </>
+      )}
 
       {/* 3 · Templates */}
       <Card className="mb-6 overflow-hidden">
@@ -646,7 +653,7 @@ export function WhatsAppSetupView({ status, publicWhatsApp, whatsappEnabled }: P
       </Card>
       <p className="mt-4 text-xs text-maroon-300">
         <XCircle className="me-1 inline h-3 w-3" aria-hidden="true" />
-        {COMMON.whatsapp[lang]} · Meta Graph API
+        {COMMON.whatsapp[lang]} · {status.ycloud ? "YCloud" : "Meta Graph API"}
       </p>
     </div>
   );
