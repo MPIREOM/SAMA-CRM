@@ -14,6 +14,8 @@ import { muscatToday } from "@/lib/booking-engine/dates";
 import { addDays, nightsBetween } from "@/lib/booking-engine/pricing";
 import { dispatchForBooking } from "@/lib/messaging/dispatch";
 import { notifyStaffNewBooking } from "@/lib/messaging/staff-notify";
+import { recordMarketingConsent } from "@/lib/marketing-consent";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import {
   MAX_ADULTS,
@@ -173,6 +175,7 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
 
   let ref: string;
   let bookingId: string;
+  let contactId: string | null;
   try {
     const rt = await getRoomTypeBySlug(data.slug);
     if (!rt) return { error: "room_type_not_found" };
@@ -207,9 +210,23 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
     }
     ref = res.booking.ref;
     bookingId = res.booking.id;
+    contactId = res.booking.contact_id;
   } catch (err) {
     logger.error("guest.book", "booking creation crashed", { error: err instanceof Error ? err.message : String(err) });
     return { error: "unknown" };
+  }
+
+  // The optional offers box. A failure here must not fail the booking: the
+  // guest just stays without marketing consent.
+  if (contactId && formValue(formData, "offers") === "on") {
+    try {
+      await recordMarketingConsent(createAdminClient(), contactId, "website_booking");
+    } catch (err) {
+      logger.error("guest.book", "marketing consent not recorded (booking kept)", {
+        ref,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   // Guest confirmation and the desk's new-booking alert go out together;

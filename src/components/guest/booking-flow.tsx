@@ -96,6 +96,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
   const [quoting, startQuote] = useTransition();
   const [consent, setConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
+  const [offers, setOffers] = useState(false); // marketing consent: the guest's own tick, never pre-ticked
   const [state, formAction] = useFormState(actions.createBooking, INITIAL_STATE);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -590,6 +591,28 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                       {t("validation.consent")}
                     </p>
                   )}
+                  <div className="mt-5 flex items-start gap-3.5 text-base leading-relaxed text-ink-soft">
+                    <input
+                      id={`${uid}-offers`}
+                      name="offers"
+                      type="checkbox"
+                      checked={offers}
+                      onChange={(e) => setOffers(e.target.checked)}
+                      aria-describedby={`${uid}-offers-stop`}
+                      className="g-check mt-0.5"
+                    />
+                    <div>
+                      <label htmlFor={`${uid}-offers`} className="cursor-pointer">
+                        {t("offers")}
+                      </label>
+                      <p id={`${uid}-offers-stop`} className="g-small mt-1">
+                        {t("offersStop")}{" "}
+                        <a href="/terms" target="_blank" rel="noopener" className="g-inline">
+                          {t("offersTerms")}
+                        </a>
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="mt-10 flex flex-col-reverse gap-3 border-t border-ink-line pt-8 sm:flex-row sm:items-center sm:justify-between">

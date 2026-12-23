@@ -99,7 +99,7 @@ export function CheckinKiosk() {
   const [birthday, setBirthday] = useState("");
   const [nationality, setNationality] = useState("");
   const [otherNationality, setOtherNationality] = useState("");
-  const [consent, setConsent] = useState(true); // pre-ticked by design
+  const [consent, setConsent] = useState(false); // the guest's own tick, never pre-ticked
   const [errors, setErrors] = useState<{ name: boolean; phone: boolean }>({
     name: false,
     phone: false,
@@ -128,7 +128,7 @@ export function CheckinKiosk() {
       setBirthday("");
       setNationality("");
       setOtherNationality("");
-      setConsent(true);
+      setConsent(false);
       setErrors({ name: false, phone: false });
       setServerError(false);
       setLang("ar");
@@ -411,7 +411,7 @@ export function CheckinKiosk() {
                 )}
               </div>
 
-              {/* Marketing consent — pre-ticked */}
+              {/* Marketing consent — starts unticked */}
               <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-maroon-100 bg-maroon-50/60 px-3 py-2">
                 <input
                   type="checkbox"
