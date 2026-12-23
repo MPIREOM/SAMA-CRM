@@ -284,7 +284,7 @@ const ADDONS: Row[] = [
 
 const SETTINGS: Row[] = [
   { key: "taxes", value: { service_charge_pct: 8, service_charge_enabled: true, tourism_fee_pct: 4, tourism_fee_enabled: true, vat_pct: 5, vat_enabled: true, vat_on_fees: true } },
-  { key: "times", value: { check_in: "14:00", check_out: "12:00" } },
+  { key: "times", value: { check_in: "14:00", check_out: "11:00" } },
   {
     key: "cancellation",
     value: {

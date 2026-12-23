@@ -62,7 +62,7 @@ Hello {{1}}, your stay at Sama Hotel, Jabal Al Akhdar is confirmed.
 Booking ref: {{2}}
 Room: {{3}}
 Check-in: {{4}} (from 2:00 PM)
-Check-out: {{5}} (by 12:00 PM)
+Check-out: {{5}} (by 11:00 AM)
 Nights: {{6}}
 Total: OMR {{7}} — payable at the hotel, no payment needed now.
 Hotel location: {{8}}
@@ -75,7 +75,7 @@ To change or cancel your booking, reply to this message.
 رقم الحجز: {{2}}
 الغرفة: {{3}}
 تسجيل الوصول: {{4}} (من الساعة 2:00 ظهراً)
-تسجيل المغادرة: {{5}} (حتى الساعة 12:00 ظهراً)
+تسجيل المغادرة: {{5}} (حتى الساعة 11:00 صباحاً)
 عدد الليالي: {{6}}
 الإجمالي: {{7}} ر.ع — يُدفع في الفندق، ولا يلزم أي دفع الآن.
 موقع الفندق: {{8}}
@@ -214,7 +214,7 @@ Subject — EN: `Booking confirmed — {ref} · Sama Hotel, Jabal Al Akhdar`
 Subject — AR: `تم تأكيد حجزكم — {ref} · فندق سما، الجبل الأخضر`
 
 1. Greeting: *{first name}, we're expecting you* / *Your stay at Sama Hotel is confirmed. Thank you for booking direct.* The full name is used when the first word cannot stand alone (titles, "Abdul", "أبو"). Then the hotel photo.
-2. Booking details: check-in (full date, from 2:00 PM) · check-out (full date, by 12:00 PM, nights) · room, view and beds · adults / children with the guest's full name · ref · special requests (if any).
+2. Booking details: check-in (full date, from 2:00 PM) · check-out (full date, by 11:00 AM, nights) · room, view and beds · adults / children with the guest's full name · ref · special requests (if any).
 3. Itemised table: room subtotal · discount (only when > 0, with promo code) · service charge 8 % · tourism fee 4 % · VAT 5 % · one line per add-on `name × qty — note` with its line total · **Add-ons (paid at the hotel)** subtotal (`addons_omr`) · **Total OMR** (all via `formatOmr`). Add-ons are untaxed, so they sit after the tax lines; the block is omitted entirely when nothing was booked.
 4. Under the total: **Pay at the hotel** on arrival, by cash or card; nothing charged, no card details needed. Then the buttons: **Manage booking** (manage URL) · View booking.
 5. Before you travel: we email you 3 days before arrival with directions and tips; you need a 4WD; check-in from 2:00 PM; keep the reference handy. When a `transfer-up` add-on is booked the 4WD remark is replaced by *Your 4WD pickup at the Birkat Al Mouz checkpoint is booked — we will confirm the time on WhatsApp. Park at the checkpoint car park and message us when you arrive.*

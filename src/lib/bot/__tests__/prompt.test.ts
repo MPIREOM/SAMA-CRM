@@ -27,7 +27,7 @@ describe("buildSystemPrompt", () => {
   it("carries the hotel's facts from settings and the catalogue", () => {
     const p = buildSystemPrompt(knowledge());
     expect(p).toContain("Sama Hotel");
-    expect(p).toContain("Check-in from 14:00, check-out by 12:00");
+    expect(p).toContain("Check-in from 14:00, check-out by 11:00");
     expect(p).toContain(SAMPLE_SETTINGS.cancellation.policy_en);
     expect(p).toContain(SAMPLE_SETTINGS.cancellation.policy_ar);
     expect(p).toContain("service charge 8%, tourism fee 4%, VAT 5%");

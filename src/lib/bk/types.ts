@@ -6,7 +6,7 @@ import type { SiteSettings } from "./site-content";
 
 export interface TimesSettings {
   check_in: string; // "14:00"
-  check_out: string; // "12:00"
+  check_out: string; // "11:00"
 }
 
 export interface CancellationSettings {

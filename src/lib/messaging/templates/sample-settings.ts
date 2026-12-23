@@ -9,7 +9,7 @@ import { DEFAULT_TAXES } from "@/lib/booking-engine/pricing";
 
 export const SAMPLE_SETTINGS: AllSettings = {
   taxes: DEFAULT_TAXES,
-  times: { check_in: "14:00", check_out: "12:00" },
+  times: { check_in: "14:00", check_out: "11:00" },
   cancellation: {
     hours_before: 48,
     policy_en:

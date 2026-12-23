@@ -13,7 +13,7 @@ import { SITE_DEFAULTS } from "./site-content";
 // missing. Values from the database always win.
 export const SETTINGS_DEFAULTS: AllSettings = {
   taxes: DEFAULT_TAXES,
-  times: { check_in: "14:00", check_out: "12:00" },
+  times: { check_in: "14:00", check_out: "11:00" },
   cancellation: {
     hours_before: 48,
     policy_en:

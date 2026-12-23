@@ -30,7 +30,7 @@ Rooms for sale online: each room type has an optional **online limit** (`bk_room
 Bed layouts: the two Deluxe types offer **twin beds or a king bed** (`bk_room_types.bed_options`, migration 0013). The guest picks one when booking; staff assign a room with that layout, so each physical Deluxe room's layout should be recorded on `/rooms` (Rooms tab → Edit → Beds). Other types have one fixed layout (the *bed* column).
 
 ## Policies (defaults in `bk_settings`)
-- Check-in 14:00, check-out 12:00.
+- Check-in 14:00, check-out 11:00 (set by the owner on 2026-12-23; was 12:00).
 - Cancellation: free up to **48 hours** before arrival for individual bookings (groups: 24 days). Later cancellations / no-shows: first night charged (placeholder policy text — edit in Settings).
 - Extra bed OMR 10 per night. Infants free; children 8 and above chargeable (placeholder — children currently priced as included up to the room's max_children).
 - No pets. Non-smoking rooms.

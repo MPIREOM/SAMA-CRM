@@ -11,7 +11,7 @@ export interface IcsInput {
   checkIn: string; // YYYY-MM-DD
   checkOut: string; // YYYY-MM-DD
   checkInTime?: string; // HH:MM Muscat, default 14:00
-  checkOutTime?: string; // HH:MM Muscat, default 12:00
+  checkOutTime?: string; // HH:MM Muscat, default 11:00
   url?: string;
   now?: Date;
 }
@@ -54,7 +54,7 @@ export function icsFold(line: string): string {
 
 export function buildIcs(input: IcsInput): string {
   const start = muscatDateTime(input.checkIn, input.checkInTime ?? "14:00");
-  const end = muscatDateTime(input.checkOut, input.checkOutTime ?? "12:00");
+  const end = muscatDateTime(input.checkOut, input.checkOutTime ?? "11:00");
   const now = input.now ?? new Date();
   const lines = [
     "BEGIN:VCALENDAR",

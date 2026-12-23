@@ -67,7 +67,7 @@ describe("staff new-booking email", () => {
       expect(body).toContain("Twin beds");
       expect(body).toContain("Not assigned yet");
       expect(body).toContain("Thu, 17 Sep 2026 · from 2:00 PM");
-      expect(body).toContain("Sat, 19 Sep 2026 · by 12:00 PM");
+      expect(body).toContain("Sat, 19 Sep 2026 · by 11:00 AM");
       expect(body).toContain("2 adults, 1 child");
       // add-ons with notes and status
       expect(body).toContain("APEX Zipline × 2");
