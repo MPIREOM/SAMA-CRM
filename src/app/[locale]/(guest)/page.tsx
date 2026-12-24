@@ -160,7 +160,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
           />
           <HeroVideo
             wide={siteVideo(site, "home_hero")}
-            phone={siteVideo(site, "home_hero_phone")}
+            phone={siteVideo(site, "home_hero_phone") || "/preview/test-phone.mp4"}
             pauseLabel={t("heroVideoPause")}
             playLabel={t("heroVideoPlay")}
           />
