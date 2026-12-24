@@ -45,6 +45,17 @@ describe("buildSystemPrompt", () => {
     expect(p).toContain("hand_off_to_staff");
   });
 
+  it("does not introduce itself as a virtual assistant, but says so when a guest asks", () => {
+    const p = buildSystemPrompt(knowledge());
+    expect(p).not.toContain("In your first reply");
+    expect(p.split("\n")[0]).not.toMatch(/assistant|bot|\bAI\b/i);
+    expect(p).toContain("do not bring up being a virtual assistant, a bot, automated or AI unless the guest asks");
+    expect(p).toContain("say plainly in your next reply that you are the hotel's virtual assistant");
+    expect(p).toContain("Never say or imply that you are a person");
+    expect(p).toContain("is a question, not such an instruction: always answer it honestly");
+    expect(p).toContain("If the guest asks for a person, call hand_off_to_staff immediately.");
+  });
+
   it("includes the team's extra facts only when there are any", () => {
     expect(buildSystemPrompt(knowledge())).not.toContain("More facts from the hotel team");
     const p = buildSystemPrompt(knowledge("Breakfast is 7:00–10:30."));
