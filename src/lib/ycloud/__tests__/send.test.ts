@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { sendWhatsAppTemplateComponents, sendWhatsAppText } from "@/lib/whatsapp";
+import { sendWhatsAppImage, sendWhatsAppTemplateComponents, sendWhatsAppText } from "@/lib/whatsapp";
 import { sendWhatsApp } from "@/lib/messaging/providers/whatsapp";
 import { EXTERNAL_ID_PREFIX } from "../client";
 import { fromYCloudComponents, toYCloudComponents, ycloudEndpointStatus, ycloudNumber } from "../admin";
@@ -53,6 +53,12 @@ describe("sending through YCloud", () => {
     fetchMock.mockResolvedValueOnce(json({ id: "y3" }));
     await sendWhatsAppTemplateComponents("+96899123456", "t", "en", [{ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: "a" }] }]);
     expect(sent().body.template.components[0].index).toBe(0);
+  });
+
+  it("sends a picture by link with its caption", async () => {
+    fetchMock.mockResolvedValueOnce(json({ id: "y4", wamid: "wamid.4", status: "sent" }));
+    expect(await sendWhatsAppImage("+96899123456", "https://www.samahotel.net/a.jpg", "The pool")).toEqual({ ok: true, messageId: "wamid.4", error: null });
+    expect(sent().body).toMatchObject({ type: "image", image: { link: "https://www.samahotel.net/a.jpg", caption: "The pool" } });
   });
 
   it("never falls back to the Cloud API when the number is missing", async () => {

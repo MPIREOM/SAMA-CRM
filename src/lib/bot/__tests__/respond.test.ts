@@ -1,14 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import { createFakeAdmin, type FakeAdmin } from "@/lib/messaging/__tests__/fake-admin";
 import { SAMPLE_SETTINGS } from "@/lib/messaging/templates/sample-settings";
 
 vi.mock("server-only", () => ({}));
 
+const roomTypes: unknown[] = [];
 const settings = { ...SAMPLE_SETTINGS, bot: { ...SAMPLE_SETTINGS.bot } };
 vi.mock("@/lib/bk/settings", () => ({ getSettings: vi.fn(async () => settings) }));
 vi.mock("@/lib/bk/catalogue", () => ({
-  getRoomTypes: vi.fn(async () => []),
+  getRoomTypes: vi.fn(async () => roomTypes),
   getAddons: vi.fn(async () => []),
   searchAvailability: vi.fn(async () => ({ rows: [], error: null })),
   getQuote: vi.fn(async () => ({ quote: null, error: "sold_out" })),
@@ -16,7 +17,11 @@ vi.mock("@/lib/bk/catalogue", () => ({
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => admin }));
 
 const sendWhatsAppText = vi.fn();
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsAppText: (...a: unknown[]) => sendWhatsAppText(...a) }));
+const sendWhatsAppImage = vi.fn();
+vi.mock("@/lib/whatsapp", () => ({
+  sendWhatsAppText: (...a: unknown[]) => sendWhatsAppText(...a),
+  sendWhatsAppImage: (...a: unknown[]) => sendWhatsAppImage(...a),
+}));
 const sendEmail = vi.fn();
 vi.mock("@/lib/email", () => ({ sendEmail: (...a: unknown[]) => sendEmail(...a) }));
 
@@ -47,6 +52,8 @@ const outbound = () => admin.tables.messages.filter((m) => m.direction === "outb
 beforeEach(() => {
   Object.assign(settings.bot, { enabled: true, only_phones: "", extra_knowledge: "", pause_hours: 12, max_replies_per_day: 30 });
   sendWhatsAppText.mockReset().mockResolvedValue({ ok: true, messageId: "wamid.out", error: null });
+  sendWhatsAppImage.mockReset().mockResolvedValue({ ok: true, messageId: "wamid.pic", error: null });
+  roomTypes.length = 0;
   sendEmail.mockReset().mockResolvedValue({ ok: true, messageId: "e1", error: null });
   seed([{ direction: "inbound", body: "What time is check-in?", provider_msg_id: "wamid.new", sent_at: minutesAgo(0) }]);
 });
@@ -188,5 +195,106 @@ describe("respondToInbound", () => {
     sendWhatsAppText.mockResolvedValue({ ok: false, messageId: null, error: "(#131047) outside window" });
     expect(await run(says("Hello"))).toBe("failed");
     expect(outbound()).toEqual([expect.objectContaining({ status: "failed", body: expect.stringContaining("[error: (#131047) outside window]") })]);
+  });
+});
+
+describe("pictures", () => {
+  const CHALET = { slug: "chalet", name_en: "Chalet", name_ar: "شاليه", images: ["/images/rooms/chalet/1.jpg", "/images/rooms/chalet/2.jpg", "/images/rooms/chalet/5.jpg"], bed_options: [], amenities: [] };
+  const link = (n: number) => `https://www.samahotel.net/images/rooms/chalet/${n}.jpg`;
+  const sends = (input: unknown, text = "Here is the chalet:", extra: unknown[] = []): CreateMessage =>
+    vi
+      .fn()
+      .mockResolvedValueOnce(reply([{ type: "tool_use", id: "t1", name: "send_pictures", input }, ...extra], "tool_use"))
+      .mockResolvedValueOnce(reply(text ? [{ type: "text", text }] : []));
+  const two = { pictures: ["chalet-1", "chalet-2"], language: "en" };
+
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://www.samahotel.net");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200, headers: { "content-type": "image/jpeg", "content-length": "284076" } })));
+    roomTypes.push(CHALET);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("sends the text, then each picture with its caption, and records them for staff", async () => {
+    expect(await run(sends(two))).toBe("replied");
+    expect(sendWhatsAppText.mock.calls).toEqual([["+96899123456", "Here is the chalet:"]]);
+    expect(sendWhatsAppImage.mock.calls).toEqual([
+      ["+96899123456", link(1), "Chalet: king bed"],
+      ["+96899123456", link(2), "Chalet: sofa and coffee table"],
+    ]);
+    expect(sendWhatsAppText.mock.invocationCallOrder[0]).toBeLessThan(sendWhatsAppImage.mock.invocationCallOrder[0]);
+    expect(outbound().map((m) => m.body)).toEqual(["Here is the chalet:", `[picture] Chalet: king bed\n${link(1)}`, `[picture] Chalet: sofa and coffee table\n${link(2)}`]);
+    expect(outbound()[1]).toMatchObject({ provider_msg_id: "wamid.pic", status: "sent" });
+  });
+
+  it("captions in Arabic for an Arabic guest", async () => {
+    await run(sends({ pictures: ["chalet-3"], language: "ar" }, "تفضلوا:"));
+    expect(sendWhatsAppImage).toHaveBeenCalledWith("+96899123456", link(5), "شاليه: الجلسة الخارجية");
+  });
+
+  it("keeps the reply and the other pictures when one picture fails", async () => {
+    sendWhatsAppImage.mockResolvedValueOnce({ ok: false, messageId: null, error: "(#131053) Media upload error" });
+    expect(await run(sends(two))).toBe("replied");
+    expect(sendWhatsAppText).toHaveBeenCalledTimes(1);
+    expect(outbound().map((m) => m.status)).toEqual(["sent", "failed", "sent"]);
+    expect(outbound()[1].body).toContain("[error: (#131053) Media upload error]");
+  });
+
+  it("points the guest to the website when none of the pictures goes out", async () => {
+    sendWhatsAppImage.mockResolvedValue({ ok: false, messageId: null, error: "down" });
+    expect(await run(sends(two))).toBe("replied");
+    expect(sendWhatsAppText).toHaveBeenLastCalledWith("+96899123456", expect.stringContaining("https://www.samahotel.net/en/rooms/chalet"));
+  });
+
+  it("does not count pictures as replies", async () => {
+    settings.bot.max_replies_per_day = 3;
+    seed([
+      { direction: "outbound", body: "Here is the chalet:", sent_by: "bot", sent_at: minutesAgo(30) },
+      ...[1, 2, 5].map((n) => ({ direction: "outbound", body: `[picture] Chalet\n${link(n)}`, sent_by: "bot", sent_at: minutesAgo(30) })),
+      { direction: "inbound", body: "And the pool?", provider_msg_id: "wamid.new", sent_at: minutesAgo(0) },
+    ]);
+    expect(await run(says("It is heated in winter."))).toBe("replied");
+  });
+
+  it("answers a guest who wrote while pictures were still going out", async () => {
+    sendWhatsAppImage.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 15));
+      if (!admin.tables.messages.some((m) => m.provider_msg_id === "wamid.next")) {
+        admin.tables.messages.push({ id: "next", contact_id: CONTACT, channel: "whatsapp", status: "received", sent_by: null, direction: "inbound", body: "How much is it?", provider_msg_id: "wamid.next", sent_at: new Date().toISOString() });
+      }
+      return { ok: true, messageId: "wamid.pic", error: null };
+    });
+    await run(sends(two));
+    expect(await run(says("For which dates?"), "wamid.next")).toBe("replied");
+  });
+
+  it("stops sending pictures when staff take over", async () => {
+    sendWhatsAppImage.mockImplementation(async () => {
+      admin.tables.contacts[0].bot_paused_until = new Date(Date.now() + 3600_000).toISOString();
+      return { ok: true, messageId: "wamid.pic", error: null };
+    });
+    expect(await run(sends(two))).toBe("replied");
+    expect(sendWhatsAppImage).toHaveBeenCalledTimes(1);
+    expect(sendWhatsAppText).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends them also when the same message needs a person", async () => {
+    const handoff = { type: "tool_use", id: "t2", name: "hand_off_to_staff", input: { reason: "existing_booking", summary: "Wants another date; asked for chalet pictures." } };
+    expect(await run(sends(two, "Here is the chalet. The team will reply about your booking.", [handoff]))).toBe("handed_off");
+    expect(sendWhatsAppImage).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends pictures alone when the model writes nothing", async () => {
+    expect(await run(sends(two, ""))).toBe("replied");
+    expect(sendWhatsAppText).not.toHaveBeenCalled();
+    expect(sendWhatsAppImage).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends nothing the guest supplied", async () => {
+    expect(await run(sends({ pictures: ["https://evil.example/x.jpg"], language: "en" }, "We have no such picture."))).toBe("replied");
+    expect(sendWhatsAppImage).not.toHaveBeenCalled();
   });
 });

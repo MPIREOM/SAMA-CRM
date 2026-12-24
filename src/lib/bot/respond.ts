@@ -7,13 +7,15 @@ import { getAddons, getQuote, getRoomTypes, searchAvailability } from "@/lib/bk/
 import type { AllSettings } from "@/lib/bk/types";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { appOrigin } from "@/lib/app-url";
-import { sendWhatsAppText } from "@/lib/whatsapp";
+import { sendWhatsAppImage, sendWhatsAppText } from "@/lib/whatsapp";
 import { sendEmail } from "@/lib/email";
 import { parseRecipients } from "@/lib/messaging/recipients";
 import { logger } from "@/lib/logger";
 import { buildHistory, buildSystemPrompt, phoneAllowed, type ChatTurn } from "./prompt";
-import { generateReply, HANDOFF_FALLBACK_TEXT, type CreateMessage, type ReplyResult } from "./reply";
-import type { Handoff, ToolDeps } from "./tools";
+import { parsePictureRecord, pictureRecord } from "./picture-record";
+import { buildPictures, pictureReachable, picturesFallbackText } from "./pictures";
+import { generateReply, HANDOFF_FALLBACK_TEXT, type CreateMessage, type ReplyDeps, type ReplyResult } from "./reply";
+import type { Handoff } from "./tools";
 
 // The WhatsApp assistant's side effects: decide whether to answer an inbound
 // message, generate the reply, send it, and hand over to staff when needed.
@@ -27,7 +29,9 @@ type Admin = ReturnType<typeof createAdminClient>;
 // answers, with all of them in view.
 const DEBOUNCE_MS = 2500;
 const HISTORY_DAYS = 3;
-const HISTORY_ROWS = 40;
+// Enough rows to count a day of replies up to the limit: each can bring three
+// pictures, stored as messages of their own. The model gets the last 24 turns.
+const HISTORY_ROWS = 200;
 
 export function assistantConfigured(): boolean {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -49,16 +53,19 @@ function createMessage(): CreateMessage {
   return (params) => client.beta.messages.create(params);
 }
 
-async function loadKnowledge(settings: AllSettings): Promise<{ system: string; deps: Omit<ToolDeps, "onHandoff"> }> {
+async function loadKnowledge(settings: AllSettings): Promise<{ system: string; deps: ReplyDeps }> {
   const [roomTypes, addons] = await Promise.all([getRoomTypes(), getAddons()]);
   const siteOrigin = appOrigin();
+  const pictures = buildPictures(roomTypes, settings.site, siteOrigin);
   return {
-    system: buildSystemPrompt({ settings, roomTypes, addons, siteOrigin }),
+    system: buildSystemPrompt({ settings, roomTypes, addons, pictures, siteOrigin }),
     deps: {
       searchAvailability,
       getQuote,
       roomNames: new Map(roomTypes.map((r) => [r.slug, { en: r.name_en, ar: r.name_ar }])),
       siteOrigin,
+      pictures,
+      pictureReachable,
     },
   };
 }
@@ -147,10 +154,11 @@ export async function respondToInbound(
     const lastGuestText = history[history.length - 1].content;
 
     const pauseUntil = () => new Date(Date.now() + Math.max(1, bot.pause_hours) * 3600_000).toISOString();
-    const handOver = async (handoff: Handoff, text: string) => {
+    const handOver = async (handoff: Handoff, text: string | null, chosen?: ReplyResult["chosen"]) => {
       await admin.from("contacts").update({ bot_paused_until: pauseUntil(), bot_handoff_reason: handoff.summary || handoff.reason }).eq("id", ref.contactId);
       await notifyStaff(settings, contact!, handoff, lastGuestText).catch((e) => logger.warn("bot", "staff notification failed", { error: (e as Error).message }));
-      await send(text);
+      // The pause set just above is the assistant's own, so it must not stop the pictures.
+      await deliver(text, chosen, false);
       return "handed_off" as const;
     };
     const send = async (text: string) => {
@@ -168,26 +176,59 @@ export async function respondToInbound(
       if (!res.ok) throw new Error(`WhatsApp send failed: ${res.error}`);
     };
 
+    // The text first, on its own, so a picture that fails cannot lose it.
+    const deliver = async (text: string | null, chosen: ReplyResult["chosen"] | undefined, stopIfStaffReply: boolean) => {
+      if (text) await send(text);
+      if (!chosen || chosen.pictures.length === 0) return;
+      // All rows carry the time of the reply: a guest who writes while the
+      // pictures are going out must still be the newest message, and be answered.
+      const at = Date.now();
+      let sent = 0;
+      for (const [i, p] of Array.from(chosen.pictures.entries())) {
+        if (stopIfStaffReply && i > 0) {
+          const now = await loadContact();
+          if (!now || isPaused(now.bot_paused_until)) return;
+        }
+        const caption = p.caption[chosen.language];
+        const res = await sendWhatsAppImage(contact!.phone, p.url, caption);
+        if (res.ok) sent++;
+        else logger.warn("bot", "picture not sent", { picture: p.id, error: res.error });
+        const record = pictureRecord(caption, p.url);
+        await admin.from("messages").insert({
+          contact_id: ref.contactId,
+          direction: "outbound",
+          channel: "whatsapp",
+          status: res.ok ? "sent" : "failed",
+          body: res.ok ? record : `${record}\n\n[error: ${res.error}]`,
+          provider_msg_id: res.messageId,
+          sent_at: new Date(at + i).toISOString(),
+          sent_by: "bot",
+        });
+      }
+      if (sent === 0) await send(picturesFallbackText(chosen.pictures, chosen.language, appOrigin()));
+    };
+
     // Daily cap: a long back-and-forth is a sign a person should step in.
     const dayAgo = Date.now() - 86400_000;
-    const botReplies = rows.filter((m) => m.sent_by === "bot" && m.sent_at && new Date(m.sent_at).getTime() > dayAgo).length;
+    // Pictures belong to the reply they came with and are not counted.
+    const botReplies = rows.filter((m) => m.sent_by === "bot" && !parsePictureRecord(m.body) && m.sent_at && new Date(m.sent_at).getTime() > dayAgo).length;
     if (botReplies >= bot.max_replies_per_day) {
       return await handOver({ reason: "other", summary: "The assistant reached its daily reply limit for this guest." }, HANDOFF_FALLBACK_TEXT);
     }
 
     const { system, deps } = await loadKnowledge(settings);
     const result = await generateReply({ system, today: muscatToday(), history, deps, create: opts.create ?? createMessage() });
-    logger.info("bot", "reply generated", { outcome: result.outcome, handoff: result.handoff?.reason ?? null, model: result.model, ...result.usage });
+    logger.info("bot", "reply generated", { outcome: result.outcome, handoff: result.handoff?.reason ?? null, pictures: result.chosen.pictures.map((p) => p.id), model: result.model, ...result.usage });
 
     // Staff may have stepped in while the reply was being written.
     contact = await loadContact();
     if (!contact || isPaused(contact.bot_paused_until)) return "skipped";
 
-    if (result.handoff) return await handOver(result.handoff, result.text ?? HANDOFF_FALLBACK_TEXT);
-    if (!result.text) {
+    if (result.handoff) return await handOver(result.handoff, result.text ?? HANDOFF_FALLBACK_TEXT, result.chosen);
+    if (!result.text && result.chosen.pictures.length === 0) {
       return await handOver({ reason: "other", summary: `The assistant could not answer (${result.outcome.replace(/_/g, " ")}).` }, HANDOFF_FALLBACK_TEXT);
     }
-    await send(result.text);
+    await deliver(result.text, result.chosen, true);
     return "replied";
   } catch (e) {
     logger.error("bot", "assistant reply failed", { contact_id: ref.contactId, error: (e as Error).message });

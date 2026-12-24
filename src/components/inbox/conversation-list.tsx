@@ -5,6 +5,7 @@ import { Loader2, MessageCircle, Search } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import { cn, formatDateTime } from "@/lib/utils";
+import { parsePictureRecord } from "@/lib/bot/picture-record";
 import type { Contact, Message } from "@/lib/database.types";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -23,6 +24,7 @@ const STR = {
     ar: "ابحث بالاسم أو الهاتف…",
   },
   youPrefix: { en: "You:", ar: "أنت:" },
+  picture: { en: "Picture", ar: "صورة" },
   noConversations: { en: "No conversations yet", ar: "لا توجد محادثات بعد" },
   noConversationsDesc: {
     en: "Guest replies on WhatsApp will appear here.",
@@ -128,9 +130,10 @@ export function ConversationList({
             {filtered.map((conv) => {
               const active = conv.contact.id === activeId;
               const outbound = conv.last.direction === "outbound";
+              const picture = parsePictureRecord(conv.last.body);
               const preview = `${
                 outbound ? `${STR.youPrefix[lang]} ` : ""
-              }${conv.last.body ?? ""}`;
+              }${outbound && picture ? `[${STR.picture[lang]}] ${picture.caption}` : (conv.last.body ?? "")}`;
               return (
                 <li key={conv.contact.id}>
                   <button

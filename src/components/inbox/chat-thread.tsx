@@ -12,6 +12,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Textarea } from "@/components/ui/textarea";
 import { ContactAvatar } from "@/components/inbox/conversation-list";
+import { SentPicture } from "@/components/inbox/sent-picture";
+import { parsePictureRecord } from "@/lib/bot/picture-record";
 
 /** Outcome of a send attempt, produced by the inbox orchestrator. */
 export type SendResult = {
@@ -173,6 +175,7 @@ export function ChatThread({
               const outbound = m.direction === "outbound";
               const status = m.status ?? "";
               const statusLabel = STATUS_LABELS[status];
+              const picture = outbound && m.sent_by === "bot" ? parsePictureRecord(m.body) : null;
               return (
                 <div
                   key={m.id}
@@ -190,7 +193,7 @@ export function ChatThread({
                         : "rounded-ss-md border border-maroon-100 bg-white text-maroon-900"
                     )}
                   >
-                    {m.body}
+                    {picture ? <SentPicture {...picture} /> : m.body}
                   </div>
                   <div
                     className={cn(

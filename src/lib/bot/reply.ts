@@ -5,6 +5,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { BOT_TOOLS, runTool, type Handoff, type ToolDeps } from "./tools";
 import { clampReply, dateNote, type ChatTurn } from "./prompt";
+import { stripPictureNotes } from "./picture-record";
 
 export const BOT_MODEL = "claude-opus-5-5";
 const MAX_TOKENS = 8000;
@@ -16,6 +17,9 @@ type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
 type BetaMessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 export type CreateMessage = (params: Anthropic.Beta.Messages.MessageCreateParamsNonStreaming) => Promise<BetaMessage>;
 
+/** What a reply needs from outside; the hand-over and the chosen pictures are its own. */
+export type ReplyDeps = Omit<ToolDeps, "onHandoff" | "chosen">;
+
 export interface ReplyInput {
   /** Stable instructions + hotel facts (cached between requests). */
   system: string;
@@ -23,7 +27,7 @@ export interface ReplyInput {
   today: string;
   /** Conversation so far, oldest first, ending with the guest's message. */
   history: ChatTurn[];
-  deps: Omit<ToolDeps, "onHandoff">;
+  deps: ReplyDeps;
   create: CreateMessage;
 }
 
@@ -32,6 +36,8 @@ export interface ReplyResult {
   text: string | null;
   /** Set when the assistant handed the conversation to staff. */
   handoff: Handoff | null;
+  /** Pictures to send after the text, and the language of their captions. Empty when the reply failed. */
+  chosen: ToolDeps["chosen"];
   outcome: "answered" | "refused" | "empty" | "too_many_steps";
   usage: { input_tokens: number; output_tokens: number };
   /** The model that produced the final message (differs from BOT_MODEL after a fallback). */
@@ -51,9 +57,12 @@ export async function generateReply(input: ReplyInput): Promise<ReplyResult> {
   const usage = { input_tokens: 0, output_tokens: 0 };
   let handoff: Handoff | null = null;
   let model = BOT_MODEL;
+  const chosen: ToolDeps["chosen"] = { pictures: [], language: "en" };
+  const none: ToolDeps["chosen"] = { pictures: [], language: "en" };
 
   const deps: ToolDeps = {
     ...input.deps,
+    chosen,
     onHandoff: (h) => {
       handoff = h;
     },
@@ -80,7 +89,7 @@ export async function generateReply(input: ReplyInput): Promise<ReplyResult> {
     model = response.model;
 
     if (response.stop_reason === "refusal") {
-      return { text: null, handoff, outcome: "refused", usage, model };
+      return { text: null, handoff, chosen: none, outcome: "refused", usage, model };
     }
 
     if (response.stop_reason === "tool_use") {
@@ -98,12 +107,13 @@ export async function generateReply(input: ReplyInput): Promise<ReplyResult> {
     }
 
     // end_turn, or max_tokens with whatever was written.
-    const text = textOf(response);
-    if (!text) return { text: null, handoff, outcome: "empty", usage, model };
-    return { text: clampReply(text), handoff, outcome: "answered", usage, model };
+    const text = stripPictureNotes(textOf(response));
+    // Pictures carry captions, so they can answer a guest on their own.
+    if (!text && chosen.pictures.length === 0) return { text: null, handoff, chosen, outcome: "empty", usage, model };
+    return { text: text ? clampReply(text) : null, handoff, chosen, outcome: "answered", usage, model };
   }
 
-  return { text: null, handoff, outcome: "too_many_steps", usage, model };
+  return { text: null, handoff, chosen: none, outcome: "too_many_steps", usage, model };
 }
 
 /** Sent when the assistant hands over without writing anything itself (or cannot answer safely). */

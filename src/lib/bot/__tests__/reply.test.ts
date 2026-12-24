@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
-import { BOT_MODEL, generateReply, type CreateMessage } from "../reply";
-import type { ToolDeps } from "../tools";
+import { BOT_MODEL, generateReply, type CreateMessage, type ReplyDeps } from "../reply";
 
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 
@@ -23,11 +22,13 @@ function scripted(...responses: Anthropic.Beta.Messages.BetaMessage[]) {
   return { create, calls };
 }
 
-const deps: Omit<ToolDeps, "onHandoff"> = {
+const deps: ReplyDeps = {
   searchAvailability: async () => ({ rows: [], error: null }),
   getQuote: async () => ({ quote: null, error: "sold_out" }),
   roomNames: new Map(),
   siteOrigin: "https://www.samahotel.net",
+  pictures: [{ id: "chalet-1", url: "https://www.samahotel.net/1.jpg", caption: { en: "Chalet", ar: "شاليه" }, page: "rooms/chalet" }],
+  pictureReachable: async () => true,
 };
 
 const base = { system: "SYSTEM", today: "2026-12-06", history: [{ role: "user" as const, content: "Any rooms on Thursday?" }], deps };
@@ -111,5 +112,20 @@ describe("generateReply", () => {
       throw new Error("overloaded");
     };
     await expect(generateReply({ ...base, create })).rejects.toThrow("overloaded");
+  });
+
+  it("returns the chosen pictures, and removes a picture note the model wrote itself", async () => {
+    const { create } = scripted(
+      message([toolUse("t1", "send_pictures", { pictures: ["chalet-1"], language: "ar" })], "tool_use"),
+      message([text("تفضلوا.\n[picture sent: شاليه]")], "end_turn")
+    );
+    const r = await generateReply({ ...base, create });
+    expect(r.text).toBe("تفضلوا.");
+    expect(r.chosen).toMatchObject({ language: "ar", pictures: [{ id: "chalet-1" }] });
+  });
+
+  it("drops the pictures when the reply is refused", async () => {
+    const { create } = scripted(message([toolUse("t1", "send_pictures", { pictures: ["chalet-1"], language: "en" })], "tool_use"), message([], "refusal"));
+    expect((await generateReply({ ...base, create })).chosen.pictures).toEqual([]);
   });
 });

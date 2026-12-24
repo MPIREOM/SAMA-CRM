@@ -100,7 +100,7 @@ export interface YCloudSendResult {
  * refused it, so a template that is not approved fails here and not hours
  * later in a webhook. `payload` holds the type-specific part of the body.
  */
-export async function ycloudSend(to: string, payload: { type: "text" | "template" } & Record<string, unknown>): Promise<YCloudSendResult> {
+export async function ycloudSend(to: string, payload: { type: "text" | "image" | "template" } & Record<string, unknown>): Promise<YCloudSendResult> {
   const { from } = ycloudEnv();
   if (!from) return { ok: false, messageId: null, error: "WhatsApp through YCloud is not configured (YCLOUD_WHATSAPP_NUMBER)." };
   const r = await ycloudRequest<YCloudMessage>("whatsapp/messages/sendDirectly", {

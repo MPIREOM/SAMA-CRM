@@ -149,10 +149,10 @@ describe("tryAssistant", () => {
   const history = [{ role: "user", content: "Do you have rooms on Thursday?" }];
 
   it("returns the reply and any hand-over, without storing anything", async () => {
-    previewReply.mockResolvedValue({ text: "Which dates?", handoff: null });
-    expect(await tryAssistant({ history })).toEqual({ ok: true, data: { text: "Which dates?", handoff: null } });
-    previewReply.mockResolvedValue({ text: "Our team will reply.", handoff: { reason: "existing_booking", summary: "Wants to cancel." } });
-    expect(await tryAssistant({ history })).toEqual({ ok: true, data: { text: "Our team will reply.", handoff: "existing booking — Wants to cancel." } });
+    previewReply.mockResolvedValue({ text: "Which dates?", handoff: null, chosen: { pictures: [], language: "en" } });
+    expect(await tryAssistant({ history })).toEqual({ ok: true, data: { text: "Which dates?", handoff: null, pictures: [] } });
+    previewReply.mockResolvedValue({ text: "Our team will reply.", handoff: { reason: "existing_booking", summary: "Wants to cancel." }, chosen: { pictures: [{ id: "a", url: "https://x/a.jpg", caption: { en: "Chalet", ar: "شاليه" }, page: "" }], language: "ar" } });
+    expect(await tryAssistant({ history })).toEqual({ ok: true, data: { text: "Our team will reply.", handoff: "existing booking — Wants to cancel.", pictures: [{ url: "https://x/a.jpg", caption: "شاليه" }] } });
     expect(updateSetting).not.toHaveBeenCalled();
   });
 

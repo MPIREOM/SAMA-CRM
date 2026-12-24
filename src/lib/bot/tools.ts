@@ -1,11 +1,12 @@
-// The two things the assistant can DO: look up live availability and prices,
-// and hand the conversation to the reservations team. The definitions are
-// what the model sees; `runTool` executes a call against injected functions
+// The three things the assistant can DO: look up live availability and prices,
+// send pictures of the hotel, and hand the conversation to the reservations
+// team. The definitions are what the model sees; `runTool` executes a call against injected functions
 // so the logic is tested without a database.
 
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { AvailabilityRow, QuoteResult } from "@/lib/bk/types";
+import { MAX_PICTURES_PER_REPLY, type HotelPicture } from "./pictures";
 
 export const BOT_TOOLS: Anthropic.Beta.Messages.BetaTool[] = [
   {
@@ -23,6 +24,21 @@ export const BOT_TOOLS: Anthropic.Beta.Messages.BetaTool[] = [
         language: { type: "string", enum: ["en", "ar"], description: "Language of the booking page to link to — the guest's language." },
       },
       required: ["check_in", "check_out", "adults", "children", "language"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "send_pictures",
+    description:
+      "Send the guest pictures of the hotel in this chat. Use it when the guest asks to see something. Give the ids of 1 to 3 pictures from the picture list that show what the guest asked about. They go out right after your written reply, each with its caption.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        pictures: { type: "array", items: { type: "string" }, description: "Ids from the picture list, best match first, at most 3." },
+        language: { type: "string", enum: ["en", "ar"], description: "Language of the captions — the guest's language." },
+      },
+      required: ["pictures", "language"],
       additionalProperties: false,
     },
   },
@@ -59,6 +75,11 @@ const HandoffInput = z.object({
   summary: z.string().max(1000),
 });
 
+const PicturesInput = z.object({
+  pictures: z.array(z.string().max(100)).min(1).max(20),
+  language: z.enum(["en", "ar"]),
+});
+
 export interface Handoff {
   reason: string;
   summary: string;
@@ -82,6 +103,12 @@ export interface ToolDeps {
   /** Public origin of the guest site, no trailing slash. */
   siteOrigin: string;
   onHandoff: (handoff: Handoff) => Promise<void> | void;
+  /** Every picture the assistant may send. */
+  pictures: HotelPicture[];
+  /** WhatsApp will accept this file (it exists, right format, not too large). */
+  pictureReachable: (url: string) => Promise<boolean>;
+  /** Pictures chosen for this reply so far; the caller sends them after the text. */
+  chosen: { pictures: HotelPicture[]; language: "en" | "ar" };
 }
 
 export interface ToolOutcome {
@@ -163,10 +190,35 @@ async function checkAvailability(raw: unknown, deps: ToolDeps): Promise<ToolOutc
   };
 }
 
+async function sendPictures(raw: unknown, deps: ToolDeps): Promise<ToolOutcome> {
+  const parsed = PicturesInput.safeParse(raw);
+  if (!parsed.success) return { content: "Invalid input: give 1 to 3 picture ids from the picture list, and the language.", isError: true };
+  const ids = Array.from(new Set(parsed.data.pictures));
+  const wanted = ids.map((id) => deps.pictures.find((p) => p.id === id)).filter((p): p is HotelPicture => Boolean(p));
+  if (wanted.length === 0) {
+    return { content: "None of these ids is in the picture list, so nothing will be sent. Use ids from the list only, or tell the guest there is no picture of that to send here.", isError: true };
+  }
+  const checked = await Promise.all(wanted.slice(0, MAX_PICTURES_PER_REPLY).map(async (p) => ({ p, ok: await deps.pictureReachable(p.url) })));
+
+  const { chosen } = deps;
+  chosen.language = parsed.data.language;
+  for (const { p, ok } of checked) {
+    if (ok && chosen.pictures.length < MAX_PICTURES_PER_REPLY && !chosen.pictures.includes(p)) chosen.pictures.push(p);
+  }
+  if (chosen.pictures.length === 0) {
+    return { content: `These pictures cannot be sent right now. Tell the guest briefly and give them the website link where they can see them: ${deps.siteOrigin}/${chosen.language}/${wanted[0].page}`, isError: true };
+  }
+  return {
+    content: `These go to the guest right after your reply, each with its caption:\n${chosen.pictures.map((p) => `- ${p.caption[chosen.language]}`).join("\n")}\nNow write the short message that comes before them. Do not list or count the pictures and do not paste their links.`,
+    isError: false,
+  };
+}
+
 /** Execute one tool call. Never throws: failures come back as an error result the model can act on. */
 export async function runTool(name: string, input: unknown, deps: ToolDeps): Promise<ToolOutcome> {
   try {
     if (name === "check_availability") return await checkAvailability(input, deps);
+    if (name === "send_pictures") return await sendPictures(input, deps);
     if (name === "hand_off_to_staff") {
       const parsed = HandoffInput.safeParse(input);
       const handoff: Handoff = parsed.success ? parsed.data : { reason: "other", summary: "" };

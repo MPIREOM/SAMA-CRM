@@ -187,16 +187,22 @@ const TryAssistantSchema = z.object({
     .max(20),
 });
 
+export interface TriedReply {
+  text: string | null;
+  handoff: string | null;
+  pictures: { url: string; caption: string }[];
+}
+
 /** Ask the assistant a question from the back-office. Nothing is sent to WhatsApp and nothing is stored. */
-export async function tryAssistant(input: unknown): Promise<ActionResult<{ text: string | null; handoff: string | null }>> {
-  return runAction<{ text: string | null; handoff: string | null }>("messaging.assistant_try", async () => {
+export async function tryAssistant(input: unknown): Promise<ActionResult<TriedReply>> {
+  return runAction<TriedReply>("messaging.assistant_try", async () => {
     await requireStaff(ADMIN_ROLES);
     const { history } = TryAssistantSchema.parse(input);
     if (history[history.length - 1].role !== "user") return { ok: false, error: "assistant_failed" };
     if (!assistantConfigured()) return { ok: false, error: "assistant_no_key" };
     try {
       const result = await previewReply(history);
-      return { ok: true, data: { text: result.text, handoff: result.handoff ? `${result.handoff.reason.replace(/_/g, " ")}${result.handoff.summary ? ` — ${result.handoff.summary}` : ""}` : null } };
+      return { ok: true, data: { text: result.text, handoff: result.handoff ? `${result.handoff.reason.replace(/_/g, " ")}${result.handoff.summary ? ` — ${result.handoff.summary}` : ""}` : null, pictures: result.chosen.pictures.map((p) => ({ url: p.url, caption: p.caption[result.chosen.language] })) } };
     } catch (e) {
       logger.error("messaging.assistant_try", (e as Error).message);
       return { ok: false, error: "assistant_failed" };

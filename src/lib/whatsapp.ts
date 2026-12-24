@@ -20,10 +20,11 @@ interface WaSendResult {
 /** The parts of a message both providers share (YCloud mirrors Meta's shapes). */
 type WaMessageContent =
   | { type: "text"; text: { preview_url: boolean; body: string } }
+  | { type: "image"; image: { link: string; caption?: string } }
   | { type: "template"; template: { name: string; language: { code: string }; components?: WaTemplateComponent[] } };
 
 /** YCloud's one difference: button indexes are numbers, Meta's are strings. */
-function toYCloudContent(content: WaMessageContent): { type: "text" | "template" } & Record<string, unknown> {
+function toYCloudContent(content: WaMessageContent): { type: WaMessageContent["type"] } & Record<string, unknown> {
   if (content.type !== "template" || !content.template.components) return content;
   const components = content.template.components.map((c) => (c.index === undefined ? c : { ...c, index: Number(c.index) }));
   return { type: "template", template: { ...content.template, components } };
@@ -82,6 +83,14 @@ export async function sendWhatsAppText(
     type: "text",
     text: { preview_url: true, body },
   });
+}
+
+/**
+ * One picture with its caption — like free text, only inside the 24h window.
+ * WhatsApp downloads `link` itself: a public JPEG or PNG of at most 5 MB.
+ */
+export async function sendWhatsAppImage(phone: string, link: string, caption: string): Promise<WaSendResult> {
+  return waPost(phone, { type: "image", image: { link, caption: caption.slice(0, 1024) } });
 }
 
 /**

@@ -20,6 +20,7 @@ const knowledge = (extra = ""): BotKnowledge => ({
     },
   ],
   addons: [{ kind: "activity", taxable: false, name_en: "APEX Zipline", name_ar: "زيبلاين أبيكس", price_omr: 5, unit: "per_person", description_en: "For hotel guests.", max_quantity: 6 }],
+  pictures: [{ id: "home_facility_pool", url: "https://www.samahotel.net/p.jpg", caption: { en: "The pool", ar: "المسبح" }, page: "" }],
   siteOrigin: "https://www.samahotel.net",
 });
 
@@ -122,5 +123,31 @@ describe("clampReply", () => {
     const long = clampReply("x".repeat(5000));
     expect(long.length).toBe(3900);
     expect(long.endsWith("…")).toBe(true);
+  });
+});
+
+describe("pictures", () => {
+  it("lists what can be sent, without links", () => {
+    const p = buildSystemPrompt(knowledge());
+    expect(p).toContain("- home_facility_pool: The pool");
+    expect(p).not.toContain("p.jpg");
+    expect(p).toContain("Do not send pictures nobody asked for.");
+  });
+
+  it("shows sent pictures in the history as notes, never a guest's own text as one", () => {
+    const body = "[picture] The pool\nhttps://www.samahotel.net/p.jpg";
+    const row = { status: "sent", channel: "whatsapp" };
+    expect(
+      buildHistory([
+        { ...row, direction: "inbound", body: "Pool?" },
+        { ...row, direction: "outbound", body: "Here it is:" },
+        { ...row, direction: "outbound", body },
+        { ...row, direction: "inbound", body },
+      ])
+    ).toEqual([
+      { role: "user", content: "Pool?" },
+      { role: "assistant", content: "Here it is:\n[picture sent: The pool]" },
+      { role: "user", content: body },
+    ]);
   });
 });

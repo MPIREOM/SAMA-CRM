@@ -30,6 +30,9 @@ function deps(rows: AvailabilityRow[] | string, quotes: Record<string, QuoteResu
       ["suite", { en: "Sama Suite", ar: "جناح سما" }],
     ]),
     siteOrigin: "https://www.samahotel.net",
+    pictures: [1, 2, 3, 4].map((n) => ({ id: `chalet-${n}`, url: `https://www.samahotel.net/${n}.jpg`, caption: { en: `Chalet ${n}`, ar: `شاليه ${n}` }, page: "rooms/chalet" })),
+    pictureReachable: async () => true,
+    chosen: { pictures: [], language: "en" },
     onHandoff: (h) => {
       handoffs.push(h);
     },
@@ -40,7 +43,7 @@ const INPUT = { check_in: "2026-12-10", check_out: "2026-12-12", adults: 2, chil
 
 describe("tool definitions", () => {
   it("are strict schemas the model cannot stray from", () => {
-    expect(BOT_TOOLS.map((t) => t.name)).toEqual(["check_availability", "hand_off_to_staff"]);
+    expect(BOT_TOOLS.map((t) => t.name)).toEqual(["check_availability", "send_pictures", "hand_off_to_staff"]);
     for (const t of BOT_TOOLS) {
       expect(t.strict).toBe(true);
       expect(t.input_schema.additionalProperties).toBe(false);
@@ -136,5 +139,35 @@ describe("bookingLink", () => {
     expect(bookingLink("https://x.test", "en", "sama-suite", { check_in: "2027-01-01", check_out: "2027-01-03", adults: 2, children: 0 })).toBe(
       "https://x.test/en/book/sama-suite?checkin=2027-01-01&checkout=2027-01-03&adults=2&children=0"
     );
+  });
+});
+
+describe("send_pictures", () => {
+  const ids = (d: ToolDeps) => d.chosen.pictures.map((p) => p.id);
+
+  it("queues at most three, ignoring repeats and unknown ids", async () => {
+    const d = deps([]);
+    const r = await runTool("send_pictures", { pictures: ["chalet-1", "chalet-1", "https://evil.example/x.jpg", "chalet-2", "chalet-3", "chalet-4"], language: "ar" }, d);
+    expect(r.isError).toBe(false);
+    expect(ids(d)).toEqual(["chalet-1", "chalet-2", "chalet-3"]);
+    expect(d.chosen.language).toBe("ar");
+    expect(r.content).toContain("شاليه 1");
+    await runTool("send_pictures", { pictures: ["chalet-4"], language: "ar" }, d);
+    expect(ids(d)).toHaveLength(3);
+  });
+
+  it("says so when nothing can be sent", async () => {
+    const d = deps([]);
+    expect(await runTool("send_pictures", { pictures: ["bathroom"], language: "en" }, d)).toMatchObject({ isError: true, content: expect.stringContaining("nothing will be sent") });
+    expect((await runTool("send_pictures", { pictures: [], language: "en" }, d)).isError).toBe(true);
+    const down = { ...d, pictureReachable: async () => false };
+    expect(await runTool("send_pictures", { pictures: ["chalet-1"], language: "en" }, down)).toMatchObject({ isError: true, content: expect.stringContaining("https://www.samahotel.net/en/rooms/chalet") });
+    expect(ids(d)).toEqual([]);
+  });
+
+  it("leaves out a file WhatsApp would refuse and sends the rest", async () => {
+    const d = { ...deps([]), pictureReachable: async (url: string) => !url.endsWith("/1.jpg") };
+    await runTool("send_pictures", { pictures: ["chalet-1", "chalet-2"], language: "en" }, d);
+    expect(ids(d)).toEqual(["chalet-2"]);
   });
 });

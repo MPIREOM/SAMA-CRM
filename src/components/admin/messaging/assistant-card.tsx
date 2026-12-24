@@ -12,7 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { saveAssistant, tryAssistant } from "@/app/(crm)/(app)/messaging/actions";
+import { pictureNote } from "@/lib/bot/picture-record";
+import { saveAssistant, tryAssistant, type TriedReply } from "@/app/(crm)/(app)/messaging/actions";
+import { SentPicture } from "@/components/inbox/sent-picture";
 import { InlineAlert } from "../load-error";
 
 // The WhatsApp assistant's switch, its settings, and a box to try it out
@@ -34,8 +36,8 @@ const STR = {
   title: { en: "WhatsApp assistant", ar: "مساعد واتساب الآلي" },
   on: { en: "Answer guests on WhatsApp automatically", ar: "الرد على الضيوف في واتساب تلقائياً" },
   intro: {
-    en: "Answers guest messages in Arabic or English at any hour: hotel questions, live availability and prices, and a link to book. It hands over to the desk — and stops answering that chat — for existing bookings, complaints, payment, or anything it does not know, and whenever a staff member replies.",
-    ar: "يردّ على رسائل الضيوف بالعربية أو الإنجليزية في أي وقت: أسئلة الفندق، التوفر والأسعار المباشرة، ورابط الحجز. يحوّل المحادثة إلى الاستقبال — ويتوقف عن الرد فيها — عند الحجوزات القائمة والشكاوى والدفع وكل ما لا يعرفه، وعند ردّ أحد الموظفين.",
+    en: "Answers guest messages in Arabic or English at any hour: hotel questions, live availability and prices, pictures from the website when a guest asks to see something, and a link to book. It hands over to the desk — and stops answering that chat — for existing bookings, complaints, payment, or anything it does not know, and whenever a staff member replies.",
+    ar: "يردّ على رسائل الضيوف بالعربية أو الإنجليزية في أي وقت: أسئلة الفندق، التوفر والأسعار المباشرة، صور من الموقع عندما يطلبها الضيف، ورابط الحجز. يحوّل المحادثة إلى الاستقبال — ويتوقف عن الرد فيها — عند الحجوزات القائمة والشكاوى والدفع وكل ما لا يعرفه، وعند ردّ أحد الموظفين.",
   },
   key: { en: "AI key", ar: "مفتاح الذكاء الاصطناعي" },
   db: { en: "Database update", ar: "تحديث قاعدة البيانات" },
@@ -60,7 +62,10 @@ const STR = {
   noReply: { en: "(no reply — the desk would be notified)", ar: "(لا يوجد رد — سيُبلَّغ الاستقبال)" },
 } satisfies Strings;
 
-type Turn = { role: "user" | "assistant"; content: string; handoff?: string | null };
+type Turn = { role: "user" | "assistant"; content: string; handoff?: string | null; pictures?: TriedReply["pictures"] };
+
+/** A turn as the assistant would find it in a real conversation, pictures included. */
+const asHistory = ({ role, content, pictures }: Turn) => ({ role, content: [content, ...(pictures ?? []).map((p) => pictureNote(p.caption))].filter(Boolean).join("\n") });
 
 export function AssistantCard({ assistant, isAdmin }: { assistant: AssistantState; isAdmin: boolean }) {
   const { lang } = useLang();
@@ -112,14 +117,14 @@ export function AssistantCard({ assistant, isAdmin }: { assistant: AssistantStat
     setQuestion("");
     setError(null);
     startAsk(async () => {
-      const r = await tryAssistant({ history: history.map(({ role, content }) => ({ role, content })) });
+      const r = await tryAssistant({ history: history.map(asHistory) });
       if (!r.ok) {
         setError(r.error);
         setTurns(turns);
         setQuestion(text);
         return;
       }
-      setTurns([...history, { role: "assistant", content: r.data?.text ?? STR.noReply[lang], handoff: r.data?.handoff ?? null }]);
+      setTurns([...history, { role: "assistant", content: r.data?.text ?? (r.data?.pictures.length ? "" : STR.noReply[lang]), handoff: r.data?.handoff ?? null, pictures: r.data?.pictures ?? [] }]);
     });
   }
 
@@ -200,15 +205,22 @@ export function AssistantCard({ assistant, isAdmin }: { assistant: AssistantStat
                 <div className="mb-3 flex flex-col gap-2" data-testid="assistant-try-thread">
                   {turns.map((t, i) => (
                     <div key={i} className={cn("max-w-[85%]", t.role === "assistant" ? "self-end" : "self-start")}>
-                      <div
-                        dir="auto"
-                        className={cn(
-                          "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm shadow-sm",
-                          t.role === "assistant" ? "bg-maroon-800 text-gold-100" : "border border-maroon-100 bg-white text-maroon-900"
-                        )}
-                      >
-                        {t.content}
-                      </div>
+                      {t.content && (
+                        <div
+                          dir="auto"
+                          className={cn(
+                            "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm shadow-sm",
+                            t.role === "assistant" ? "bg-maroon-800 text-gold-100" : "border border-maroon-100 bg-white text-maroon-900"
+                          )}
+                        >
+                          {t.content}
+                        </div>
+                      )}
+                      {t.pictures?.map((p) => (
+                        <div key={p.url} dir="auto" className="mt-1 w-56 rounded-2xl bg-maroon-800 px-2 py-2 text-sm text-gold-100 shadow-sm">
+                          <SentPicture url={p.url} caption={p.caption} />
+                        </div>
+                      ))}
                       {t.handoff && (
                         <p className="mt-1 px-1 text-[11px] font-semibold text-gold-700" dir="auto">
                           {STR.handoff[lang]}: {t.handoff}
