@@ -98,9 +98,7 @@
       }
     },
     "closingTitle": "The mountain is waiting",
-    "closingCta": "Check availability",
-    "heroVideoPause": "Pause the video",
-    "heroVideoPlay": "Play the video"
+    "closingCta": "Check availability"
   },
   "widget": {
     "title": "Check availability",

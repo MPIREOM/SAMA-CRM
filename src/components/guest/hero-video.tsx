@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { mayPlayHeroVideo, pickHeroVideo, type HeroVideoSources } from "@/lib/bk/hero-video";
 
@@ -9,15 +8,20 @@ import { mayPlayHeroVideo, pickHeroVideo, type HeroVideoSources } from "@/lib/bk
 // the hero photo, which the server renders as before: the photo is what paints
 // first, and what stays when the clip cannot or should not play. The clip is
 // only requested once the page itself has finished loading.
+//
+// It has no play or pause button (the owner's choice, DECISIONS 52). Where the
+// phone refuses to start a clip by itself (an iPhone in Low Power Mode), it
+// starts on the visitor's first tap anywhere on the page.
+
+/** What a browser accepts as the visitor's own action. A touch that scrolls does not count: the phone refuses again and we keep waiting. */
+const TAPS = ["touchend", "click", "keydown"] as const;
 
 type NetworkInformation = { saveData?: boolean; effectiveType?: string };
 
-export function HeroVideo({ wide, phone, pauseLabel, playLabel }: HeroVideoSources & { pauseLabel: string; playLabel: string }) {
+export function HeroVideo({ wide, phone }: HeroVideoSources) {
   const [src, setSrc] = useState("");
   const [showing, setShowing] = useState(false);
-  const [paused, setPaused] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const pausedByVisitor = useRef(false);
 
   // Choose the clip after the page has loaded, and again when the screen is turned.
   useEffect(() => {
@@ -55,68 +59,65 @@ export function HeroVideo({ wide, phone, pauseLabel, playLabel }: HeroVideoSourc
     // to start a clip on its own unless it is silent, so set it first.
     video.muted = true;
     let onScreen = true;
-    const play = () => {
-      if (pausedByVisitor.current || !onScreen || document.hidden) return;
+    let closed = false;
+    const attempt = () => {
       video.play().catch((err: unknown) => {
-        // Refused (an iPhone in Low Power Mode): the photo stays.
-        if (err instanceof DOMException && err.name === "NotAllowedError") setSrc("");
+        // Refused: the photo stays until the visitor's first tap. Any other
+        // failure (the clip was paused while starting) is settled by the next try.
+        if (err instanceof DOMException && err.name === "NotAllowedError" && !closed) waitForTap();
       });
     };
+    const play = () => {
+      if (onScreen && !document.hidden) attempt();
+    };
+    const onTap = () => {
+      stopWaiting();
+      // Asked for inside the tap itself, which is what lifts the refusal. Below
+      // the hero it only lifts it: the clip starts when the hero is back in view.
+      attempt();
+      if (!onScreen) video.pause();
+    };
+    const waitForTap = () => TAPS.forEach((type) => document.addEventListener(type, onTap, { passive: true, capture: true }));
+    const stopWaiting = () => TAPS.forEach((type) => document.removeEventListener(type, onTap, { capture: true }));
     const observer = new IntersectionObserver(([entry]) => {
       onScreen = Boolean(entry?.isIntersecting);
       if (onScreen) play();
       else video.pause();
     });
     observer.observe(video);
-    // Phones stop a clip when the visitor switches apps and do not restart it.
+    // Try again once there is something to show, and when the visitor comes
+    // back: phones stop a clip when they switch apps and do not restart it.
+    video.addEventListener("canplay", play);
     document.addEventListener("visibilitychange", play);
     return () => {
+      closed = true;
+      stopWaiting();
       observer.disconnect();
+      video.removeEventListener("canplay", play);
       document.removeEventListener("visibilitychange", play);
     };
   }, [src]);
 
-  function toggle() {
-    const video = videoRef.current;
-    if (!video) return;
-    pausedByVisitor.current = !paused;
-    setPaused(!paused);
-    if (paused) void video.play().catch(() => undefined);
-    else video.pause();
-  }
-
   if (!src) return null;
   return (
-    <>
-      <div className={cn("absolute inset-0 transition-opacity duration-1000", showing ? "opacity-100" : "opacity-0")}>
-        <video
-          key={src}
-          ref={videoRef}
-          src={src}
-          muted
-          loop
-          playsInline
-          disablePictureInPicture
-          preload="auto"
-          tabIndex={-1}
-          aria-hidden="true"
-          className="h-full w-full object-cover"
-          onPlaying={() => setShowing(true)}
-          onError={() => setSrc("")}
-        />
-        {/* A clip changes under the words, so the lower part, where they sit, is shaded a little more. */}
-        <div className="absolute inset-0 bg-gradient-to-t from-ink/35 from-0% via-ink/35 via-40% to-transparent to-60%" aria-hidden="true" />
-      </div>
-      {showing && (
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={paused ? playLabel : pauseLabel}
-          className="absolute end-4 top-24 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-paper/50 bg-ink/30 text-paper transition-colors hover:bg-ink/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 sm:end-8 lg:bottom-36 lg:top-auto"
-        >
-          {paused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
-        </button>
-      )}
-    </>
+    <div className={cn("absolute inset-0 transition-opacity duration-1000", showing ? "opacity-100" : "opacity-0")}>
+      <video
+        key={src}
+        ref={videoRef}
+        src={src}
+        muted
+        loop
+        playsInline
+        disablePictureInPicture
+        preload="auto"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="h-full w-full object-cover [&::-webkit-media-controls-start-playback-button]:!hidden"
+        onPlaying={() => setShowing(true)}
+        onError={() => setSrc("")}
+      />
+      {/* A clip changes under the words, so the lower part, where they sit, is shaded a little more. */}
+      <div className="absolute inset-0 bg-gradient-to-t from-ink/35 from-0% via-ink/35 via-40% to-transparent to-60%" aria-hidden="true" />
+    </div>
   );
 }

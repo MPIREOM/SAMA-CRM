@@ -161,8 +161,6 @@ export default async function HomePage({ params }: { params: { locale: string } 
           <HeroVideo
             wide={siteVideo(site, "home_hero")}
             phone={siteVideo(site, "home_hero_phone")}
-            pauseLabel={t("heroVideoPause")}
-            playLabel={t("heroVideoPlay")}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-ink/25" aria-hidden="true" />
           <div className="g-container relative flex h-full flex-col justify-end pb-44 sm:pb-40 lg:pb-36">
