@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_VIDEO_BYTES, mayPlayHeroVideo, pickHeroVideo, videoProblem } from "../hero-video";
+import { MAX_VIDEO_BYTES, heroVideoButton, mayPlayHeroVideo, pickHeroVideo, videoProblem } from "../hero-video";
 
 describe("pickHeroVideo", () => {
   it("gives each screen its own clip", () => {
@@ -25,6 +25,22 @@ describe("mayPlayHeroVideo", () => {
     expect(mayPlayHeroVideo({ reducedMotion: true, effectiveType: "4g" })).toBe(false);
     expect(mayPlayHeroVideo({ reducedMotion: false, saveData: true, effectiveType: "4g" })).toBe(false);
     expect(mayPlayHeroVideo({ reducedMotion: false, effectiveType: "3g" })).toBe(false);
+  });
+});
+
+describe("heroVideoButton", () => {
+  it("shows nothing while the clip is still on its way", () => {
+    expect(heroVideoButton({ playing: false, shown: false, offered: false })).toBeNull();
+  });
+
+  it("offers Play when the phone refused to start the clip (Low Power Mode)", () => {
+    expect(heroVideoButton({ playing: false, shown: false, offered: true })).toBe("play");
+  });
+
+  it("follows what the clip is doing once it has started", () => {
+    expect(heroVideoButton({ playing: true, shown: true, offered: true })).toBe("pause");
+    expect(heroVideoButton({ playing: true, shown: true, offered: false })).toBe("pause");
+    expect(heroVideoButton({ playing: false, shown: true, offered: false })).toBe("play");
   });
 });
 

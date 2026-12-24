@@ -33,10 +33,25 @@ export interface VisitorConditions {
   effectiveType?: string;
 }
 
-/** The photo stays for visitors who asked for less motion or less data, or are on a slow line. */
+/** Whether the clip may start by itself. Visitors who asked for less motion or less data, or are on a slow line, keep the photo and get a Play button. */
 export function mayPlayHeroVideo({ reducedMotion, saveData, effectiveType }: VisitorConditions): boolean {
   if (reducedMotion || saveData) return false;
   return effectiveType === undefined || effectiveType === "4g";
+}
+
+export interface HeroVideoState {
+  /** Frames are moving right now. */
+  playing: boolean;
+  /** The clip has been seen on this page, so it covers the photo. */
+  shown: boolean;
+  /** It did not start by itself: held back by our rules, refused by the phone, or late. */
+  offered: boolean;
+}
+
+/** What the button over the hero does; null while there is nothing to press yet. */
+export function heroVideoButton({ playing, shown, offered }: HeroVideoState): "pause" | "play" | null {
+  if (playing) return "pause";
+  return shown || offered ? "play" : null;
 }
 
 export type VideoProblem = "type" | "size" | "length" | "upright" | "unreadable";
