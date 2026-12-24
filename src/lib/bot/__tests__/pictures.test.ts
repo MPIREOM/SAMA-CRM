@@ -65,7 +65,7 @@ describe("buildPictures", () => {
 
   it("follows the website: replaced photos, hidden sections, no logos and no zipline stand-in", () => {
     const upload = `${STORAGE}/site/new.jpg`;
-    const ids = (images: Record<string, string>, sections: Record<string, boolean> = {}) => buildPictures([], { images, sections, copy: {} }, ORIGIN);
+    const ids = (images: Record<string, string>, sections: Record<string, boolean> = {}) => buildPictures([], { ...SITE_DEFAULTS, images, sections }, ORIGIN);
     // A new upload goes by what its slot is about…
     expect(ids({ home_facility_pool: upload }).find((p) => p.id === "home_facility_pool")).toMatchObject({ url: upload, caption: { en: "The pool" } });
     // …and is left out where that says nothing, or where WhatsApp cannot show it.

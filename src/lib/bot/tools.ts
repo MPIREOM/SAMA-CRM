@@ -209,7 +209,7 @@ async function sendPictures(raw: unknown, deps: ToolDeps): Promise<ToolOutcome> 
     return { content: `These pictures cannot be sent right now. Tell the guest briefly and give them the website link where they can see them: ${deps.siteOrigin}/${chosen.language}/${wanted[0].page}`, isError: true };
   }
   return {
-    content: `These go to the guest right after your reply, each with its caption:\n${chosen.pictures.map((p) => `- ${p.caption[chosen.language]}`).join("\n")}\nNow write the short message that comes before them. Do not list or count the pictures and do not paste their links.`,
+    content: `These go to the guest right after your reply, each with its caption:\n${chosen.pictures.map((p) => `- ${p.caption[chosen.language]}`).join("\n")}\nNow write the short message that comes before them. Do not count the pictures or paste their links.`,
     isError: false,
   };
 }
