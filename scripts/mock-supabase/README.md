@@ -33,6 +33,7 @@ and `desk@sama.test` / `Desk1234!` (reservation_desk).
 | Row-level security | Coarse, by bearer token: `mock-service-role-key` sees everything; a JWT issued by the mock gets the staff policies from migrations 0001/0005/0010 (`super_admin` writes, `reservation_desk` reads bk_* and reads/writes contacts/bookings/messages); anything else is `anon` (active room types, active add-ons + the anon-granted RPCs only; writes → 42501). |
 | `POST /auth/v1/token?grant_type=password\|refresh_token`, `GET /auth/v1/user`, `POST /auth/v1/logout`, `/auth/v1/admin/users*` | HS256 JWTs (payload has `sub`, `email`, `role: authenticated`, `exp`); `admin/users` POST applies the `handle_new_user()` rule. |
 | `POST /storage/v1/object/bk-room-images/*` | Returns `{Key, Id}`; nothing is stored. `GET /storage/v1/object/public/**` → 404. |
+| `POST` + `PUT /storage/v1/object/upload/sign/**`, `POST /storage/v1/object/list/*` | Signed upload link for the hero videos. Only the name and size are kept, for the listing. |
 | `POST /__mock/reset` | Reseed (bookings, contacts, blocks, audit gone; settings and rooms back to the seed). `GET /__mock/health`. |
 
 Seed = migration 0006 exactly (six room types with deterministic ids

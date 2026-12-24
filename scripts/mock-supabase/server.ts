@@ -135,6 +135,9 @@ function headersOf(req: IncomingMessage): Record<string, string> {
   return out;
 }
 
+/** Files sent through a signed upload link: path in the bucket → what a listing reports. */
+const signedUploads = new Map<string, { size: number; mimetype: string }>();
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
   const method = (req.method ?? "GET").toUpperCase();
@@ -173,6 +176,18 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   if (path.startsWith("/storage/v1")) {
     const sub = path.slice("/storage/v1".length);
     if (sub.startsWith("/object/public/")) return sendJson(res, 404, { statusCode: "404", error: "not_found", message: "Object not found" });
+    // Video upload: a signed link, the PUT that uses it, and the listing that checks it arrived.
+    const signed = /^\/object\/upload\/sign\/([^/]+)\/(.+)$/.exec(sub);
+    if (signed && method === "POST") return sendJson(res, 200, { url: `/object/upload/sign/${signed[1]}/${signed[2]}?token=mock-upload-token` });
+    if (signed && method === "PUT") {
+      signedUploads.set(signed[2], { size: raw.length, mimetype: "video/mp4" });
+      return sendJson(res, 200, { Key: `${signed[1]}/${signed[2]}` });
+    }
+    if (method === "POST" && /^\/object\/list\/[^/]+$/.test(sub)) {
+      const q = (body ?? {}) as { prefix?: string; search?: string };
+      const files = [...signedUploads].filter(([p]) => p.startsWith(`${q.prefix}/`) && p.includes(q.search ?? ""));
+      return sendJson(res, 200, files.map(([p, metadata]) => ({ name: p.slice(`${q.prefix}/`.length), id: randomUUID(), metadata })));
+    }
     const upload = /^\/object\/([^/]+)\/(.+)$/.exec(sub);
     if (upload && (method === "POST" || method === "PUT")) {
       if (caller(req).role === "anon") return sendJson(res, 403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" });

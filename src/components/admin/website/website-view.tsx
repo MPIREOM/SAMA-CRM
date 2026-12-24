@@ -28,11 +28,12 @@ import {
 } from "@/lib/bk/site-content";
 import { SITE_LIBRARY } from "@/lib/bk/site-library";
 import { saveSiteCopy, saveSiteSections, setSiteImage, uploadSiteImage } from "@/app/(crm)/(app)/website/actions";
+import { VideoSlots } from "./video-slots";
 import { InlineAlert } from "../load-error";
 
 const STR = {
-  subtitle: { en: "Every photo, the hero copy and the optional sections of the guest website. Changes are live on the next page load.", ar: "كل صورة، ونص الواجهة، والأقسام الاختيارية في موقع النزلاء. تظهر التغييرات مع التحميل التالي للصفحة." },
-  photos: { en: "Photos", ar: "الصور" },
+  subtitle: { en: "Every photo, the hero video, the hero copy and the optional sections of the guest website. Changes are live on the next page load.", ar: "كل صورة، وفيديو الواجهة ونصها، والأقسام الاختيارية في موقع النزلاء. تظهر التغييرات مع التحميل التالي للصفحة." },
+  photos: { en: "Photos & video", ar: "الصور والفيديو" },
   copy: { en: "Words", ar: "النصوص" },
   sections: { en: "Sections", ar: "الأقسام" },
   openSite: { en: "Open the website", ar: "فتح الموقع" },
@@ -142,6 +143,7 @@ function PhotosTab({ site }: { site: SiteSettings }) {
           <h2 id={`site-page-${page.key}`} className="mb-3 text-xs font-bold uppercase tracking-wider text-maroon-400">
             {page.label[lang]}
           </h2>
+          {page.key === "home" && <VideoSlots site={site} onError={setError} />}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {SITE_IMAGE_SLOTS.filter((s) => s.page === page.key).map((slot) => (
               <SlotCard key={slot.key} slot={slot} site={site} onError={setError} onPick={() => setPicker(slot)} />

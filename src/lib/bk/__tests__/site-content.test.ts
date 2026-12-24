@@ -7,11 +7,13 @@ import {
   siteCopy,
   siteImage,
   siteSectionShown,
+  siteVideo,
   type SiteSettings,
 } from "../site-content";
 
 const site: SiteSettings = {
   images: { home_hero: "/images/hotel/aerial.jpg", peak_hero: "  " },
+  videos: { home_hero_phone: " https://x.supabase.co/storage/v1/object/public/bk-room-images/site/video/a.mp4 ", home_hero: " " },
   copy: { hero_title_en: "  A quiet house  ", hero_title_ar: "", announcement_ar: "موسم الورد" },
   sections: { closing: false },
 };
@@ -38,6 +40,13 @@ describe("site content", () => {
     expect(siteImage(site, "home_location")).toBe("/images/hotel/aerial-canyon-pool.jpg");
     expect(siteImage(null, "og_image")).toBe("/images/og.jpg");
     expect(siteImage(site, "apex_hero")).toBe("");
+  });
+
+  it("resolves a video per screen, and none when unset, blank or saved before videos existed", () => {
+    expect(siteVideo(site, "home_hero_phone")).toBe("https://x.supabase.co/storage/v1/object/public/bk-room-images/site/video/a.mp4");
+    expect(siteVideo(site, "home_hero")).toBe("");
+    expect(siteVideo({ images: {}, copy: {}, sections: {} } as unknown as SiteSettings, "home_hero")).toBe("");
+    expect(siteVideo(null, "home_hero")).toBe("");
   });
 
   it("returns trimmed copy overrides per language, null when unset or blank", () => {
