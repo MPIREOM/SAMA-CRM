@@ -98,7 +98,9 @@
       }
     },
     "closingTitle": "الجبل في انتظاركم",
-    "closingCta": "تحقّقوا من التوفر"
+    "closingCta": "تحقّقوا من التوفر",
+    "heroVideoPause": "إيقاف الفيديو مؤقتاً",
+    "heroVideoPlay": "تشغيل الفيديو"
   },
   "widget": {
     "title": "التحقق من التوفر",

@@ -1,5 +1,5 @@
 // Website content the owner controls from the back-office (/website):
-// every photo slot on the guest site, the hero and welcome copy, and which
+// every photo slot on the guest site, the hero videos, the hero and welcome copy, and which
 // optional sections show. Stored as one jsonb row in bk_settings (key
 // "site"); anything left empty falls back to the defaults below, so the
 // site always renders even before the owner has touched the page.
@@ -70,6 +70,22 @@ export const SITE_IMAGE_SLOTS: readonly SiteImageSlot[] = [
 
 export type SiteImageKey = (typeof SITE_IMAGE_SLOTS)[number]["key"];
 
+/** Videos the owner can put behind a hero, in place of its photo (which stays as the fallback). */
+export const SITE_VIDEO_SLOTS = [
+  {
+    key: "home_hero_phone",
+    label: { en: "Hero video: phones", ar: "فيديو الواجهة: الهواتف" },
+    hint: { en: "An upright clip. Phones show the photo until it has loaded.", ar: "مقطع طولي. تعرض الهواتف الصورة إلى أن يكتمل تحميله." },
+  },
+  {
+    key: "home_hero",
+    label: { en: "Hero video: computers", ar: "فيديو الواجهة: أجهزة الكمبيوتر" },
+    hint: { en: "A wide clip. Phones use it too when they have none of their own.", ar: "مقطع أفقي. تستخدمه الهواتف أيضاً إن لم يكن لها مقطع خاص بها." },
+  },
+] as const satisfies readonly { key: string; label: Localized; hint: Localized }[];
+
+export type SiteVideoKey = (typeof SITE_VIDEO_SLOTS)[number]["key"];
+
 export const SITE_PAGES: { key: SitePage; label: Localized }[] = [
   { key: "brand", label: { en: "Brand", ar: "الهوية" } },
   { key: "home", label: { en: "Home", ar: "الرئيسية" } },
@@ -136,13 +152,15 @@ export type SiteSectionKey = (typeof SITE_SECTION_TOGGLES)[number]["key"];
 export interface SiteSettings {
   /** slot key → path or public URL; missing = default. */
   images: Record<string, string>;
+  /** video slot key → path under /images or public storage URL; missing = the photo shows. */
+  videos: Record<string, string>;
   /** `${copyKey}_${lang}` → text; missing/empty = built-in translation. */
   copy: Record<string, string>;
   /** section key → shown; missing = true. */
   sections: Record<string, boolean>;
 }
 
-export const SITE_DEFAULTS: SiteSettings = { images: {}, copy: {}, sections: {} };
+export const SITE_DEFAULTS: SiteSettings = { images: {}, videos: {}, copy: {}, sections: {} };
 
 const SLOT_BY_KEY = new Map(SITE_IMAGE_SLOTS.map((s) => [s.key, s]));
 
@@ -155,6 +173,12 @@ export function siteImage(site: SiteSettings | null | undefined, key: SiteImageK
   const custom = site?.images?.[key];
   if (typeof custom === "string" && custom.trim() !== "") return custom;
   return SLOT_BY_KEY.get(key)?.default ?? "";
+}
+
+/** The owner's video for a slot, or "" when the photo should show. */
+export function siteVideo(site: SiteSettings | null | undefined, key: SiteVideoKey): string {
+  const v = site?.videos?.[key];
+  return typeof v === "string" ? v.trim() : "";
 }
 
 /** Owner's copy override for a key + language, or null when unset. */

@@ -6,8 +6,9 @@ import { Link, isLocale, type Locale } from "@/i18n/routing";
 import { getAddons, getRoomTypes } from "@/lib/bk/catalogue";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { logger } from "@/lib/logger";
-import { siteCopy, siteImage, siteSectionShown } from "@/lib/bk/site-content";
+import { siteCopy, siteImage, siteSectionShown, siteVideo } from "@/lib/bk/site-content";
 import { AvailabilityWidget } from "@/components/guest/availability-widget";
+import { HeroVideo } from "@/components/guest/hero-video";
 import { Reveal } from "@/components/guest/reveal";
 import { RoomCard } from "@/components/guest/room-card";
 import { StickyCta } from "@/components/guest/sticky-cta";
@@ -156,6 +157,12 @@ export default async function HomePage({ params }: { params: { locale: string } 
             priority
             sizes="100vw"
             className="g-kenburns object-cover object-[center_65%]"
+          />
+          <HeroVideo
+            wide={siteVideo(site, "home_hero")}
+            phone={siteVideo(site, "home_hero_phone")}
+            pauseLabel={t("heroVideoPause")}
+            playLabel={t("heroVideoPlay")}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-ink/25" aria-hidden="true" />
           <div className="g-container relative flex h-full flex-col justify-end pb-44 sm:pb-40 lg:pb-36">

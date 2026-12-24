@@ -6,7 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, ADMIN_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
 import { getSettings, updateSetting } from "@/lib/bk/settings";
-import { SITE_COPY_FIELDS, SITE_IMAGE_SLOTS, SITE_SECTION_TOGGLES, isAllowedImageSrc, siteSlot } from "@/lib/bk/site-content";
+import { SITE_COPY_FIELDS, SITE_IMAGE_SLOTS, SITE_SECTION_TOGGLES, SITE_VIDEO_SLOTS, isAllowedImageSrc, siteSlot } from "@/lib/bk/site-content";
+import { MAX_VIDEO_BYTES, VIDEO_TYPE } from "@/lib/bk/hero-video";
 import { runAction } from "@/components/admin/server";
 import type { ActionResult } from "@/components/admin/shared";
 
@@ -74,6 +75,66 @@ export async function uploadSiteImage(formData: FormData): Promise<ActionResult<
     await audit(actor, "site.upload", "bk_settings", "site", { key, path, url, size: file.size });
     revalidateSite();
     return { ok: true, data: { url } };
+  });
+}
+
+// Videos go from the browser straight to Storage: a server action's body is
+// capped well below the size of a clip. The server hands out a one-time
+// upload link for a path it chose, then checks what arrived before using it.
+const VIDEO_FOLDER = "site/video";
+const VideoKeySchema = z.enum(SITE_VIDEO_SLOTS.map((s) => s.key) as [string, ...string[]]);
+
+export async function startSiteVideoUpload(input: unknown): Promise<ActionResult<{ path: string; token: string }>> {
+  return runAction("site.video.start", async () => {
+    await requireStaff(ADMIN_ROLES);
+    const { key } = z.object({ key: VideoKeySchema }).parse(input);
+    const path = `${VIDEO_FOLDER}/${key}-${Date.now()}.mp4`;
+    const { data, error } = await createAdminClient().storage.from(BUCKET).createSignedUploadUrl(path);
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, data: { path, token: data.token } };
+  });
+}
+
+const FinishVideoSchema = z.object({ key: VideoKeySchema, path: z.string().max(200) });
+
+/** Point a video slot at the clip that was just uploaded. */
+export async function finishSiteVideoUpload(input: unknown): Promise<ActionResult> {
+  return runAction("site.video", async () => {
+    const { actor } = await requireStaff(ADMIN_ROLES);
+    const { key, path } = FinishVideoSchema.parse(input);
+    const name = path.slice(VIDEO_FOLDER.length + 1);
+    if (path !== `${VIDEO_FOLDER}/${name}` || !new RegExp(`^${key}-\\d+\\.mp4$`).test(name)) return { ok: false, error: "Unknown video." };
+    const bucket = createAdminClient().storage.from(BUCKET);
+    const { data: found, error } = await bucket.list(VIDEO_FOLDER, { search: name });
+    if (error) return { ok: false, error: error.message };
+    const file = found.find((f) => f.name === name);
+    if (!file) return { ok: false, error: "The video did not arrive. Please try again." };
+    const size = Number(file.metadata?.size);
+    if (file.metadata?.mimetype !== VIDEO_TYPE || !(size <= MAX_VIDEO_BYTES)) {
+      await bucket.remove([path]);
+      return { ok: false, error: "Only MP4 videos up to 10 MB are allowed." };
+    }
+    const url = bucket.getPublicUrl(path).data.publicUrl;
+    const current = (await getSettings()).site;
+    await updateSetting("site", { videos: { ...current.videos, [key]: url } }, actor.userId);
+    await audit(actor, "site.video", "bk_settings", "site", { key, from: current.videos[key] ?? null, to: url, size });
+    revalidateSite();
+    return { ok: true };
+  });
+}
+
+/** Take a video off the site; the photo shows again. The file stays in Storage. */
+export async function removeSiteVideo(input: unknown): Promise<ActionResult> {
+  return runAction("site.video.remove", async () => {
+    const { actor } = await requireStaff(ADMIN_ROLES);
+    const { key } = z.object({ key: VideoKeySchema }).parse(input);
+    const current = (await getSettings()).site;
+    const videos = { ...current.videos };
+    delete videos[key];
+    await updateSetting("site", { videos }, actor.userId);
+    await audit(actor, "site.video.remove", "bk_settings", "site", { key, from: current.videos[key] ?? null });
+    revalidateSite();
+    return { ok: true };
   });
 }
 
