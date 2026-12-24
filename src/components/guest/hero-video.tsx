@@ -104,8 +104,8 @@ export function HeroVideo({ wide, phone, pauseLabel, playLabel }: HeroVideoSourc
           onPlaying={() => setShowing(true)}
           onError={() => setSrc("")}
         />
-        {/* A photo is chosen for its calm sky; a clip changes under the words. */}
-        <div className="absolute inset-0 bg-gradient-to-t from-ink/40 via-ink/30 to-transparent" aria-hidden="true" />
+        {/* A clip changes under the words, so the lower part, where they sit, is shaded a little more. */}
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/35 from-0% via-ink/35 via-40% to-transparent to-60%" aria-hidden="true" />
       </div>
       {showing && (
         <button
