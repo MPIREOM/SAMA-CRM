@@ -33,6 +33,7 @@ function landing(): Landing | null {
 
 /** Send one event. Safe to call anywhere on the guest site; never throws. */
 export function trackEvent(kind: "pageview" | "booking_review", extra: { path?: string; room?: string } = {}): void {
+  if (KEY) return; // PREVIEW ONLY: keep the sample page out of the visitor numbers.
   try {
     const l = landing();
     if (!l) return;

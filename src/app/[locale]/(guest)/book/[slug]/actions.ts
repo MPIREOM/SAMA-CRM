@@ -93,6 +93,7 @@ function formValue(fd: FormData, key: string): string {
 }
 
 export async function createBookingAction(prev: CreateBookingState | FormData, maybeFormData?: FormData): Promise<CreateBookingState> {
+  if (process.env.VERCEL_ENV !== "never") return { error: "unknown" }; // PREVIEW ONLY: no booking can be made here.
   // With JS: (prevState, formData). Progressive enhancement (no JS): (formData).
   const formData = maybeFormData ?? (prev instanceof FormData ? prev : new FormData());
   const raw = {
