@@ -331,9 +331,9 @@ export default async function HomePage({ params }: { params: { locale: string } 
           <Reveal className="max-w-2xl">
             <p className="g-eyebrow-gold">{ta("homeEyebrow")}</p>
             <h2 id="home-addons" className="g-h2 mt-4">
-              {ta("homeTitle")}
+              {apex ? ta("homeTitle") : ta("homeTitleApexSite")}
             </h2>
-            <p className="g-body mt-5">{ta("homeIntro")}</p>
+            <p className="g-body mt-5">{apex ? ta("homeIntro") : ta("homeIntroApexSite")}</p>
           </Reveal>
           <ul className="mt-12 grid gap-10 md:grid-cols-2 md:gap-8">
             {addonCards.map((card, i) => (
@@ -357,7 +357,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
               </Reveal>
             ))}
           </ul>
-          <p className="g-small mt-10">{ta("homeFootnote")}</p>
+          <p className="g-small mt-10">{apex ? ta("homeFootnote") : ta("homeFootnoteApexSite")}</p>
         </section>
       )}
 

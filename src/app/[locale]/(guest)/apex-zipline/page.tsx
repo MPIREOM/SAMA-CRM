@@ -11,9 +11,9 @@ import { getSiteContent } from "@/components/guest/data";
 import { pageMetadata } from "@/components/guest/metadata";
 import { APEX_SLUG, formatRate, localizeAddon, n, type LocalizedAddon } from "@/components/guest/lib";
 
-// APEX Zipline — the activity add-on guests can book with their stay.
-// Copy, price and the stat strip come from the bk_addons record; the
-// published facts below are the fallback when the catalogue is unavailable.
+// APEX Zipline — the activity beside the stay, bookable with the room while its add-on is on.
+// Copy, price and the stat strip come from the bk_addons record. With the add-on
+// switched off, the published facts below stay and rides are booked on APEX's site.
 // Rendered per request: prices come from bk_addons and must never be frozen at build time.
 export const dynamic = "force-dynamic";
 
@@ -66,7 +66,7 @@ export default async function ApexZiplinePage({ params }: { params: { locale: st
 
   const route = [t("route.start"), t("route.over"), t("route.end")];
   // Plain hairline rows: each line is a full sentence, so no pictogram is needed beside it.
-  const safety = [t("safety.shoes"), t("safety.weather"), t("safety.children"), t("safety.weight", { kg: stat(addon, "max_weight_kg") })];
+  const safety = [t("safety.shoes"), t("safety.weather"), addon ? t("safety.children") : t("safety.childrenApexSite"), t("safety.weight", { kg: stat(addon, "max_weight_kg") })];
   const steps = [t("howStep1"), t("howStep2"), t("howStep3")];
 
   return (
@@ -146,38 +146,46 @@ export default async function ApexZiplinePage({ params }: { params: { locale: st
         </Reveal>
 
         <Reveal as="aside" delay={150} className="lg:sticky lg:top-28 lg:self-start">
-          <div className="g-card p-8">
-            <p className="g-eyebrow-gold">{t("priceEyebrow")}</p>
-            {addon ? (
+          {/* While the extra is off for room bookings, guests book on APEX's own site. */}
+          {addon ? (
+            <div className="g-card p-8">
+              <p className="g-eyebrow-gold">{t("priceEyebrow")}</p>
               <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="g-price text-4xl" dir="ltr">
                   {tc("omrAmount", { amount: formatRate(addon.price) })}
                 </span>
                 <span className="g-small">{t("perRider")}</span>
               </p>
-            ) : (
-              <p className="g-body mt-4 text-ink">{t("priceUnavailable")}</p>
-            )}
-            {/* The eyebrow already says whose rate this is, and step 03 says where it is paid. */}
+              {/* The eyebrow already says whose rate this is, and step 03 says where it is paid. */}
 
-            <p className="g-eyebrow mt-8">{t("howTitle")}</p>
-            <ol className="mt-3 border-b border-ink-line">
-              {steps.map((text, i) => (
-                <li key={i} className="grid grid-cols-[2rem_1fr] gap-3 border-t border-ink-line py-4">
-                  <span className="g-ordinal text-lg" dir="ltr" aria-hidden="true">
-                    {ordinal(i)}
-                  </span>
-                  <p className="g-body">{text}</p>
-                </li>
-              ))}
-            </ol>
+              <p className="g-eyebrow mt-8">{t("howTitle")}</p>
+              <ol className="mt-3 border-b border-ink-line">
+                {steps.map((text, i) => (
+                  <li key={i} className="grid grid-cols-[2rem_1fr] gap-3 border-t border-ink-line py-4">
+                    <span className="g-ordinal text-lg" dir="ltr" aria-hidden="true">
+                      {ordinal(i)}
+                    </span>
+                    <p className="g-body">{text}</p>
+                  </li>
+                ))}
+              </ol>
 
-            <Link href={{ pathname: "/", hash: "availability" }} className="g-btn-gold mt-8 w-full">
-              {t("cta")}
-              <ArrowRight className="g-btn-arrow" aria-hidden="true" />
-            </Link>
-            <p className="g-small mt-4 text-center">{t("ctaHint")}</p>
-          </div>
+              <Link href={{ pathname: "/", hash: "availability" }} className="g-btn-gold mt-8 w-full">
+                {t("cta")}
+                <ArrowRight className="g-btn-arrow" aria-hidden="true" />
+              </Link>
+              <p className="g-small mt-4 text-center">{t("ctaHint")}</p>
+            </div>
+          ) : (
+            <div className="g-card p-8">
+              <p className="g-eyebrow-gold">{t("siteEyebrow")}</p>
+              <p className="g-body mt-4 text-ink">{t("siteBody")}</p>
+              <a href={website} target="_blank" rel="noopener noreferrer" className="g-btn-gold mt-8 w-full">
+                {t("siteCta", { site: websiteLabel })}
+                <ArrowUpRight className="g-arrow-ext h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
+          )}
         </Reveal>
       </section>
     </>

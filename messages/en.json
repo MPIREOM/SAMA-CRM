@@ -19,7 +19,7 @@
     "policiesTitle": "Hotel policies",
     "policiesDescription": "Check-in and check-out times, cancellation, children, pets, smoking, payment, taxes, 4WD transfers and activities at Sama Hotel.",
     "apexTitle": "APEX Zipline — 310 m over the canyon",
-    "apexDescription": "Fly 310 m over the Jabal Al Akhdar canyon at up to 60 km/h. The launch platform is inside Sama Hotel — book a ride with your room at a guest rate."
+    "apexDescription": "Fly 310 m over the Jabal Al Akhdar canyon at up to 60 km/h. The launch platform is inside Sama Hotel. Book your ride at www.apexzipline.com."
   },
   "nav": {
     "home": "Home",
@@ -489,12 +489,15 @@
       "checkpoint": "Two-wheel-drive cars are not allowed past the Birkat Al Mouz police checkpoint. Guests without a 4WD park at the checkpoint car park; the drive up to the hotel takes about 30 minutes.",
       "transfer": "Our 4WD transfer is priced per car (up to {guests} guests) each way — up from the checkpoint on arrival and back down after check-out. Add it when you book and tell us your expected arrival time.",
       "transferPriced": "Our 4WD transfer costs {price} per car (up to {guests} guests) each way — up from the checkpoint on arrival and back down after check-out. Add it when you book and tell us your expected arrival time.",
-      "apex": "APEX Zipline rides are booked with your room at a special rate for hotel guests. Maximum rider weight is {kg} kg; children ride with a guardian's consent; closed-toe shoes are required and rides depend on the weather.",
+      "apex": "APEX Zipline rides are booked at www.apexzipline.com. Maximum rider weight is {kg} kg; children ride with a guardian's consent; closed-toe shoes are required and rides depend on the weather.",
       "apexPriced": "APEX Zipline rides are {price} per rider when booked with your room — a special rate for hotel guests. Maximum rider weight is {kg} kg; children ride with a guardian's consent; closed-toe shoes are required and rides depend on the weather.",
       "confirmation": "Add-ons are requested with your booking and confirmed by the hotel, usually on WhatsApp within a few hours. They are paid at the hotel together with your room — nothing is charged online.",
       "cancellation": "Cancelling a booking cancels its add-ons too, under the same cancellation policy as the room. To change only an add-on, message us on WhatsApp.",
       "apexLink": "About APEX Zipline"
-    }
+    },
+    "homeTitleApexSite": "Two things worth adding to your stay",
+    "homeIntroApexSite": "Book the zipline at www.apexzipline.com. Add the 4WD transfer on the review step when you book your room, and pay for it when you arrive.",
+    "homeFootnoteApexSite": "The transfer price is added to your bill at the hotel."
   },
   "apex": {
     "eyebrow": "APEX Zipline · Jabal Al Akhdar",
@@ -513,7 +516,7 @@
     },
     "aboutEyebrow": "The ride",
     "aboutTitle": "From the hotel to Layali Al Jabal Al Akhdar",
-    "fallbackDescription": "Fly 310 metres across the canyon, about 20 metres above the terraces of Al Aqar, Al Shraija and Al Ain, at up to 60 km/h. The launch platform is inside the hotel and the ride ends at Layali Al Jabal Al Akhdar. Hotel guests pay a special rate; we book your slot for the day you prefer and you pay with your room.",
+    "fallbackDescription": "Fly 310 metres across the canyon, about 20 metres above the terraces of Al Aqar, Al Shraija and Al Ain, at up to 60 km/h. The launch platform is inside the hotel and the ride ends at Layali Al Jabal Al Akhdar.",
     "routeTitle": "The route",
     "route": {
       "start": "Launch platform — inside Sama Hotel.",
@@ -525,18 +528,21 @@
       "shoes": "Closed-toe shoes are required.",
       "weather": "Rides depend on the weather — in strong wind or rain the operator reschedules.",
       "children": "Children ride with a guardian's consent; tell us their ages when you book.",
-      "weight": "Maximum rider weight {kg} kg."
+      "weight": "Maximum rider weight {kg} kg.",
+      "childrenApexSite": "Children ride with a guardian's consent."
     },
     "operatedBy": "Operated by {operator}",
     "priceEyebrow": "Hotel-guest rate",
     "perRider": "per rider",
-    "priceUnavailable": "Special rate for hotel guests — ask us for today's price.",
     "howStep1": "Choose your dates and room, then add riders on the review step.",
     "howStep2": "Tell us your preferred day and any riders under 16 — we book the slot with APEX.",
     "howStep3": "We confirm by WhatsApp; you pay with your room at the hotel.",
     "cta": "Add it when you book",
     "ctaHint": "Already booked? Message us on WhatsApp and we will add it.",
-    "howTitle": "How it works"
+    "howTitle": "How it works",
+    "siteEyebrow": "Book your ride",
+    "siteBody": "Rides are booked directly with APEX on its own website, separately from your room.",
+    "siteCta": "Book at {site}"
   },
   "footer": {
     "tagline": "A small mountain hotel at 2,000 metres in Jabal Al Akhdar, Oman — cool air, canyon views and an honest welcome.",
