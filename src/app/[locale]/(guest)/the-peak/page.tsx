@@ -10,8 +10,8 @@ import { pageMetadata } from "@/components/guest/metadata";
 
 // The Peak — the speciality coffee shop on the terrace. Photos come from the
 // owner-managed slots (peak_hero, peak_1..3); the copy is translated.
-// Rates, settings and photos change rarely: serve statically, refresh every 10 minutes.
-export const revalidate = 600;
+// Rendered per request: settings and photos come from the database and must show at once.
+export const dynamic = "force-dynamic";
 
 const MENU = ["espresso", "qahwa", "bites"] as const;
 

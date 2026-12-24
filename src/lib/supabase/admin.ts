@@ -3,6 +3,7 @@ import "server-only";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_URL } from "@/lib/supabase/config";
 import type { Database } from "@/lib/database.types";
+import { liveFetch } from "@/lib/supabase/live-fetch";
 
 // Service-role client — bypasses RLS. SERVER ONLY (webhooks, kiosk, senders).
 // The service key has NO fallback — it must come from the environment.
@@ -16,5 +17,6 @@ export function createAdminClient() {
   }
   return createSupabaseClient<Database>(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
+    global: { fetch: liveFetch },
   });
 }
