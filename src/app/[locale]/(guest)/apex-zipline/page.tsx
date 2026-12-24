@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 const APEX_IMAGE = "/images/addons/apex-zipline.jpg";
 const APEX_WEBSITE = "https://www.apexzipline.com";
 const APEX_OPERATOR = "Al Jabal Adventures LLC";
-const FACTS = { length_m: 310, height_m: 20, speed_kmh: 60, max_weight_kg: 120 } as const;
+const FACTS = { length_m: 310, height_m: 20, speed_kmh: 80, max_weight_kg: 120 } as const;
 
 export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";

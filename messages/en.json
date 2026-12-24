@@ -19,7 +19,7 @@
     "policiesTitle": "Hotel policies",
     "policiesDescription": "Check-in and check-out times, cancellation, children, pets, smoking, payment, taxes, 4WD transfers and activities at Sama Hotel.",
     "apexTitle": "APEX Zipline — 310 m over the canyon",
-    "apexDescription": "Fly 310 m over the Jabal Al Akhdar canyon at up to 60 km/h. The launch platform is inside Sama Hotel. Book your ride at www.apexzipline.com."
+    "apexDescription": "Fly 310 m over the Jabal Al Akhdar canyon at up to 80 km/h. The launch platform is inside Sama Hotel. Book your ride at www.apexzipline.com."
   },
   "nav": {
     "home": "Home",
@@ -476,7 +476,7 @@
     "homeIntro": "Pick them on the review step when you book. Both are confirmed by the hotel and paid with your room when you arrive.",
     "homeFootnote": "Prices are for hotel guests and are added to your bill at the hotel.",
     "apexCardTitle": "APEX Zipline",
-    "apexCardBody": "310 m over the canyon at up to 60 km/h — the launch platform is inside the hotel.",
+    "apexCardBody": "310 m over the canyon at up to 80 km/h — the launch platform is inside the hotel.",
     "apexCardCta": "About the zipline",
     "transferCardTitle": "4WD transfers",
     "transferCardBody": "No 4WD? Park at the Birkat Al Mouz checkpoint and our 4WD brings you up — and back down after check-out.",
@@ -502,7 +502,7 @@
   "apex": {
     "eyebrow": "APEX Zipline · Jabal Al Akhdar",
     "title": "310 metres over the canyon",
-    "subtitle": "A zipline that starts inside the hotel and flies over the terraces at up to 60 km/h.",
+    "subtitle": "A zipline that starts inside the hotel and flies over the terraces at up to 80 km/h.",
     "heroAlt": "A rider on the APEX Zipline above the Jabal Al Akhdar canyon",
     "stats": {
       "label": "Zipline facts",
@@ -516,7 +516,7 @@
     },
     "aboutEyebrow": "The ride",
     "aboutTitle": "From the hotel to Layali Al Jabal Al Akhdar",
-    "fallbackDescription": "Fly 310 metres across the canyon, about 20 metres above the terraces of Al Aqar, Al Shraija and Al Ain, at up to 60 km/h. The launch platform is inside the hotel and the ride ends at Layali Al Jabal Al Akhdar.",
+    "fallbackDescription": "Fly 310 metres across the canyon, about 20 metres above the terraces of Al Aqar, Al Shraija and Al Ain, at up to 80 km/h. The launch platform is inside the hotel and the ride ends at Layali Al Jabal Al Akhdar.",
     "routeTitle": "The route",
     "route": {
       "start": "Launch platform — inside Sama Hotel.",

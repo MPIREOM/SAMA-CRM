@@ -262,7 +262,7 @@ test.describe("guest booking", () => {
       page.getByRole("navigation", { name: "Main navigation", includeHidden: true }).getByRole("link", { name: "APEX Zipline", includeHidden: true })
     ).toHaveAttribute("aria-current", "page");
     const facts = page.getByRole("region", { name: "Zipline facts" });
-    for (const value of ["310", "20", "60", "120"]) await expect(facts.getByText(value, { exact: false }).first()).toBeVisible();
+    for (const value of ["310", "20", "80", "120"]) await expect(facts.getByText(value, { exact: false }).first()).toBeVisible();
     await expect(page.getByText("OMR 5", { exact: false }).first()).toBeVisible();
     await expect(page.getByText(/Closed-toe shoes are required/)).toBeVisible();
     const external = page.getByRole("link", { name: /apexzipline\.com/ });
