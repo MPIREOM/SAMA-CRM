@@ -74,7 +74,7 @@ export function AddonPicker({
                     <p id={`${uid}-${addon.slug}-name`} className="g-h4">
                       {addon.name}
                     </p>
-                    <p className="shrink-0 whitespace-nowrap" dir="ltr">
+                    <p className="shrink-0 whitespace-nowrap">
                       <span className="g-price text-lg">{tc("omrAmount", { amount: formatRate(addon.price) })}</span>{" "}
                       <span className="g-small">{t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}</span>
                       {addon.taxable && <span className="g-small block text-start text-xs">{t("beforeTaxes")}</span>}
@@ -89,7 +89,7 @@ export function AddonPicker({
                           {t("lineTotalNights", { nights: choice.quantity > 1 ? `${n(choice.quantity)} × ${nightsText}` : nightsText, amount: lineTotal })}
                         </span>
                       ) : selected ? (
-                        <span className="text-ink tabular-nums" dir="ltr">
+                        <span className="text-ink tabular-nums">
                           {t("lineTotal", { qty: n(choice.quantity), amount: lineTotal })}
                         </span>
                       ) : (

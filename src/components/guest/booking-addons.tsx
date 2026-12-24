@@ -47,7 +47,7 @@ export async function BookingAddons({ addons, nights, locale, className }: { add
                 </p>
               </div>
               {addon && (
-                <p className="g-small mt-0.5 text-xs tabular-nums" dir="ltr">
+                <p className="g-small mt-0.5 text-xs tabular-nums">
                   {tc("omrAmount", { amount: formatRate(Number(row.unit_price_omr)) })} {t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}
                   {row.taxable && ` · ${t("beforeTaxes")}`}
                 </p>
