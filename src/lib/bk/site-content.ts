@@ -152,7 +152,7 @@ export type SiteSectionKey = (typeof SITE_SECTION_TOGGLES)[number]["key"];
 export interface SiteSettings {
   /** slot key → path or public URL; missing = default. */
   images: Record<string, string>;
-  /** video slot key → public storage URL; missing = the photo shows. */
+  /** video slot key → path under /images or public storage URL; missing = the photo shows. */
   videos: Record<string, string>;
   /** `${copyKey}_${lang}` → text; missing/empty = built-in translation. */
   copy: Record<string, string>;
