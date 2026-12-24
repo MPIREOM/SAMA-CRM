@@ -315,3 +315,36 @@ describe("renderPreview", () => {
     }
   });
 });
+
+describe("meals in the emails", () => {
+  function withBreakfast(locale: "en" | "ar") {
+    const ctx = sampleContext(locale);
+    const base = ctx.booking.addons![0];
+    ctx.booking.addons = [
+      {
+        ...base,
+        quantity: 1,
+        unit_price_omr: 5,
+        total_omr: 10,
+        taxable: true,
+        note: null,
+        addon: { ...base.addon!, slug: "breakfast", kind: "meal", unit: "per_night", taxable: true, name_en: "Breakfast", name_ar: "الإفطار", tagline_en: "7 AM to 10 AM at Sama Restaurant", tagline_ar: "من 7 إلى 10 صباحاً في مطعم سما" },
+      },
+    ];
+    return ctx;
+  }
+
+  it("confirmation shows the nights, the serving time, and the line above the taxes that count it", () => {
+    const { text } = mail("confirmation", withBreakfast("en"), "en");
+    expect(text).toMatch(/Breakfast · \d+ nights?: OMR 10\.000/);
+    expect(text).toContain("Breakfast: 7 AM to 10 AM at Sama Restaurant");
+    expect(text.indexOf("OMR 10.000")).toBeLessThan(text.indexOf("Service charge"));
+    expect(text).not.toContain("Add-ons (paid at the hotel)");
+    expect(text).not.toContain("Breakfast × 1");
+  });
+
+  it("Arabic confirmation has the Arabic name and time", () => {
+    const { text } = mail("confirmation", withBreakfast("ar"), "ar");
+    expect(text).toContain("الإفطار: من 7 إلى 10 صباحاً في مطعم سما");
+  });
+});

@@ -223,7 +223,7 @@ export function AddonDialog({ addon, onClose }: { addon: AddonRow | "new" | null
             <Select id="ad-unit" value={form.unit} onChange={(e) => set("unit", e.target.value)}>
               {ADDON_UNITS.map((u) => (
                 <option key={u} value={u}>
-                  {addonUnitLabel(u, lang)}
+                  {addonUnitLabel(u, lang, form.kind)}
                 </option>
               ))}
             </Select>

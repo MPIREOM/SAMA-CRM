@@ -70,7 +70,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
 
         {(booking.addons?.length ?? 0) > 0 && (
           <Reveal delay={100}>
-            <BookingAddons addons={booking.addons ?? []} locale={locale} className="mt-6" />
+            <BookingAddons addons={booking.addons ?? []} nights={Number(booking.nights)} locale={locale} className="mt-6" />
           </Reveal>
         )}
 

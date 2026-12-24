@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
     const admin = createAdminClient();
     let query = admin
       .from("bk_bookings")
-      .select("*, room_type:bk_room_types(name_en), room:bk_rooms(room_number), addons:bk_booking_addons(quantity, status, addon:bk_addons(name_en))")
+      .select("*, room_type:bk_room_types(name_en), room:bk_rooms(room_number), addons:bk_booking_addons(quantity, status, addon:bk_addons(name_en, unit))")
       .order("check_in")
       .limit(5000);
     if (from) query = query.gte("check_in", from);

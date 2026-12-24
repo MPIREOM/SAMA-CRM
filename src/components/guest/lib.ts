@@ -85,7 +85,7 @@ export function localizeRoom(rt: BkRoomType, locale: Locale): LocalizedRoom {
 // Add-ons (APEX Zipline, 4WD transfers)
 // ---------------------------------------------------------------------------
 
-export type AddonKind = "activity" | "transfer" | "other";
+export type AddonKind = "activity" | "transfer" | "meal" | "other";
 export type AddonUnit = "per_person" | "per_car" | "per_booking" | "per_night";
 export type AddonStatus = "requested" | "confirmed" | "done" | "cancelled";
 
@@ -94,7 +94,7 @@ export const TRANSFER_DOWN_SLUG = "transfer-down";
 export const APEX_SLUG = "apex-zipline";
 
 export function asAddonKind(value: string): AddonKind {
-  return value === "activity" || value === "transfer" ? value : "other";
+  return value === "activity" || value === "transfer" || value === "meal" ? value : "other";
 }
 
 export function asAddonUnit(value: string): AddonUnit {
@@ -105,8 +105,9 @@ export function asAddonStatus(value: string): AddonStatus {
   return value === "confirmed" || value === "done" || value === "cancelled" ? value : "requested";
 }
 
-/** Message key under `addons.unit` for the price suffix ("per rider", "per car" …). */
-export function addonUnitKey(unit: AddonUnit, kind: AddonKind): "per_rider" | "per_person" | "per_car" | "per_booking" | "per_night" {
+/** Message key under `addons.unit` for the price suffix ("per rider", "per car" …). Meals are priced per room, so their nightly price says so. */
+export function addonUnitKey(unit: AddonUnit, kind: AddonKind): "per_rider" | "per_person" | "per_car" | "per_booking" | "per_night" | "per_room_night" {
+  if (unit === "per_night" && kind === "meal") return "per_room_night";
   if (unit === "per_person") return kind === "activity" ? "per_rider" : "per_person";
   return unit;
 }
@@ -121,6 +122,8 @@ export type LocalizedAddon = {
   price: number;
   unit: AddonUnit;
   maxQuantity: number;
+  /** Taxes and fees are added on top of the price. */
+  taxable: boolean;
   requiresNote: boolean;
   noteHint: string;
   image: string;
@@ -146,6 +149,7 @@ export function localizeAddon(a: BkAddon, locale: Locale): LocalizedAddon {
     price: Number(a.price_omr),
     unit: asAddonUnit(a.unit),
     maxQuantity: Math.max(1, Number(a.max_quantity) || 1),
+    taxable: Boolean(a.taxable),
     requiresNote: Boolean(a.requires_note),
     noteHint: (ar ? a.note_hint_ar : a.note_hint_en) ?? a.note_hint_en ?? "",
     image: a.image || (a.kind === "transfer" ? "/images/addons/transfer.jpg" : "/images/addons/apex-zipline.jpg"),
@@ -158,17 +162,23 @@ export interface AddonPriceLine {
   key: string;
   name: string;
   quantity: number;
+  /** Set on per-night lines (meals): how many nights the total covers. */
+  nights?: number;
+  /** Priced before taxes: listed above the tax lines, which already count it. */
+  taxable?: boolean;
   total: number;
 }
 
 /** Add-on lines of a live quote (bk_quote → `addons`). */
-export function quoteAddonLines(addons: QuoteAddonLine[], locale: Locale): AddonPriceLine[] {
+export function quoteAddonLines(addons: QuoteAddonLine[], locale: Locale, nights?: number): AddonPriceLine[] {
   return addons
     .filter((a) => a.quantity > 0)
     .map((a) => ({
       key: a.slug,
       name: (locale === "ar" ? a.name_ar : a.name_en) || a.name_en,
       quantity: a.quantity,
+      ...(a.unit === "per_night" && nights ? { nights } : {}),
+      ...(a.taxable ? { taxable: true } : {}),
       total: a.total,
     }));
 }
@@ -181,11 +191,13 @@ export function liveBookingAddons<T extends { status: string }>(addons: T[] | un
 }
 
 /** Add-on lines of a stored booking (bk_booking_addons with the catalogue row). */
-export function bookingAddonLines(addons: BookingAddonRow[] | undefined | null, locale: Locale): AddonPriceLine[] {
+export function bookingAddonLines(addons: BookingAddonRow[] | undefined | null, locale: Locale, nights?: number): AddonPriceLine[] {
   return liveBookingAddons(addons).map((a) => ({
     key: a.id,
     name: a.addon ? localizeAddon(a.addon, locale).name : a.addon_id,
     quantity: Number(a.quantity),
+    ...(a.addon?.unit === "per_night" && nights ? { nights } : {}),
+    ...(a.taxable ? { taxable: true } : {}),
     total: Number(a.total_omr),
   }));
 }

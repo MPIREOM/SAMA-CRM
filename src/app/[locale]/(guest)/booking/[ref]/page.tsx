@@ -112,7 +112,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
 
         {addons.length > 0 && (
           <Reveal delay={100}>
-            <BookingAddons addons={addons} locale={locale} className="mt-6" />
+            <BookingAddons addons={addons} nights={Number(booking.nights)} locale={locale} className="mt-6" />
           </Reveal>
         )}
 

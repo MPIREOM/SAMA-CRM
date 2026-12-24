@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Car, CheckCircle2, Plus, Sparkles, XCircle, Zap } from "lucide-react";
+import { Car, CheckCircle2, Plus, Sparkles, UtensilsCrossed, XCircle, Zap } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import type { BkAddon, BkBookingAddon } from "@/lib/database.types";
@@ -51,6 +51,7 @@ type Result = { ok: true } | { ok: false; error: string };
 function LineIcon({ kind }: { kind: string | undefined }) {
   if (kind === "transfer") return <Car className="h-4 w-4 shrink-0 text-maroon-500" />;
   if (kind === "activity") return <Zap className="h-4 w-4 shrink-0 text-gold-600" />;
+  if (kind === "meal") return <UtensilsCrossed className="h-4 w-4 shrink-0 text-gold-600" />;
   return <Sparkles className="h-4 w-4 shrink-0 text-maroon-400" />;
 }
 
@@ -121,7 +122,7 @@ export function BookingAddonsCard({
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-maroon-900">{name}</p>
                     <p className="text-xs text-maroon-500">
-                      {l.quantity} × {fmtMoney(l.unit_price_omr, lang)} {l.addon ? `(${addonUnitLabel(l.addon.unit, lang)})` : ""}
+                      {l.quantity} × {fmtMoney(l.unit_price_omr, lang)} {l.addon ? `(${addonUnitLabel(l.addon.unit, lang, l.addon.kind)})` : ""}
                       {l.taxable ? ` · ${STR.taxableTag[lang]}` : ""}
                     </p>
                     {l.note && (
@@ -185,7 +186,7 @@ export function BookingAddonsCard({
                 >
                   {catalogue.map((a) => (
                     <option key={a.id} value={a.id} disabled={taken.has(a.id)}>
-                      {localName(a, lang)} · {fmtMoney(a.price_omr, lang)} {addonUnitLabel(a.unit, lang)}
+                      {localName(a, lang)} · {fmtMoney(a.price_omr, lang)} {addonUnitLabel(a.unit, lang, a.kind)}
                       {taken.has(a.id) ? " ✓" : ""}
                     </option>
                   ))}

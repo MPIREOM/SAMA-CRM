@@ -19,7 +19,7 @@ const knowledge = (extra = ""): BotKnowledge => ({
       amenities: ["wifi", "heating"],
     },
   ],
-  addons: [{ name_en: "APEX Zipline", name_ar: "زيبلاين أبيكس", price_omr: 5, unit: "per_person", description_en: "For hotel guests.", max_quantity: 6 }],
+  addons: [{ kind: "activity", taxable: false, name_en: "APEX Zipline", name_ar: "زيبلاين أبيكس", price_omr: 5, unit: "per_person", description_en: "For hotel guests.", max_quantity: 6 }],
   siteOrigin: "https://www.samahotel.net",
 });
 

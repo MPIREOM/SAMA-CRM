@@ -440,7 +440,8 @@
       "per_person": "للشخص الواحد",
       "per_car": "للسيارة الواحدة",
       "per_booking": "للحجز الواحد",
-      "per_night": "لليلة الواحدة"
+      "per_night": "لليلة الواحدة",
+      "per_room_night": "للغرفة في الليلة"
     },
     "maxQuantity": "حتى {n} في الحجز الواحد",
     "decrease": "إنقاص واحد — {name}",
@@ -449,7 +450,13 @@
     "lineTotal": "الكمية {qty} · {amount} ر.ع",
     "noteLabel": "أخبرونا بالمزيد",
     "noteHint": "أي معلومة تساعدنا على الترتيب — اليوم أو الوقت المفضل.",
+    "lineTotalNights": "{amount} ر.ع · {nights}",
+    "beforeTaxes": "قبل الضرائب",
+    "add": "إضافة",
+    "added": "أُضيفت",
+    "toggle": "إضافة {name}",
     "priceLine": "{name} × {qty}",
+    "priceLineNights": "{name} · {nights}",
     "subtotal": "الخدمات الإضافية (تُدفع في الفندق)",
     "totalHint": "ر.ع شاملاً جميع الضرائب والخدمات الإضافية",
     "yourAddons": "خدماتكم الإضافية",

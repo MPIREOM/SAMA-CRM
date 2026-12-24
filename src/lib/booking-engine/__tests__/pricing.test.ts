@@ -200,3 +200,18 @@ describe("add-ons (APEX Zipline, 4WD transfers)", () => {
     expect(q.total).toBe(168.168);
   });
 });
+
+describe("meals (OMR 5 / 7 / 7 per room, per night, before taxes)", () => {
+  const meal = (unit_price: number) => ({ quantity: 1, unit_price, unit: "per_night" as const, taxable: true });
+
+  it.each([
+    [1, 19, 22.344],
+    [3, 57, 67.032],
+  ])("all three meals for %i night(s) add OMR %d before and %d after taxes", (nights, before, after) => {
+    const nightly = Array.from({ length: nights }, (_, i) => ({ date: addDays("2027-01-10", i), rate: 50 }));
+    const without = quoteFromNightly(nightly, DEFAULT_TAXES);
+    const q = quoteFromNightly(nightly, DEFAULT_TAXES, 0, [meal(5), meal(7), meal(7)]);
+    expect(q.addons_total).toBe(before);
+    expect(roundOmr(q.total - without.total)).toBeCloseTo(after, 3);
+  });
+});

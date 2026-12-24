@@ -19,7 +19,7 @@ import {
 // the hotel" is already on the price panel's add-on subtotal, so it is not
 // repeated here.
 
-export async function BookingAddons({ addons, locale, className }: { addons: BookingAddonRow[]; locale: Locale; className?: string }) {
+export async function BookingAddons({ addons, nights, locale, className }: { addons: BookingAddonRow[]; nights: number; locale: Locale; className?: string }) {
   const [t, tc] = await Promise.all([getTranslations("addons"), getTranslations("common")]);
   if (addons.length === 0) return null;
 
@@ -35,10 +35,13 @@ export async function BookingAddons({ addons, locale, className }: { addons: Boo
           const addon = row.addon ? localizeAddon(row.addon, locale) : null;
           const name = addon?.name ?? row.addon_id;
           const cancelled = status === "cancelled";
+          const qty = Number(row.quantity);
+          const counted = t("priceLine", { name, qty: n(qty) });
+          const label = addon?.unit === "per_night" ? t("priceLineNights", { name: qty > 1 ? counted : name, nights: tc("nights", { count: nights, n: n(nights) }) }) : counted;
           return (
             <li key={row.id} className={cn("border-t border-ink-line py-5", cancelled && "opacity-60")}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                <p className="font-semibold text-ink">{t("priceLine", { name, qty: n(Number(row.quantity)) })}</p>
+                <p className="font-semibold text-ink">{label}</p>
                 <p dir="ltr" className="g-price text-lg">
                   {tc("omrAmount", { amount: formatOmr(Number(row.total_omr)) })}
                 </p>
@@ -46,8 +49,10 @@ export async function BookingAddons({ addons, locale, className }: { addons: Boo
               {addon && (
                 <p className="g-small mt-0.5 text-xs tabular-nums" dir="ltr">
                   {tc("omrAmount", { amount: formatRate(Number(row.unit_price_omr)) })} {t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}
+                  {row.taxable && ` · ${t("beforeTaxes")}`}
                 </p>
               )}
+              {addon?.kind === "meal" && addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
               {row.note && (
                 <p className="mt-3 text-sm leading-relaxed text-ink-soft">
                   <span className="font-semibold text-ink">{t("noteLabel")}:</span> {row.note}

@@ -11,7 +11,7 @@ reviewed by the owner before launch.
 - 3-star mountain resort, **50 units** on the booking platform (incl. 14 chalets), canyon/mountain views, sunrise & sunset sides.
 - Facilities: Sama Restaurant (multi-cuisine, 06:00–22:00, 60 seats), **The Peak** speciality coffee shop (07:00–22:00), lounge & pergola seating, outdoor swimming pool on the cliff edge (no jacuzzi anywhere on the property), children's park, Sama Tower, fitness centre, Diana Point, free Wi-Fi, laundry, room service (12 h), banquet hall.
 - Family services: babysitter on request (free), children's playground (free), children's pool (common). **APEX Zipline** (inside the hotel) add-on OMR 5.
-- Meals (OMR): breakfast 5, lunch 8, dinner 8. Kids menu and packed meals available.
+- Meals (owner, 2026-12-24): breakfast OMR 5 (7–10 AM), lunch OMR 7 (12–3 PM), dinner OMR 7 (7–10 PM), **per room, per night, before taxes**. The room price does not include breakfast. Guests add them on the review step (`bk_addons`, kind `meal`, migration 0018). Kids menu and packed meals available.
 
 ## Room types (6) — canonical values match the CRM `ROOM_TYPES`
 | slug | CRM value | EN name | AR name | size | bed | capacity | units* | base OMR* |

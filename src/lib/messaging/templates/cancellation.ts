@@ -64,7 +64,7 @@ export function buildCancellation(ctx: TemplateContext, locale: Locale): EmailMe
           ? [
               {
                 label: pick(locale, { en: "Extras", ar: "الإضافات" }),
-                value: addons.map((a) => addonLineLabel(a, locale, false)).join(pick(locale, { en: ", ", ar: "، " })),
+                value: addons.map((a) => addonLineLabel(a, nightsOf(ctx), locale, false)).join(pick(locale, { en: ", ", ar: "، " })),
                 sub: pick(locale, { en: "cancelled too", ar: "أُلغيت أيضاً" }),
               },
             ]

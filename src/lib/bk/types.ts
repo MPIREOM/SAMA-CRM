@@ -132,7 +132,7 @@ export type PublicSettings = Pick<
 export interface QuoteAddonLine {
   addon_id: string;
   slug: string;
-  kind: "activity" | "transfer" | "other";
+  kind: "activity" | "transfer" | "meal" | "other";
   name_en: string;
   name_ar: string;
   unit: "per_person" | "per_car" | "per_booking" | "per_night";

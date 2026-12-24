@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Car, Minus, Plus, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Car, Minus, Plus, Sparkles, UtensilsCrossed, Zap } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import { COUNTRY_CODES, normalizePhone } from "@/lib/phone";
@@ -59,7 +59,7 @@ const STR = {
   confirmed: { en: "Confirmed", ar: "مؤكد" },
   pending: { en: "Pending (hold)", ar: "قيد الانتظار (حجز مبدئي)" },
   addons: { en: "Add-ons", ar: "الإضافات" },
-  addonsHint: { en: "APEX Zipline, 4WD transfers — priced from the catalogue, paid with the room", ar: "أبكس زيبلاين ونقل الدفع الرباعي — تُسعّر من القائمة وتُدفع مع الغرفة" },
+  addonsHint: { en: "Meals, APEX Zipline, 4WD transfers — priced from the catalogue, paid with the room", ar: "الوجبات وأبكس زيبلاين ونقل الدفع الرباعي — تُسعّر من القائمة وتُدفع مع الغرفة" },
   addonNote: { en: "Note for the team", ar: "ملاحظة للفريق" },
   addonsTotal: { en: "Add-ons", ar: "الإضافات" },
   decrease: { en: "Fewer", ar: "أقل" },
@@ -92,6 +92,7 @@ type AddonPick = { quantity: number; note: string };
 function AddonIcon({ kind }: { kind: string }) {
   if (kind === "transfer") return <Car className="h-4 w-4 shrink-0 text-maroon-500" />;
   if (kind === "activity") return <Zap className="h-4 w-4 shrink-0 text-gold-600" />;
+  if (kind === "meal") return <UtensilsCrossed className="h-4 w-4 shrink-0 text-gold-600" />;
   return <Sparkles className="h-4 w-4 shrink-0 text-maroon-400" />;
 }
 
@@ -434,7 +435,7 @@ export function NewBookingForm({ types, addons, initial }: Props) {
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-maroon-900">{localName(a, lang)}</p>
                             <p className="text-xs text-maroon-500">
-                              {fmtMoney(a.price_omr, lang)} {addonUnitLabel(a.unit, lang)} · {STR.max[lang]} {a.max_quantity}
+                              {fmtMoney(a.price_omr, lang)} {addonUnitLabel(a.unit, lang, a.kind)} · {STR.max[lang]} {a.max_quantity}
                             </p>
                           </div>
                           <div className="inline-flex items-center rounded-lg border border-maroon-200 bg-white" role="group" aria-label={localName(a, lang)}>
@@ -540,7 +541,8 @@ export function NewBookingForm({ types, addons, initial }: Props) {
                         {quote.addons.map((a) => (
                           <div key={a.addon_id} className="flex justify-between text-xs">
                             <dt className="text-maroon-500">
-                              {lang === "ar" ? a.name_ar : a.name_en} ×{a.quantity}
+                              {lang === "ar" ? a.name_ar : a.name_en} {a.unit === "per_night" && a.quantity === 1 ? "" : `×${a.quantity}`}
+                              {a.unit === "per_night" ? ` · ${nightsLabel(quote.nights, lang)}` : ""}
                             </dt>
                             <dd>{fmtMoney(a.total, lang)}</dd>
                           </div>

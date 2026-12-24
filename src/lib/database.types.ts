@@ -1326,6 +1326,6 @@ export type BkScheduledStatus =
   | "skipped"
 export type BkLocale = "en" | "ar"
 export type BkBedType = "twin" | "king"
-export type BkAddonKind = "activity" | "transfer" | "other"
+export type BkAddonKind = "activity" | "transfer" | "meal" | "other"
 export type BkAddonUnit = "per_person" | "per_car" | "per_booking" | "per_night"
 export type BkBookingAddonStatus = "requested" | "confirmed" | "done" | "cancelled"

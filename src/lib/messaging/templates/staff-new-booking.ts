@@ -8,7 +8,7 @@ import type { TemplateContext } from "../types";
 import { itemisedRows } from "./confirmation";
 import { whatsappLink } from "./context";
 import { renderEmail, type Block } from "./email-shell";
-import { addonName, bedChoice, bookingAddons, friendlyTime, guestName, longDate, nightsOf, roomName } from "./shared";
+import { addonQuantityLabel, bedChoice, bookingAddons, friendlyTime, guestName, longDate, nightsOf, roomName } from "./shared";
 
 export interface StaffEmail {
   subject: string;
@@ -177,7 +177,7 @@ export function buildStaffNewBooking(
     blocks.push({
       type: "details",
       rows: addons.map((a) => ({
-        label: `${addonName(a, "en")} × ${Number(a.quantity)}`,
+        label: addonQuantityLabel(a, nights, "en"),
         value: `${a.note?.trim() ? `${a.note.trim()} · ` : ""}${ADDON_STATUS_LABEL[a.status] ?? a.status} · OMR ${formatOmr(Number(a.total_omr))}`,
       })),
     });

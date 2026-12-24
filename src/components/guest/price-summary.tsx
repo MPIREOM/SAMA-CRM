@@ -8,9 +8,9 @@ import { n, pct, type AddonPriceLine } from "./lib";
 
 // Itemised quote: hairline rows, the total in serif. Works in server and
 // client components (useTranslations is isomorphic). Tax percentages come
-// from settings so labels stay honest. Add-ons (APEX Zipline, transfers) are
-// not taxed, so they sit after the tax lines with their own "paid at the
-// hotel" subtotal, right above the total.
+// from settings so labels stay honest. Taxable add-ons (meals, transfers) sit
+// above the tax lines that count them; untaxed ones follow the taxes with their
+// own "paid at the hotel" subtotal, right above the total.
 
 export interface PriceLines {
   nightly: { date: string; rate: number }[];
@@ -22,7 +22,6 @@ export interface PriceLines {
   vat: number;
   total: number;
   addons?: AddonPriceLine[];
-  addons_total?: number;
 }
 
 export function PriceSummary({
@@ -49,7 +48,14 @@ export function PriceSummary({
   const discount = quote.discount ?? 0;
   const discountPct = quote.discount_pct ?? 0;
   const addons = quote.addons ?? [];
-  const addonsTotal = quote.addons_total ?? addons.reduce((s, a) => s + a.total, 0);
+  const taxed = addons.filter((a) => a.taxable);
+  const untaxed = addons.filter((a) => !a.taxable);
+  const untaxedTotal = untaxed.reduce((s, a) => s + a.total, 0);
+  // "APEX Zipline × 2"; per-night lines (meals) name the nights: "Breakfast · 2 nights".
+  const addonLabel = (a: AddonPriceLine) => {
+    const counted = ta("priceLine", { name: a.name, qty: n(a.quantity) });
+    return a.nights ? ta("priceLineNights", { name: a.quantity > 1 ? counted : a.name, nights: tc("nights", { count: a.nights, n: n(a.nights) }) }) : counted;
+  };
 
   if (totalOnly) {
     return (
@@ -91,6 +97,9 @@ export function PriceSummary({
       <dl className={cn("tabular-nums", compact ? "space-y-1.5" : "space-y-2")}>
         <Row label={t("roomSubtotal")} value={quote.room_subtotal} />
         {discount > 0 && <Row label={t("discount", { pct: pct(discountPct) })} value={-discount} accent />}
+        {taxed.map((a) => (
+          <Row key={a.key} label={addonLabel(a)} value={a.total} testId="price-addon" />
+        ))}
         {(taxes.service_charge_enabled || quote.service_charge > 0) && (
           <Row label={t("serviceCharge", { pct: pct(taxes.service_charge_pct) })} value={quote.service_charge} muted />
         )}
@@ -98,16 +107,10 @@ export function PriceSummary({
           <Row label={t("tourismFee", { pct: pct(taxes.tourism_fee_pct) })} value={quote.tourism_fee} muted />
         )}
         {(taxes.vat_enabled || quote.vat > 0) && <Row label={t("vat", { pct: pct(taxes.vat_pct) })} value={quote.vat} muted />}
-        {addons.map((a, i) => (
-          <Row
-            key={a.key}
-            label={ta("priceLine", { name: a.name, qty: n(a.quantity) })}
-            value={a.total}
-            className={i === 0 ? "border-t border-ink-line pt-2" : undefined}
-            testId="price-addon"
-          />
+        {untaxed.map((a, i) => (
+          <Row key={a.key} label={addonLabel(a)} value={a.total} className={i === 0 ? "border-t border-ink-line pt-2" : undefined} testId="price-addon" />
         ))}
-        {addons.length > 0 && <Row label={ta("subtotal")} value={addonsTotal} muted testId="price-addons-subtotal" />}
+        {untaxed.length > 0 && <Row label={ta("subtotal")} value={untaxedTotal} muted testId="price-addons-subtotal" />}
         <div className={cn("flex items-baseline justify-between gap-4 border-t border-ink-line", compact ? "mt-3 pt-3" : "mt-4 pt-4")}>
           <dt className="font-semibold text-ink">{t("total")}</dt>
           <dd dir="ltr" className={cn("g-price shrink-0 text-xl", !compact && "sm:text-2xl")}>

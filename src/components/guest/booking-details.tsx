@@ -72,8 +72,7 @@ export async function BookingDetails({ booking, settings, locale }: { booking: B
                 tourism_fee: Number(booking.tourism_fee_omr),
                 vat: Number(booking.vat_omr),
                 total: Number(booking.total_omr),
-                addons: bookingAddonLines(booking.addons, locale),
-                addons_total: Number(booking.addons_omr ?? 0),
+                addons: bookingAddonLines(booking.addons, locale, Number(booking.nights)),
               }}
               taxes={settings.taxes}
               locale={locale}

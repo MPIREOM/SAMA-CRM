@@ -274,11 +274,12 @@ export function scheduledStatusVariant(status: string | null | undefined): Badge
 // Add-ons (APEX Zipline, 4WD transfers — migration 0010)
 // ---------------------------------------------------------------------------
 
-export const ADDON_KINDS: BkAddonKind[] = ["activity", "transfer", "other"];
+export const ADDON_KINDS: BkAddonKind[] = ["activity", "transfer", "meal", "other"];
 
 export const ADDON_KIND_LABELS: Record<BkAddonKind, Localized> = {
   activity: { en: "Activity", ar: "نشاط" },
   transfer: { en: "Transfer", ar: "نقل" },
+  meal: { en: "Meal", ar: "وجبة" },
   other: { en: "Other", ar: "أخرى" },
 };
 
@@ -296,7 +297,8 @@ export const ADDON_UNIT_LABELS: Record<BkAddonUnit, Localized> = {
   per_night: { en: "per night", ar: "لليلة" },
 };
 
-export function addonUnitLabel(unit: string | null | undefined, lang: Lang): string {
+export function addonUnitLabel(unit: string | null | undefined, lang: Lang, kind?: string | null): string {
+  if (unit === "per_night" && kind === "meal") return lang === "ar" ? "للغرفة في الليلة" : "per room, per night";
   if (unit && unit in ADDON_UNIT_LABELS) return ADDON_UNIT_LABELS[unit as BkAddonUnit][lang];
   return unit ?? "—";
 }
@@ -402,10 +404,14 @@ export function bookingMoneyWithAddons(
 }
 
 /** "APEX Zipline ×2; 4WD transfer up ×1" — live (non-cancelled) lines only. */
-export function addonsSummary(lines: { quantity: number; status: string; addon: { name_en: string } | null }[]): string {
+export function addonsSummary(lines: { quantity: number; status: string; addon: { name_en: string; unit?: string } | null }[]): string {
   return lines
     .filter((l) => l.status !== "cancelled")
-    .map((l) => `${l.addon?.name_en ?? "?"} ×${l.quantity}`)
+    .map((l) => {
+      const name = l.addon?.name_en ?? "?";
+      if (l.addon?.unit !== "per_night") return `${name} ×${l.quantity}`;
+      return l.quantity > 1 ? `${name} ×${l.quantity} each night` : `${name} each night`;
+    })
     .join("; ");
 }
 

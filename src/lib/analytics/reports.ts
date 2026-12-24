@@ -60,11 +60,11 @@ type BookingFull = {
   checked_out_at: string | null;
   room_type: { name_en: string } | { name_en: string }[] | null;
   room: { room_number: string } | { room_number: string }[] | null;
-  addons: { quantity: number; status: string; total_omr: number; note: string | null; addon: { name_en: string } | { name_en: string }[] | null }[] | null;
+  addons: { quantity: number; status: string; total_omr: number; note: string | null; addon: { name_en: string; unit: string } | { name_en: string; unit: string }[] | null }[] | null;
 };
 
 const FULL =
-  "id, ref, status, source, guest_name, guest_phone, guest_email, nationality, preferred_lang, room_type_id, check_in, check_out, nights, adults, children, room_subtotal_omr, discount_omr, addons_omr, service_charge_omr, tourism_fee_omr, vat_omr, total_omr, promo_code, special_requests, internal_notes, created_at, cancelled_at, cancel_reason, checked_in_at, checked_out_at, room_type:bk_room_types(name_en), room:bk_rooms(room_number), addons:bk_booking_addons(quantity, status, total_omr, note, addon:bk_addons(name_en))";
+  "id, ref, status, source, guest_name, guest_phone, guest_email, nationality, preferred_lang, room_type_id, check_in, check_out, nights, adults, children, room_subtotal_omr, discount_omr, addons_omr, service_charge_omr, tourism_fee_omr, vat_omr, total_omr, promo_code, special_requests, internal_notes, created_at, cancelled_at, cancel_reason, checked_in_at, checked_out_at, room_type:bk_room_types(name_en), room:bk_rooms(room_number), addons:bk_booking_addons(quantity, status, total_omr, note, addon:bk_addons(name_en, unit))";
 
 function addonLines(b: BookingFull) {
   return (b.addons ?? []).map((l) => ({ ...l, addon: one(l.addon) }));

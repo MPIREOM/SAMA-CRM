@@ -27,7 +27,7 @@ const AddonSchema = z.object({
     .min(2)
     .max(60)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "lowercase letters, digits and hyphens"),
-  kind: z.enum(["activity", "transfer", "other"]),
+  kind: z.enum(["activity", "transfer", "meal", "other"]),
   name_en: z.string().trim().min(1).max(160),
   name_ar: z.string().trim().min(1).max(160),
   tagline_en: z.string().trim().max(300).nullable(),

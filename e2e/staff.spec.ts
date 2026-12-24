@@ -280,23 +280,25 @@ test.describe("staff back-office", () => {
     expect(line).toContain("5.000");
   });
 
-  test("admin: /addons catalogue lists the three seeded add-ons; edit dialog validates JSON; transfers show on dashboard + list", async ({ page }) => {
+  test("admin: /addons catalogue lists the seeded meals and add-ons; edit dialog validates JSON; transfers show on dashboard + list", async ({ page }) => {
     await loginAs(page, "admin");
     await page.goto("/addons");
     await expect(page.getByRole("heading", { name: "Add-ons" }).first()).toBeVisible();
     await expect(page.locator("nav").getByRole("link", { name: "Add-ons" })).toBeVisible();
     const rows = page.getByTestId("addon-row");
-    await expect(rows).toHaveCount(3);
-    await expect(rows.nth(0)).toContainText("APEX Zipline");
-    await expect(rows.nth(0)).toContainText("OMR 5.000");
-    await expect(rows.nth(0)).toContainText("per person");
-    await expect(rows.nth(1)).toContainText("4WD transfer up");
-    await expect(rows.nth(2)).toContainText("4WD transfer down");
-    await expect(rows.nth(2)).toContainText("OMR 15.000");
+    await expect(rows).toHaveCount(6);
+    await expect(rows.nth(0)).toContainText("Breakfast");
+    await expect(rows.nth(0)).toContainText("per room, per night");
+    await expect(rows.nth(3)).toContainText("APEX Zipline");
+    await expect(rows.nth(3)).toContainText("OMR 5.000");
+    await expect(rows.nth(3)).toContainText("per person");
+    await expect(rows.nth(4)).toContainText("4WD transfer up");
+    await expect(rows.nth(5)).toContainText("4WD transfer down");
+    await expect(rows.nth(5)).toContainText("OMR 15.000");
 
     // Edit: invalid JSON blocks the save; a valid edit is persisted + audited (the seed row is restored after).
     const [original] = await db.rows<{ tagline_en: string; details: Record<string, unknown> }>("bk_addons", `select=tagline_en,details&id=eq.${ADDONS["apex-zipline"]}`);
-    await rows.nth(0).getByRole("button", { name: "Edit" }).click();
+    await rows.nth(3).getByRole("button", { name: "Edit" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.locator("#ad-slug")).toHaveValue("apex-zipline");
     await dialog.locator("#ad-details").fill("{not json");

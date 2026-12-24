@@ -38,7 +38,7 @@ export interface BookingFlowProps {
   cancellationPolicy: string;
   maxAdvanceDays: number;
   whatsapp: string;
-  /** Active add-ons (APEX Zipline, transfers); empty when the catalogue is unavailable. */
+  /** Active add-ons (meals, APEX Zipline, transfers); empty when the catalogue is unavailable. */
   addons: LocalizedAddon[];
   actions: {
     getQuote: (input: unknown) => Promise<QuoteState>;
@@ -191,7 +191,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
   }, [step, quoteKey, quotedKey, actions, room.slug, query.checkin, query.checkout, query.adults, query.children]);
 
   const quoteStale = quoting || quotedKey !== quoteKey;
-  const priceLines: PriceLines = { ...quote, addons: quoteAddonLines(quote.addons ?? [], locale), addons_total: quote.addons_total ?? 0 };
+  const priceLines: PriceLines = { ...quote, addons: quoteAddonLines(quote.addons ?? [], locale, nights) };
 
   return (
     <div ref={topRef} className="scroll-mt-28">
@@ -516,7 +516,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
 
                 {addons.length > 0 && (
                   <div className="mt-12">
-                    <AddonPicker addons={addons} selection={addonSel} onChange={updateAddon} errors={addonErrors} />
+                    <AddonPicker addons={addons} nights={nights} selection={addonSel} onChange={updateAddon} errors={addonErrors} />
                   </div>
                 )}
 

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Car, Pencil, Plus, Sparkles, Zap } from "lucide-react";
+import { Car, Pencil, Plus, Sparkles, UtensilsCrossed, Zap } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import type { BkAddon } from "@/lib/database.types";
@@ -23,7 +23,7 @@ import { AddonDialog } from "./addon-dialog";
 export type AddonRow = Omit<BkAddon, "price_omr" | "details"> & { price_omr: number; details: Record<string, unknown> };
 
 const STR = {
-  subtitle: { en: "Extras guests can add to a booking — APEX Zipline, 4WD transfers. Prices always come from this list.", ar: "الإضافات التي يمكن للنزلاء إضافتها إلى الحجز — أبكس زيبلاين ونقل الدفع الرباعي. الأسعار تُؤخذ دائماً من هذه القائمة." },
+  subtitle: { en: "Extras guests can add to a booking — meals, APEX Zipline, 4WD transfers. Prices always come from this list.", ar: "الإضافات التي يمكن للنزلاء إضافتها إلى الحجز — الوجبات وأبكس زيبلاين ونقل الدفع الرباعي. الأسعار تُؤخذ دائماً من هذه القائمة." },
   newAddon: { en: "New add-on", ar: "إضافة جديدة" },
   empty: { en: "No add-ons yet", ar: "لا توجد إضافات بعد" },
   emptyDesc: { en: "Create the first add-on so guests can book it with their stay.", ar: "أنشئ أول إضافة ليتمكن النزلاء من حجزها مع إقامتهم." },
@@ -40,6 +40,7 @@ const STR = {
 function KindIcon({ kind }: { kind: string }) {
   if (kind === "transfer") return <Car className="h-4 w-4 text-maroon-500" />;
   if (kind === "activity") return <Zap className="h-4 w-4 text-gold-600" />;
+  if (kind === "meal") return <UtensilsCrossed className="h-4 w-4 text-gold-600" />;
   return <Sparkles className="h-4 w-4 text-maroon-400" />;
 }
 
@@ -125,7 +126,7 @@ export function AddonsView({ addons }: { addons: AddonRow[] }) {
                     <Badge variant="outline">{addonKindLabel(a.kind, lang)}</Badge>
                   </TD>
                   <TD className="font-semibold ltr:text-right rtl:text-left">{fmtMoney(a.price_omr, lang)}</TD>
-                  <TD>{addonUnitLabel(a.unit, lang)}</TD>
+                  <TD>{addonUnitLabel(a.unit, lang, a.kind)}</TD>
                   <TD>{a.max_quantity}</TD>
                   <TD title={a.taxable ? STR.taxYes[lang] : STR.taxNo[lang]}>{a.taxable ? COMMON.yes[lang] : COMMON.no[lang]}</TD>
                   <TD>

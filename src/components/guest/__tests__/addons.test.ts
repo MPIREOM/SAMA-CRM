@@ -190,3 +190,25 @@ describe("price lines", () => {
     expect(bookingAddonLines(undefined, "en")).toEqual([]);
   });
 });
+
+describe("meals (per room, per night, before taxes)", () => {
+  const BREAKFAST: BkAddon = { ...APEX, id: "m1", slug: "breakfast", kind: "meal", name_en: "Breakfast", name_ar: "الإفطار", unit: "per_night", max_quantity: 1, taxable: true, requires_note: false };
+
+  it("prices read per room, per night; other nightly add-ons stay per night", () => {
+    const meal = localizeAddon(BREAKFAST, "en");
+    expect([meal.kind, meal.taxable, meal.maxQuantity]).toEqual(["meal", true, 1]);
+    expect(addonUnitKey(meal.unit, meal.kind)).toBe("per_room_night");
+    expect(addonUnitKey("per_night", "other")).toBe("per_night");
+  });
+
+  it("quote and booking lines carry the nights and the taxable flag", () => {
+    const quoted = quoteAddonLines(
+      [{ addon_id: "m1", slug: "breakfast", kind: "meal", name_en: "Breakfast", name_ar: "الإفطار", unit: "per_night", quantity: 1, unit_price: 5, total: 10, taxable: true, note: null }],
+      "ar",
+      2
+    );
+    expect(quoted).toEqual([{ key: "breakfast", name: "الإفطار", quantity: 1, nights: 2, taxable: true, total: 10 }]);
+    const row: BookingAddonRow = { id: "r9", booking_id: "b", addon_id: "m1", quantity: 1, unit_price_omr: 5, total_omr: 15, taxable: true, note: null, status: "requested", created_at: now, updated_at: now, addon: BREAKFAST };
+    expect(bookingAddonLines([row], "en", 3)).toEqual([{ key: "r9", name: "Breakfast", quantity: 1, nights: 3, taxable: true, total: 15 }]);
+  });
+});

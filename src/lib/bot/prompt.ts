@@ -16,7 +16,7 @@ export interface BotKnowledge {
     BkRoomType,
     "slug" | "name_en" | "name_ar" | "max_adults" | "max_children" | "bed_config_en" | "bed_options" | "view_en" | "size_sqm" | "description_en" | "amenities"
   >[];
-  addons: Pick<BkAddon, "name_en" | "name_ar" | "price_omr" | "unit" | "description_en" | "max_quantity">[];
+  addons: Pick<BkAddon, "kind" | "name_en" | "name_ar" | "price_omr" | "unit" | "taxable" | "description_en" | "max_quantity">[];
   /** Public origin of the guest site, no trailing slash. */
   siteOrigin: string;
 }
@@ -27,6 +27,12 @@ const UNIT_LABEL: Record<string, string> = {
   per_booking: "per booking",
   per_night: "per night",
 };
+
+/** Meals are priced per room, so their nightly price must not read as per person. */
+function unitLabel(a: Pick<BkAddon, "kind" | "unit">): string {
+  if (a.kind === "meal" && a.unit === "per_night") return "per room, per night";
+  return UNIT_LABEL[a.unit] ?? a.unit;
+}
 
 function roomLine(r: BotKnowledge["roomTypes"][number]): string {
   const beds = r.bed_options.length > 1 ? `choice of ${r.bed_options.join(" or ")} beds` : r.bed_config_en;
@@ -107,7 +113,7 @@ ${k.roomTypes.map(roomLine).join("\n") || "- (none configured — hand over for 
 # Extras guests can add when booking
 ${
   k.addons
-    .map((a) => `- ${a.name_en} / ${a.name_ar}: OMR ${Number(a.price_omr).toFixed(3)} ${UNIT_LABEL[a.unit] ?? a.unit}.${a.description_en ? ` ${a.description_en.replace(/\s+/g, " ").trim()}` : ""}`)
+    .map((a) => `- ${a.name_en} / ${a.name_ar}: OMR ${Number(a.price_omr).toFixed(3)} ${unitLabel(a)}${a.taxable ? ", before taxes and fees" : ""}.${a.description_en ? ` ${a.description_en.replace(/\s+/g, " ").trim()}` : ""}`)
     .join("\n") || "- (none)"
 }
 Extras are chosen on the review step of the online booking.

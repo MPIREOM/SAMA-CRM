@@ -150,9 +150,17 @@ export function addonName(row: BookingAddonWithAddon, locale: Locale): string {
   return cleanParam(locale === "ar" ? a.name_ar || a.name_en : a.name_en || a.name_ar);
 }
 
-/** "APEX Zipline × 2" (+ " — note" when the guest left one). */
-export function addonLineLabel(row: BookingAddonWithAddon, locale: Locale, withNote = true): string {
-  const base = `${addonName(row, locale)} × ${Number(row.quantity)}`;
+/** "APEX Zipline × 2"; per-night lines (meals) name the nights instead: "Breakfast · 2 nights". */
+export function addonQuantityLabel(row: BookingAddonWithAddon, nights: number, locale: Locale): string {
+  const name = addonName(row, locale);
+  const qty = Number(row.quantity);
+  const counted = `${name} × ${qty}`;
+  return row.addon?.unit === "per_night" ? `${qty > 1 ? counted : name} · ${nightsLabel(nights, locale)}` : counted;
+}
+
+/** The quantity label (+ " — note" when the guest left one). */
+export function addonLineLabel(row: BookingAddonWithAddon, nights: number, locale: Locale, withNote = true): string {
+  const base = addonQuantityLabel(row, nights, locale);
   const note = withNote && row.note ? cleanParam(row.note) : "";
   return note ? `${base} — ${note}` : base;
 }
@@ -161,18 +169,32 @@ export function hasTransferUp(ctx: TemplateContext): boolean {
   return bookingAddons(ctx).some((a) => a.addon?.slug === TRANSFER_UP_SLUG);
 }
 
-/** Add-on lines + subtotal for the itemised table (empty when nothing was booked). */
+/** Taxable add-on lines (meals, transfers): they go above the tax lines, which already count them. */
+export function taxedAddonItemRows(ctx: TemplateContext, locale: Locale): { label: string; value: string }[] {
+  return bookingAddons(ctx)
+    .filter((r) => r.taxable)
+    .map((r) => ({ label: addonLineLabel(r, nightsOf(ctx), locale), value: `OMR ${formatOmr(Number(r.total_omr))}` }));
+}
+
+/** Untaxed add-on lines + subtotal, after the tax lines (empty when there are none). */
 export function addonItemRows(ctx: TemplateContext, locale: Locale): { label: string; value: string }[] {
-  const rows = bookingAddons(ctx);
+  const rows = bookingAddons(ctx).filter((r) => !r.taxable);
   if (rows.length === 0) return [];
-  const subtotal = Number(ctx.booking.addons_omr ?? 0) || rows.reduce((s, r) => s + Number(r.total_omr), 0);
   return [
-    ...rows.map((r) => ({ label: addonLineLabel(r, locale), value: `OMR ${formatOmr(Number(r.total_omr))}` })),
+    ...rows.map((r) => ({ label: addonLineLabel(r, nightsOf(ctx), locale), value: `OMR ${formatOmr(Number(r.total_omr))}` })),
     {
       label: pick(locale, { en: "Add-ons (paid at the hotel)", ar: "الخدمات الإضافية (تُدفع في الفندق)" }),
-      value: `OMR ${formatOmr(subtotal)}`,
+      value: `OMR ${formatOmr(rows.reduce((s, r) => s + Number(r.total_omr), 0))}`,
     },
   ];
+}
+
+/** One row per booked meal with its serving time (the add-on's tagline): "Breakfast: 7 AM to 10 AM at Sama Restaurant". */
+export function mealRows(ctx: TemplateContext, locale: Locale): { label: string; value: string }[] {
+  return bookingAddons(ctx).flatMap((r) => {
+    const tagline = r.addon?.kind === "meal" ? pick(locale, { en: r.addon.tagline_en ?? "", ar: r.addon.tagline_ar ?? r.addon.tagline_en ?? "" }) : "";
+    return tagline ? [{ label: addonName(r, locale), value: cleanParam(tagline) }] : [];
+  });
 }
 
 /** One "Add-ons" row for the booking summary: "APEX Zipline × 2 · 4WD transfer up × 1". */
@@ -181,7 +203,7 @@ export function addonSummaryRow(ctx: TemplateContext, locale: Locale): { label: 
   if (rows.length === 0) return null;
   return {
     label: pick(locale, { en: "Add-ons", ar: "الخدمات الإضافية" }),
-    value: rows.map((r) => addonLineLabel(r, locale, false)).join(" · "),
+    value: rows.map((r) => addonLineLabel(r, nightsOf(ctx), locale, false)).join(" · "),
   };
 }
 

@@ -5,6 +5,8 @@ import type { Block } from "./email-shell";
 import { renderGuestEmail } from "./guest-shell";
 import {
   addonItemRows,
+  mealRows,
+  taxedAddonItemRows,
   bookingSummaryRows,
   contactsBlock,
   emailFooter,
@@ -61,6 +63,7 @@ export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Bloc
       negative: true,
     });
   }
+  rows.push(...taxedAddonItemRows(ctx, locale));
   if (t.service_charge_enabled || b.service_charge_omr > 0) {
     rows.push({
       label: pick(locale, { en: `Service charge ${t.service_charge_pct} %`, ar: `رسوم الخدمة ${t.service_charge_pct}٪` }),
@@ -79,7 +82,7 @@ export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Bloc
       value: `OMR ${formatOmr(b.vat_omr)}`,
     });
   }
-  // Add-ons are not taxed: they follow the tax lines with their own subtotal.
+  // Untaxed add-ons follow the tax lines with their own subtotal.
   rows.push(...addonItemRows(ctx, locale));
   rows.push({
     label: pick(locale, { en: "Total", ar: "الإجمالي" }),
@@ -104,6 +107,7 @@ export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMe
   const checkInTime = friendlyTime(ctx.settings.times.check_in, locale);
 
   const details = bookingSummaryRows(ctx, locale);
+  details.push(...mealRows(ctx, locale));
   const transferUp = hasTransferUp(ctx);
   const pickup = transferUp ? ` ${transferUpLine(locale)}` : "";
   if (b.special_requests && b.special_requests.trim()) {

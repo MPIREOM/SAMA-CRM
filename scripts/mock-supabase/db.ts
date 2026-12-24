@@ -59,7 +59,7 @@ const nullable = (type: ColumnType): ColumnSpec => col(type, { default: () => nu
 export const BOOKING_STATUSES = ["pending", "confirmed", "checked_in", "checked_out", "cancelled", "no_show"] as const;
 export const BOOKING_SOURCES = ["website", "staff", "phone", "walk_in", "ota"] as const;
 export const MESSAGE_STATUSES = ["pending", "sending", "sent", "failed", "stubbed", "cancelled", "skipped"] as const;
-export const ADDON_KINDS = ["activity", "transfer", "other"] as const;
+export const ADDON_KINDS = ["activity", "transfer", "meal", "other"] as const;
 export const ADDON_UNITS = ["per_person", "per_car", "per_booking", "per_night"] as const;
 export const BOOKING_ADDON_STATUSES = ["requested", "confirmed", "done", "cancelled"] as const;
 

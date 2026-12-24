@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import { Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import { formatOmr } from "@/lib/booking-engine/pricing";
 import { cn } from "@/lib/utils";
 import { addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
@@ -26,11 +26,14 @@ const stepBtn =
 
 export function AddonPicker({
   addons,
+  nights,
   selection,
   onChange,
   errors,
 }: {
   addons: LocalizedAddon[];
+  /** Length of the stay: per-night add-ons (meals) are charged for every night. */
+  nights: number;
   selection: AddonSelectionMap;
   onChange: (slug: string, choice: AddonChoice) => void;
   errors?: Record<string, string>;
@@ -53,6 +56,11 @@ export function AddonPicker({
           const noteId = `${uid}-${addon.slug}-note`;
           const qtyId = `${uid}-${addon.slug}-qty`;
           const noteError = errors?.[addon.slug];
+          const perNight = addon.unit === "per_night";
+          const nightsText = tc("nights", { count: nights, n: n(nights) });
+          const lineTotal = formatOmr(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1));
+          // One per booking (a meal plan for the room): a single add / added button instead of a 0–1 stepper.
+          const single = addon.maxQuantity === 1;
           return (
             <li key={addon.slug} className="relative border-t border-ink-line py-6">
               {/* A gold bar draws in the margin once something is picked; the row itself never reflows. */}
@@ -69,20 +77,37 @@ export function AddonPicker({
                     <p className="shrink-0 whitespace-nowrap" dir="ltr">
                       <span className="g-price text-lg">{tc("omrAmount", { amount: formatRate(addon.price) })}</span>{" "}
                       <span className="g-small">{t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}</span>
+                      {addon.taxable && <span className="g-small block text-end text-xs">{t("beforeTaxes")}</span>}
                     </p>
                   </div>
                   {addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <p className="g-small" aria-live="polite">
-                      {selected ? (
+                      {perNight && (single || selected) ? (
+                        <span className={cn("tabular-nums", selected && "text-ink")}>
+                          {t("lineTotalNights", { nights: choice.quantity > 1 ? `${n(choice.quantity)} × ${nightsText}` : nightsText, amount: lineTotal })}
+                        </span>
+                      ) : selected ? (
                         <span className="text-ink tabular-nums" dir="ltr">
-                          {t("lineTotal", { qty: n(choice.quantity), amount: formatOmr(addon.price * choice.quantity) })}
+                          {t("lineTotal", { qty: n(choice.quantity), amount: lineTotal })}
                         </span>
                       ) : (
                         t("maxQuantity", { n: n(addon.maxQuantity) })
                       )}
                     </p>
+                    {single ? (
+                      <button
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={t("toggle", { name: addon.name })}
+                        onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1 })}
+                        className={cn("g-choice min-w-[7.5rem] gap-2", selected && "g-choice-on")}
+                      >
+                        {selected ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                        {selected ? t("added") : t("add")}
+                      </button>
+                    ) : (
                     <div role="group" aria-labelledby={`${uid}-${addon.slug}-name`} className="inline-flex items-center overflow-hidden rounded-[3px] border border-ink/25 bg-white" dir="ltr">
                       <button
                         type="button"
@@ -111,6 +136,7 @@ export function AddonPicker({
                         <Plus className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
+                    )}
                   </div>
 
                   {/* The note field unfolds (.g-collapse) once something is picked; closed, it is out of the tab order.

@@ -440,7 +440,8 @@
       "per_person": "per person",
       "per_car": "per car",
       "per_booking": "per booking",
-      "per_night": "per night"
+      "per_night": "per night",
+      "per_room_night": "per room, per night"
     },
     "maxQuantity": "Up to {n} per booking",
     "decrease": "Remove one — {name}",
@@ -449,7 +450,13 @@
     "lineTotal": "{qty} selected · OMR {amount}",
     "noteLabel": "Tell us more",
     "noteHint": "Anything that helps us arrange it — a preferred day or time.",
+    "lineTotalNights": "OMR {amount} for {nights}",
+    "beforeTaxes": "before taxes",
+    "add": "Add",
+    "added": "Added",
+    "toggle": "Add {name}",
     "priceLine": "{name} × {qty}",
+    "priceLineNights": "{name} · {nights}",
     "subtotal": "Add-ons (paid at the hotel)",
     "totalHint": "OMR, including all taxes and add-ons",
     "yourAddons": "Your add-ons",

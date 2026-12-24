@@ -23,6 +23,9 @@ export const WEEKEND_PLAN_ID = fixedId("30000000", 1);
 
 /** Add-ons from migration 0010 (deterministic ids so tests can reference them). */
 export const ADDON_IDS = {
+  breakfast: fixedId("60000000", 4),
+  lunch: fixedId("60000000", 5),
+  dinner: fixedId("60000000", 6),
   "apex-zipline": fixedId("60000000", 1),
   "transfer-up": fixedId("60000000", 2),
   "transfer-down": fixedId("60000000", 3),
@@ -208,6 +211,33 @@ function rooms(): Row[] {
   }
   return out;
 }
+
+// Meals — migration 0018: per room, per night, before taxes.
+const MEALS: Row[] = (
+  [
+    ["breakfast", "Breakfast", "الإفطار", "7 AM to 10 AM at Sama Restaurant", "من 7 إلى 10 صباحاً في مطعم سما", 5, "restaurant-view"],
+    ["lunch", "Lunch", "الغداء", "12 PM to 3 PM at Sama Restaurant", "من 12 ظهراً إلى 3 عصراً في مطعم سما", 7, "restaurant-new"],
+    ["dinner", "Dinner", "العشاء", "7 PM to 10 PM at Sama Restaurant", "من 7 إلى 10 مساءً في مطعم سما", 7, "restaurant-detail"],
+  ] as const
+).map(([slug, name_en, name_ar, tagline_en, tagline_ar, price_omr, photo], i) => ({
+  id: ADDON_IDS[slug],
+  slug,
+  kind: "meal",
+  name_en,
+  name_ar,
+  tagline_en,
+  tagline_ar,
+  description_en: `${tagline_en}. The price is per room and covers every night of the stay.`,
+  description_ar: `${tagline_ar}. السعر للغرفة ويُحتسب عن كل ليلة من الإقامة.`,
+  price_omr,
+  unit: "per_night",
+  max_quantity: 1,
+  taxable: true,
+  requires_note: false,
+  image: `/images/hotel/${photo}.jpg`,
+  details: {},
+  sort_order: i + 1,
+}));
 
 // Add-ons — migration 0010 seed, verbatim (APEX Zipline OMR 5 per rider, 4WD transfers OMR 15 per car).
 const ADDONS: Row[] = [
@@ -471,7 +501,7 @@ export function seed(db: Db): void {
     },
   ]);
   db.insert("bk_settings", SETTINGS);
-  db.insert("bk_addons", ADDONS);
+  db.insert("bk_addons", [...MEALS, ...ADDONS]);
   db.insert("automations", AUTOMATIONS);
   db.insert("profiles", [
     { id: USERS.admin.id, full_name: USERS.admin.full_name, role: USERS.admin.role },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TAXES, quoteFromNightly } from "@/lib/booking-engine/pricing";
-import { ADDON_TRANSITIONS, addonLineOmr, addonsSummary, bookingMoneyWithAddons } from "../shared";
+import { ADDON_TRANSITIONS, addonLineOmr, addonUnitLabel, addonsSummary, bookingMoneyWithAddons } from "../shared";
 
 // Chalet, Fri 18 + Sat 19 Sep 2026: 78 (weekend +20 %) + 65 = 143.
 const NIGHTLY = [
@@ -93,5 +93,18 @@ describe("ADDON_TRANSITIONS", () => {
     expect(ADDON_TRANSITIONS.confirmed).toEqual(["done", "cancelled"]);
     expect(ADDON_TRANSITIONS.done).toEqual([]);
     expect(ADDON_TRANSITIONS.cancelled).toEqual([]);
+  });
+});
+
+describe("meals", () => {
+  it("daily lists and exports say 'each night' and the unit names the room", () => {
+    expect(
+      addonsSummary([
+        { quantity: 1, status: "requested", addon: { name_en: "Breakfast", unit: "per_night" } },
+        { quantity: 2, status: "requested", addon: { name_en: "APEX Zipline", unit: "per_person" } },
+      ])
+    ).toBe("Breakfast each night; APEX Zipline ×2");
+    expect(addonUnitLabel("per_night", "en", "meal")).toBe("per room, per night");
+    expect(addonUnitLabel("per_night", "en", "other")).toBe("per night");
   });
 });
