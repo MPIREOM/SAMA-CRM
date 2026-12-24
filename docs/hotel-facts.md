@@ -9,8 +9,8 @@ reviewed by the owner before launch.
 - Location: Sayq, Jabal Al Akhdar (الجبل الأخضر), Ad Dakhiliyah, Oman — ~2,000–2,500 m altitude, about 2 hours' drive from Muscat.
 - Google Maps: https://maps.app.goo.gl/YC7RXydtYz61cFZj9
 - 3-star mountain resort, **50 units** on the booking platform (incl. 14 chalets), canyon/mountain views, sunrise & sunset sides.
-- Facilities: Sama Restaurant (multi-cuisine, 06:00–22:00, 60 seats), **The Peak** speciality coffee shop (07:00–22:00), lounge & pergola seating, outdoor swimming pool on the cliff edge (no jacuzzi anywhere on the property), children's park, Sama Tower, fitness centre, Diana Point, free Wi-Fi, laundry, room service (12 h), shisha area, banquet hall.
-- Family services: babysitter on request (free), children's playground (free), children's pool (common). **APEX Zipline** add-on OMR 5.
+- Facilities: Sama Restaurant (multi-cuisine, 06:00–22:00, 60 seats), **The Peak** speciality coffee shop (07:00–22:00), lounge & pergola seating, outdoor swimming pool on the cliff edge (no jacuzzi anywhere on the property), children's park, Sama Tower, fitness centre, Diana Point, free Wi-Fi, laundry, room service (12 h), banquet hall.
+- Family services: babysitter on request (free), children's playground (free), children's pool (common). **APEX Zipline** (inside the hotel) add-on OMR 5.
 - Meals (OMR): breakfast 5, lunch 8, dinner 8. Kids menu and packed meals available.
 
 ## Room types (6) — canonical values match the CRM `ROOM_TYPES`
@@ -33,7 +33,7 @@ Bed layouts: the two Deluxe types offer **twin beds or a king bed** (`bk_room_ty
 - Check-in 14:00, check-out 11:00 (set by the owner on 2026-12-23; was 12:00).
 - Cancellation: free up to **48 hours** before arrival for individual bookings (groups: 24 days). Later cancellations / no-shows: first night charged (placeholder policy text — edit in Settings).
 - Extra bed OMR 10 per night. Infants free; children 8 and above chargeable (placeholder — children currently priced as included up to the room's max_children).
-- No pets. Non-smoking rooms.
+- No pets. Smoking on the balconies only, never inside the rooms; every room has a balcony, chalets included (owner, 2026-12-24).
 - Payment: **at the hotel** (cash or card). No online payment.
 - Taxes shown as separate lines: tourism fee 4 %, service charge 8 %, VAT 5 % (VAT applied on room + fees). Each toggleable.
 - Weekend nights: Thursday & Friday (+20 % seed rate plan).
@@ -52,7 +52,7 @@ Bed layouts: the two Deluxe types offer **twin beds or a king bed** (`bk_room_ty
 ## Pre-arrival guide content
 1. 4WD mandatory — the police checkpoint at Birkat Al Mouz does not allow 2WD cars up. Guests without 4WD can park at the checkpoint and arrange a transfer with the hotel in advance.
 2. Warm layers — 10–15 °C cooler than Muscat; cold evenings in winter.
-3. Fuel up in Nizwa / Birkat Al Mouz — last petrol station before the climb.
+3. Fuel up in Nizwa / Birkat Al Mouz before the climb; there is also a petrol station on top of the mountain, near the hotel (owner, 2026-12-24). The drive up from the checkpoint takes about 30 minutes.
 4. Directions link; check-in from 14:00; late arrival → reply to the message.
 5. WhatsApp/phone; pomegranate & rose season activities; The Peak coffee shop.
 

@@ -93,8 +93,8 @@ export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMess
           emoji: "⛽",
           title: pick(locale, { en: "Fuel up before the climb", ar: "عبّئوا الوقود قبل الصعود" }),
           text: pick(locale, {
-            en: "Fill the tank in Nizwa or Birkat Al Mouz — it's the last petrol station before the mountain road.",
-            ar: "عبّئوا الخزان في نزوى أو بركة الموز — آخر محطة وقود قبل طريق الجبل.",
+            en: "Fill the tank in Nizwa or Birkat Al Mouz before the mountain road. There's also a petrol station on top of the mountain, near the hotel.",
+            ar: "عبّئوا الخزان في نزوى أو بركة الموز قبل طريق الجبل. كما توجد محطة وقود أعلى الجبل بالقرب من الفندق.",
           }),
         },
         {

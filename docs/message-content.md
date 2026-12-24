@@ -230,7 +230,7 @@ Greeting: *{first name}, see you soon* / *We're looking forward to welcoming you
 
 1. 🚙 **4WD is mandatory** — the police checkpoint at Birkat Al Mouz does not allow 2WD cars up. No 4WD? Park at the checkpoint and arrange a transfer with us in advance: WhatsApp us on the hotel's number. With a `transfer-up` add-on this item becomes 🚙 **Your 4WD pickup is booked** — *Your 4WD pickup at the Birkat Al Mouz checkpoint is booked — we will confirm the time on WhatsApp. Park at the checkpoint car park and message us when you arrive.* (and the preheader says "4WD pickup booked").
 2. 🧥 **Warm layers** — 10–15 °C cooler than Muscat; evenings are cold in winter.
-3. ⛽ **Fuel up** in Nizwa or Birkat Al Mouz — the last petrol station before the climb.
+3. ⛽ **Fuel up** in Nizwa or Birkat Al Mouz before the climb; there is also a petrol station on top of the mountain, near the hotel.
 4. 📍 **Directions** button (maps link) · check-in from 2:00 PM · running late? just let us know.
 5. ☕ **While you're here** — pomegranate & rose season activities, The Peak speciality coffee shop (07:00–22:00), Sama Restaurant. WhatsApp / phone for anything at all.
 

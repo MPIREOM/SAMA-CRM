@@ -118,9 +118,9 @@ const ROOM_TYPES: Row[] = [
     tagline_en: "Your own garden on the edge of the canyon, next to the pool.",
     tagline_ar: "حديقتك الخاصة على حافة الوادي بجوار المسبح.",
     description_en:
-      "One-bedroom chalets set in a private garden near the swimming pool, facing the canyon and the sunset. King bed, sitting corner, tea and coffee tray. The quietest way to stay on the mountain — we have 14 of them.",
+      "One-bedroom chalets with a balcony, set in a private garden near the swimming pool, facing the canyon and the sunset. King bed, sitting corner, tea and coffee tray. The quietest way to stay on the mountain — we have 14 of them.",
     description_ar:
-      "شاليهات بغرفة نوم واحدة في حديقة خاصة قرب المسبح، تطل على الوادي والغروب. سرير كينغ، ركن جلوس، وركن للشاي والقهوة. الخيار الأكثر هدوءاً للإقامة على الجبل — لدينا 14 شاليهاً.",
+      "شاليهات بغرفة نوم واحدة وشرفة، في حديقة خاصة قرب المسبح، تطل على الوادي والغروب. سرير كينغ، ركن جلوس، وركن للشاي والقهوة. الخيار الأكثر هدوءاً للإقامة على الجبل — لدينا 14 شاليهاً.",
     view_en: "Canyon, pool & sunset",
     view_ar: "الوادي والمسبح والغروب",
     bed_config_en: "1 king bed",
@@ -128,7 +128,7 @@ const ROOM_TYPES: Row[] = [
     size_sqm: null,
     max_adults: 2,
     max_children: 1,
-    amenities: ["wifi", "ac", "heating", "private_garden", "tv", "tea_coffee", "minibar", "safe", "hairdryer", "toiletries", "room_service", "mountain_view", "pool_view"],
+    amenities: ["wifi", "ac", "heating", "balcony", "private_garden", "tv", "tea_coffee", "minibar", "safe", "hairdryer", "toiletries", "room_service", "mountain_view", "pool_view"],
     images: ["/images/rooms/chalet/1.jpg", "/images/rooms/chalet/2.jpg", "/images/rooms/chalet/3.jpg", "/images/rooms/chalet/4.jpg", "/images/rooms/chalet/5.jpg", "/images/rooms/chalet/6.jpg"],
     base_rate_omr: 65,
     sort_order: 40,
@@ -217,12 +217,12 @@ const ADDONS: Row[] = [
     kind: "activity",
     name_en: "APEX Zipline",
     name_ar: "أبكس زيبلاين",
-    tagline_en: "310 m over the canyon at up to 60 km/h — it starts right next to the hotel.",
-    tagline_ar: "310 متراً فوق الوادي بسرعة تصل إلى 60 كم/س — ينطلق من جوار الفندق مباشرة.",
+    tagline_en: "310 m over the canyon at up to 60 km/h — it starts inside the hotel.",
+    tagline_ar: "310 متراً فوق الوادي بسرعة تصل إلى 60 كم/س — ينطلق من داخل الفندق.",
     description_en:
-      "Fly 310 metres across the canyon, about 20 metres above the terraces of Al Aqar, Al Shraija and Al Ain, at up to 60 km/h. The launch platform is a short walk from the hotel and the ride ends at Layali Al Jabal Al Akhdar. Hotel guests pay a special rate; we book your slot for the day you prefer and you pay with your room. Maximum rider weight 120 kg; children ride with a guardian's consent.",
+      "Fly 310 metres across the canyon, about 20 metres above the terraces of Al Aqar, Al Shraija and Al Ain, at up to 60 km/h. The launch platform is inside the hotel and the ride ends at Layali Al Jabal Al Akhdar. Hotel guests pay a special rate; we book your slot for the day you prefer and you pay with your room. Maximum rider weight 120 kg; children ride with a guardian's consent.",
     description_ar:
-      "انطلقوا 310 أمتار فوق الوادي على ارتفاع نحو 20 متراً فوق مدرجات العقر والشريجة والعين، بسرعة تصل إلى 60 كم/س. منصة الانطلاق على بُعد خطوات من الفندق، وتنتهي الرحلة عند ليالي الجبل الأخضر. يحصل نزلاء الفندق على سعر خاص؛ نحجز لكم موعدكم في اليوم الذي تفضلونه وتدفعون مع فاتورة الغرفة. الحد الأقصى لوزن الراكب 120 كجم، ويشارك الأطفال بموافقة ولي الأمر.",
+      "انطلقوا 310 أمتار فوق الوادي على ارتفاع نحو 20 متراً فوق مدرجات العقر والشريجة والعين، بسرعة تصل إلى 60 كم/س. منصة الانطلاق داخل الفندق، وتنتهي الرحلة عند ليالي الجبل الأخضر. يحصل نزلاء الفندق على سعر خاص؛ نحجز لكم موعدكم في اليوم الذي تفضلونه وتدفعون مع فاتورة الغرفة. الحد الأقصى لوزن الراكب 120 كجم، ويشارك الأطفال بموافقة ولي الأمر.",
     price_omr: 5,
     unit: "per_person",
     max_quantity: 10,
@@ -243,9 +243,9 @@ const ADDONS: Row[] = [
     tagline_en: "Leave your car at the checkpoint car park; we bring you up the mountain.",
     tagline_ar: "اتركوا سيارتكم في موقف نقطة التفتيش ونحن نصعد بكم إلى الجبل.",
     description_en:
-      "The police checkpoint at Birkat Al Mouz does not allow 2WD cars up Jabal Al Akhdar. Park at the checkpoint car park and our 4WD collects you and your luggage and drives you to the hotel (about 45 minutes). Price is per car, up to 4 guests. Tell us your expected arrival time; we confirm the pickup by WhatsApp.",
+      "The police checkpoint at Birkat Al Mouz does not allow 2WD cars up Jabal Al Akhdar. Park at the checkpoint car park and our 4WD collects you and your luggage and drives you to the hotel (about 30 minutes). Price is per car, up to 4 guests. Tell us your expected arrival time; we confirm the pickup by WhatsApp.",
     description_ar:
-      "لا تسمح نقطة التفتيش في بركة الموز بصعود سيارات الدفع الثنائي إلى الجبل الأخضر. اركنوا سيارتكم في موقف نقطة التفتيش وستقلّكم سيارة الدفع الرباعي مع أمتعتكم إلى الفندق (نحو 45 دقيقة). السعر للسيارة الواحدة حتى 4 نزلاء. أخبرونا بوقت وصولكم المتوقع وسنؤكد الموعد عبر واتساب.",
+      "لا تسمح نقطة التفتيش في بركة الموز بصعود سيارات الدفع الثنائي إلى الجبل الأخضر. اركنوا سيارتكم في موقف نقطة التفتيش وستقلّكم سيارة الدفع الرباعي مع أمتعتكم إلى الفندق (نحو 30 دقيقة). السعر للسيارة الواحدة حتى 4 نزلاء. أخبرونا بوقت وصولكم المتوقع وسنؤكد الموعد عبر واتساب.",
     price_omr: 15,
     unit: "per_car",
     max_quantity: 3,
@@ -254,7 +254,7 @@ const ADDONS: Row[] = [
     note_hint_en: "Expected arrival time at the checkpoint and number of guests",
     note_hint_ar: "وقت الوصول المتوقع إلى نقطة التفتيش وعدد النزلاء",
     image: "/images/addons/transfer.jpg",
-    details: { max_guests_per_car: 4, pickup: "Birkat Al Mouz checkpoint car park", duration_min: 45 },
+    details: { max_guests_per_car: 4, pickup: "Birkat Al Mouz checkpoint car park", duration_min: 30 },
     sort_order: 20,
   },
   {
