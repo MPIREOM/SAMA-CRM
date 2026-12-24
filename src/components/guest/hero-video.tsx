@@ -71,6 +71,12 @@ export function HeroVideo({ wide, phone, pauseLabel, playLabel }: HeroVideoSourc
     // Browsers refuse to start a clip on its own unless it is silent, so make
     // sure of it before the first attempt.
     video.muted = true;
+    // PREVIEW ONLY, NEVER MERGE: refuse to start outside a tap, as an iPhone in Low Power Mode does.
+    const realPlay = HTMLMediaElement.prototype.play;
+    video.play = function () {
+      const active = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive;
+      return active ? realPlay.call(this) : Promise.reject(new DOMException("refused", "NotAllowedError"));
+    };
     let onScreen = true;
     const play = () => {
       if (waitForVisitor.current || !onScreen || document.hidden) return;
