@@ -11,8 +11,8 @@ import { prettyPhone, telLink, waLink } from "@/components/guest/lib";
 
 // Contact — the reservations team's details from settings, three photos
 // from the owner-managed slots (contact_1..3).
-// Rates, settings and photos change rarely: serve statically, refresh every 10 minutes.
-export const revalidate = 600;
+// Rendered per request: settings and photos come from the database and must show at once.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";
