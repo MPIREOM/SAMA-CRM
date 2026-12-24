@@ -10,7 +10,8 @@ import { parsePictureRecord, pictureRecord, stripPictureNotes } from "../picture
 const ORIGIN = "https://www.samahotel.net";
 const STORAGE = "https://vsxesrhoovabgsmvodvh.supabase.co/storage/v1/object/public/bk-room-images";
 const gallery = (slug: string, ...n: number[]) => n.map((i) => `/images/rooms/${slug}/${i}.jpg`);
-const room = (slug: string, name_en: string, images: string[]) => ({ slug, name_en, name_ar: `ع ${name_en}`, images });
+const room = (slug: string, name_en: string, images: string[], bed_config_en = "1 king bed") => ({ slug, name_en, name_ar: `ع ${name_en}`, images, bed_config_en });
+const BOTH = "2 bedrooms: 1 king bed + 2 twin beds";
 
 // The galleries as they are on the live site (24 Dec 2026).
 const LIVE = [
@@ -18,8 +19,8 @@ const LIVE = [
   room("deluxe-city-view", "Deluxe City", [...gallery("deluxe-city-view", 2), `${STORAGE}/deluxe-city-view/1788935156531-20230808-160153722-iOS.jpg`]),
   room("family-deluxe", "Family Deluxe", gallery("family-deluxe", 1, 2, 3, 4, 5)),
   room("chalet", "Chalet", gallery("chalet", 1, 2, 3, 4, 5, 6)),
-  room("sama-suite-city-view", "Suite City", gallery("sama-suite-city-view", 1, 2, 3, 4)),
-  room("sama-suite-mountain-view", "Suite Mountain", gallery("sama-suite-mountain-view", 1, 2, 3, 4)),
+  room("sama-suite-city-view", "Suite City", gallery("sama-suite-city-view", 1, 2, 3, 4), BOTH),
+  room("sama-suite-mountain-view", "Suite Mountain", gallery("sama-suite-mountain-view", 1, 2, 3, 4), BOTH),
 ];
 const live = () => buildPictures(LIVE, SITE_DEFAULTS, ORIGIN);
 const file = (url: string) => join(process.cwd(), "public", url.replace(ORIGIN, ""));
@@ -38,7 +39,10 @@ describe("buildPictures", () => {
       expect(bytes.subarray(0, 3).toString("hex"), p.url).toBe("ffd8ff");
       hashes.add(createHash("md5").update(bytes).digest("hex"));
     }
-    expect(hashes.size).toBe(shipped.length);
+    // The one repeat: the king bed that the City View Deluxe and suite share.
+    const suiteBeds = shipped.filter((p) => /^sama-suite-.*(-bedroom|city-view-3)$/.test(p.id));
+    expect(suiteBeds).toHaveLength(3);
+    expect(hashes.size).toBe(shipped.length - suiteBeds.length);
   });
 
   it("names the room in every room picture and links its page", () => {
@@ -48,9 +52,18 @@ describe("buildPictures", () => {
     expect(live().find((p) => p.id === "deluxe-city-view-2")?.caption.en).toBe("Deluxe City: twin beds");
   });
 
-  it("never shows a Deluxe photo as a suite", () => {
+  it("shows both bedrooms of each suite, and no other Deluxe photo as a suite", () => {
+    const beds = live().filter((p) => p.id.startsWith("sama-suite") && p.caption.en.includes("bedroom"));
+    expect(beds.map((p) => [p.id, p.caption.en, p.url.split("/").slice(-2).join("/")])).toEqual([
+      ["sama-suite-city-view-3", "Suite City: the bedroom with the king bed", "sama-suite-city-view/3.jpg"],
+      ["sama-suite-city-view-twin-bedroom", "Suite City: the bedroom with twin beds", "deluxe-city-view/1788935156531-20230808-160153722-iOS.jpg"],
+      ["sama-suite-mountain-view-king-bedroom", "Suite Mountain: the bedroom with the king bed", "deluxe-mountain-view/2.jpg"],
+      ["sama-suite-mountain-view-twin-bedroom", "Suite Mountain: the bedroom with twin beds", "deluxe-mountain-view/1.jpg"],
+    ]);
+    // Until the suite's record names both beds, only its own gallery counts.
+    const before = buildPictures(LIVE.map((r) => ({ ...r, bed_config_en: "2 twin beds" })), SITE_DEFAULTS, ORIGIN);
+    expect(before.some((p) => p.id.endsWith("-bedroom"))).toBe(false);
     const ids = live().map((p) => p.id);
-    expect(ids).not.toContain("sama-suite-city-view-3");
     expect(ids).not.toContain("sama-suite-mountain-view-2");
     expect(ids).toContain("sama-suite-city-view-1");
   });

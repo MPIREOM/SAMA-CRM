@@ -27,7 +27,11 @@ export interface HotelPicture {
 interface Known extends Localized {
   /** The gallery this photo really belongs to, when another type borrows it. */
   room?: string;
+  /** The bed it shows, for the photos a suite may use (see SUITE_BEDS). */
+  bed?: BedKind;
 }
+
+export type BedKind = "king" | "twin";
 
 const H = "/images/hotel/";
 const R = "/images/rooms/";
@@ -41,12 +45,12 @@ const KNOWN: Record<string, Known> = {
   [`${R}chalet/5.jpg`]: { en: "outdoor table and chairs", ar: "الجلسة الخارجية" },
   [`${R}chalet/6.jpg`]: { en: "the row of stone chalets from outside", ar: "صف الشاليهات الحجرية من الخارج" },
   [`${R}deluxe-city-view/1.jpg`]: { en: "king bed, dressing table and armchair", ar: "سرير كينغ وطاولة الزينة والكرسي" },
-  [`${R}deluxe-city-view/2.jpg`]: { en: "king bed and the balcony door", ar: "سرير كينغ وباب الشرفة", room: "deluxe-city-view" },
+  [`${R}deluxe-city-view/2.jpg`]: { en: "king bed and the balcony door", ar: "سرير كينغ وباب الشرفة", bed: "king" },
   [`${R}deluxe-city-view/3.jpg`]: { en: "king bed", ar: "سرير كينغ" },
   [`${R}deluxe-city-view/4.jpg`]: { en: "king bed", ar: "سرير كينغ" },
-  "/bk-room-images/deluxe-city-view/1788935156531-20230808-160153722-iOS.jpg": { en: "twin beds", ar: "سريران منفصلان" },
-  [`${R}deluxe-mountain-view/1.jpg`]: { en: "twin beds and the balcony", ar: "سريران منفصلان والشرفة" },
-  [`${R}deluxe-mountain-view/2.jpg`]: { en: "king bed and the balcony with the view", ar: "سرير كينغ والشرفة مع الإطلالة" },
+  "/bk-room-images/deluxe-city-view/1788935156531-20230808-160153722-iOS.jpg": { en: "twin beds", ar: "سريران منفصلان", bed: "twin" },
+  [`${R}deluxe-mountain-view/1.jpg`]: { en: "twin beds and the balcony", ar: "سريران منفصلان والشرفة", bed: "twin" },
+  [`${R}deluxe-mountain-view/2.jpg`]: { en: "king bed and the balcony with the view", ar: "سرير كينغ والشرفة مع الإطلالة", bed: "king" },
   [`${R}deluxe-mountain-view/3.jpg`]: { en: "table and chairs on the balcony", ar: "الجلسة على الشرفة", room: "deluxe-mountain-view" },
   [`${R}deluxe-mountain-view/4.jpg`]: { en: "armchair by the windows", ar: "الكرسي بجوار النوافذ" },
   [`${R}family-deluxe/1.jpg`]: { en: "king bed", ar: "سرير كينغ" },
@@ -56,10 +60,11 @@ const KNOWN: Record<string, Known> = {
   [`${R}family-deluxe/5.jpg`]: { en: "sofa and day bed", ar: "الأريكة والسرير النهاري" },
   [`${R}sama-suite-city-view/1.jpg`]: { en: "glass-walled sitting area with the view", ar: "ركن الجلوس الزجاجي مع الإطلالة" },
   [`${R}sama-suite-city-view/2.jpg`]: { en: "sitting area and desk", ar: "ركن الجلوس والمكتب" },
-  // The suites' galleries borrow one Deluxe photo each: shown as the suite it would mislead.
-  [`${R}sama-suite-city-view/3.jpg`]: { en: "king bed and the balcony door", ar: "سرير كينغ وباب الشرفة", room: "deluxe-city-view" },
+  // The Deluxe City View photo; the owner confirmed the suite's king bedroom looks the same.
+  [`${R}sama-suite-city-view/3.jpg`]: { en: "the bedroom with the king bed", ar: "غرفة النوم بسرير كينغ", bed: "king" },
   [`${R}sama-suite-city-view/4.jpg`]: { en: "TV and desk", ar: "التلفاز والمكتب" },
   [`${R}sama-suite-mountain-view/1.jpg`]: { en: "sitting area by the window", ar: "ركن الجلوس بجوار النافذة" },
+  // A Deluxe balcony: shown as the suite's it could mislead, so it is not sent.
   [`${R}sama-suite-mountain-view/2.jpg`]: { en: "table and chairs on the balcony", ar: "الجلسة على الشرفة", room: "deluxe-mountain-view" },
   [`${R}sama-suite-mountain-view/3.jpg`]: { en: "sitting area and the view from the window", ar: "ركن الجلوس والإطلالة من النافذة" },
   [`${R}sama-suite-mountain-view/4.jpg`]: { en: "TV and desk", ar: "التلفاز والمكتب" },
@@ -131,6 +136,23 @@ const KNOWN: Record<string, Known> = {
   [`${H}viewpoint.jpg`]: { en: "The viewpoint at the edge of the hotel", ar: "المطل عند طرف الفندق" },
 };
 
+/**
+ * A Sama Suite has two bedrooms, one with a king bed and one with twin beds,
+ * and both look like the Deluxe rooms (the owner, 24 Dec). So a bedroom the
+ * suite's own gallery does not show is taken from the gallery of the Deluxe
+ * type on the same side — once the suite's record names both beds, so that the
+ * pictures and the room facts never tell a guest two different things.
+ */
+const SUITE_BEDS: Record<string, string> = {
+  "sama-suite-city-view": "deluxe-city-view",
+  "sama-suite-mountain-view": "deluxe-mountain-view",
+};
+
+const BEDROOM: Record<BedKind, Localized> = {
+  king: { en: "the bedroom with the king bed", ar: "غرفة النوم بسرير كينغ" },
+  twin: { en: "the bedroom with twin beds", ar: "غرفة النوم بسريرين منفصلين" },
+};
+
 /** The same photo shipped under two names, so a guest never gets it twice. */
 const SAME_PHOTO: Record<string, string> = { [`${H}chalets-courtyard.jpg`]: `${R}chalet/6.jpg` };
 
@@ -175,17 +197,18 @@ function sendable(src: string): boolean {
 }
 
 export function buildPictures(
-  roomTypes: Pick<BkRoomType, "slug" | "name_en" | "name_ar" | "images">[],
+  roomTypes: Pick<BkRoomType, "slug" | "name_en" | "name_ar" | "images" | "bed_config_en">[],
   site: SiteSettings | null | undefined,
   siteOrigin: string
 ): HotelPicture[] {
   const out: HotelPicture[] = [];
   const seen = new Set<string>();
+  const absolute = (src: string) => (src.startsWith("/") ? `${siteOrigin}${src}` : src);
   const add = (src: string, picture: Omit<HotelPicture, "url">) => {
     const same = SAME_PHOTO[src] ?? src;
     if (seen.has(same)) return;
     seen.add(same);
-    out.push({ ...picture, url: src.startsWith("/") ? `${siteOrigin}${src}` : src });
+    out.push({ ...picture, url: absolute(src) });
   };
 
   for (const room of roomTypes) {
@@ -199,6 +222,22 @@ export function buildPictures(
         page: `rooms/${room.slug}`,
       });
     });
+
+    const bothBeds = /king/i.test(room.bed_config_en ?? "") && /twin/i.test(room.bed_config_en ?? "");
+    const deluxe = bothBeds ? roomTypes.find((r) => r.slug === SUITE_BEDS[room.slug]) : undefined;
+    for (const bed of ["king", "twin"] as const) {
+      const shows = (src: string) => sendable(src) && knownAs(src)?.bed === bed;
+      if (!deluxe || (room.images ?? []).some(shows)) continue;
+      const src = (deluxe.images ?? []).find(shows);
+      if (!src) continue;
+      // Not through `add`: the Deluxe type offers the same photo under its own name.
+      out.push({
+        id: `${room.slug}-${bed}-bedroom`,
+        url: absolute(src),
+        caption: { en: `${room.name_en}: ${BEDROOM[bed].en}`, ar: `${room.name_ar}: ${BEDROOM[bed].ar}` },
+        page: `rooms/${room.slug}`,
+      });
+    }
   }
 
   for (const slot of SITE_IMAGE_SLOTS) {

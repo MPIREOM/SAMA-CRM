@@ -199,7 +199,7 @@ describe("respondToInbound", () => {
 });
 
 describe("pictures", () => {
-  const CHALET = { slug: "chalet", name_en: "Chalet", name_ar: "شاليه", images: ["/images/rooms/chalet/1.jpg", "/images/rooms/chalet/2.jpg", "/images/rooms/chalet/5.jpg"], bed_options: [], amenities: [] };
+  const CHALET = { slug: "chalet", name_en: "Chalet", name_ar: "شاليه", bed_config_en: "1 king bed", images: ["/images/rooms/chalet/1.jpg", "/images/rooms/chalet/2.jpg", "/images/rooms/chalet/5.jpg"], bed_options: [], amenities: [] };
   const link = (n: number) => `https://www.samahotel.net/images/rooms/chalet/${n}.jpg`;
   const sends = (input: unknown, text = "Here is the chalet:", extra: unknown[] = []): CreateMessage =>
     vi
