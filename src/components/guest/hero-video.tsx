@@ -58,6 +58,12 @@ export function HeroVideo({ wide, phone }: HeroVideoSources) {
     // React sets `muted` as a property only after insertion; browsers refuse
     // to start a clip on its own unless it is silent, so set it first.
     video.muted = true;
+    // PREVIEW ONLY, NEVER MERGE: refuse to start until asked inside a tap, as an iPhone in Low Power Mode does.
+    let lifted = false;
+    video.play = function () {
+      lifted ||= Boolean((navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive);
+      return lifted ? HTMLMediaElement.prototype.play.call(this) : Promise.reject(new DOMException("refused", "NotAllowedError"));
+    };
     let onScreen = true;
     let closed = false;
     const attempt = () => {
