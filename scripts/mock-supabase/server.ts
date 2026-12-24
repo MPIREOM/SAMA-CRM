@@ -185,7 +185,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     }
     if (method === "POST" && /^\/object\/list\/[^/]+$/.test(sub)) {
       const q = (body ?? {}) as { prefix?: string; search?: string };
-      const files = [...signedUploads].filter(([p]) => p.startsWith(`${q.prefix}/`) && p.includes(q.search ?? ""));
+      const files = Array.from(signedUploads).filter(([p]) => p.startsWith(`${q.prefix}/`) && p.includes(q.search ?? ""));
       return sendJson(res, 200, files.map(([p, metadata]) => ({ name: p.slice(`${q.prefix}/`.length), id: randomUUID(), metadata })));
     }
     const upload = /^\/object\/([^/]+)\/(.+)$/.exec(sub);
