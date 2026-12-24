@@ -77,7 +77,7 @@ export function AddonPicker({
                     <p className="shrink-0 whitespace-nowrap" dir="ltr">
                       <span className="g-price text-lg">{tc("omrAmount", { amount: formatRate(addon.price) })}</span>{" "}
                       <span className="g-small">{t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}</span>
-                      {addon.taxable && <span className="g-small block text-end text-xs">{t("beforeTaxes")}</span>}
+                      {addon.taxable && <span className="g-small block text-start text-xs">{t("beforeTaxes")}</span>}
                     </p>
                   </div>
                   {addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
@@ -102,7 +102,7 @@ export function AddonPicker({
                         aria-pressed={selected}
                         aria-label={t("toggle", { name: addon.name })}
                         onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1 })}
-                        className={cn("g-choice min-w-[7.5rem] gap-2", selected && "g-choice-on")}
+                        className={cn("g-choice min-w-[8.5rem] flex-none gap-2", selected && "g-choice-on")}
                       >
                         {selected ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                         {selected ? t("added") : t("add")}
