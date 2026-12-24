@@ -36,7 +36,7 @@ const FACILITIES = [
   { key: "majlis", slot: "home_facility_majlis" },
 ] as const;
 
-export default async function HomePage({ params, searchParams }: { params: { locale: string }; searchParams: { clip?: string } }) {
+export default async function HomePage({ params }: { params: { locale: string } }) {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";
   setRequestLocale(locale);
   const [t, tRooms, tMeta, tc, ta, settings, site] = await Promise.all([
@@ -160,7 +160,7 @@ export default async function HomePage({ params, searchParams }: { params: { loc
           />
           <HeroVideo
             wide={siteVideo(site, "home_hero")}
-            phone={siteVideo(site, "home_hero_phone") || `/images/preview/sama-home-phone.${searchParams.clip === "webm" ? "webm" : "mp4"}`}
+            phone={siteVideo(site, "home_hero_phone") || "/images/video/home-phone.mp4"}
             pauseLabel={t("heroVideoPause")}
             playLabel={t("heroVideoPlay")}
           />
