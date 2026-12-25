@@ -17,7 +17,7 @@ import type { RateType } from "./rates-view";
 
 const STR = {
   title: { en: "To change on", ar: "المطلوب تغييره على" },
-  hint: { en: "Change each line on its own site, then tick it here. The list covers the next 12 months.", ar: "غيّر كل سطر في موقعها، ثم ضع علامة هنا. تغطي القائمة الأشهر الـ 12 القادمة." },
+  hint: { en: "Change each line on its own site, then tick it here. The list covers the next 12 months.", ar: "غيّر كل سطر في موقع القناة، ثم ضع علامة هنا. تغطي القائمة الأشهر الـ 12 القادمة." },
   fresh: { en: "Start here. If it already shows the prices and rooms below, press the button. If not, set each line there and tick it.", ar: "ابدأ من هنا. إذا كانت تعرض بالفعل الأسعار والغرف أدناه، اضغط الزر. وإلا فاضبط كل سطر هناك وضع علامة عليه." },
   matches: { en: "It already matches", ar: "كل شيء مطابق بالفعل" },
   confirmMatches: { en: "Tick everything? Only do this if the channel shows every price and room count exactly as it is here.", ar: "وضع علامة على الكل؟ افعل ذلك فقط إذا كانت القناة تعرض كل الأسعار وأعداد الغرف كما هي هنا تماماً." },
