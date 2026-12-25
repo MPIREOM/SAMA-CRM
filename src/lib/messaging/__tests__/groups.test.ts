@@ -122,7 +122,7 @@ describe("the confirmation of several rooms", () => {
     const { whatsapp } = buildMessage("confirmation", ctx(first), "en");
     expect(whatsapp.params).toHaveLength(8);
     expect(whatsapp.params[1]).toBe(REF[1]);
-    expect(whatsapp.params[2]).toBe("3 rooms: 2 × Chalet + Deluxe Room, Mountain & Sunset View, Twin beds");
+    expect(whatsapp.params[2]).toBe("3 rooms: 2 × Chalet + Deluxe Room, Mountain & Sunset View, Twin beds + 4WD car, one way up to the hotel");
     expect(whatsapp.params[6]).toBe("438"); // 129 + 129 + 180
     const ar = buildMessage("confirmation", ctx(group({}, "ar")[0], "ar"), "ar").whatsapp;
     expect(ar.params[2]).toContain("3 غرف: 2 × شاليه + ");
@@ -143,7 +143,7 @@ describe("the confirmation of several rooms", () => {
     const rows = group({ 1: { status: "cancelled" } });
     const { whatsapp, email } = buildMessage("confirmation", ctx(rows[1]), "en");
     expect(whatsapp.params[1]).toBe(REF[1]);
-    expect(whatsapp.params[2]).toBe("2 rooms: Chalet + Deluxe Room, Mountain & Sunset View, Twin beds");
+    expect(whatsapp.params[2]).toBe("2 rooms: Chalet + Deluxe Room, Mountain & Sunset View, Twin beds + 4WD car, one way up to the hotel");
     expect(whatsapp.params[6]).toBe("309");
     expect(email!.html).toContain(`/booking/${REF[1]}`);
   });

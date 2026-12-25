@@ -78,7 +78,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
     logger.warn("guest.home", "add-ons unavailable", { error: err instanceof Error ? err.message : String(err) });
   }
   const priceTag = (a: LocalizedAddon | null) =>
-    a ? `${tc("omrAmount", { amount: formatRate(a.price) })} ${ta(`unit.${addonUnitKey(a.unit, a.kind)}`)}` : null;
+    a ? `${tc("omrAmount", { amount: formatRate(a.price) })} ${ta(`unit.${a.kind === "transfer" ? "per_car_one_way" : addonUnitKey(a.unit, a.kind)}`)}` : null;
   const addonCards = [
     {
       key: "apex",

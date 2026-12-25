@@ -3,13 +3,13 @@ import { asBedType, bedLabel } from "@/lib/booking-engine/beds";
 import { formatLongDate } from "@/lib/booking-engine/dates";
 import { formatOmr, nightsBetween, roundOmr } from "@/lib/booking-engine/pricing";
 import { countedRooms, groupRef, roomsOf } from "@/lib/booking-engine/groups";
+import { TRANSFER_DOWN_SLUG, TRANSFER_NOT_INCLUDED, TRANSFER_UP_SLUG, TRANSFER_WAY_NAMES, addonNameOf, joinTransfers } from "@/lib/booking-engine/transfers";
 import type { BookingAddonWithAddon, BookingWithRelations } from "@/lib/bk/bookings";
 import type { Locale, TemplateContext } from "../types";
 import type { Block } from "./email-shell";
 import { cleanParam } from "./whatsapp-bodies";
 
-export const TRANSFER_UP_SLUG = "transfer-up";
-export const TRANSFER_DOWN_SLUG = "transfer-down";
+export { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG };
 
 export type Bilingual = { en: string; ar: string };
 
@@ -184,6 +184,8 @@ export function bookingAddons(ctx: TemplateContext): BookingAddonWithAddon[] {
 /** An add-on as the messages list it: the same meal in several rooms is one line. */
 export interface AddonLine {
   row: BookingAddonWithAddon;
+  /** The drive back down, when `row` is the car up and both ways are booked. */
+  back?: BookingAddonWithAddon;
   nights: number;
   /** How many rooms have it; 0 in a booking of one room. */
   rooms: number;
@@ -202,18 +204,31 @@ export function addonLines(rooms: BookingWithRelations[], keep: (row: BookingAdd
       else lines.set(key, { row, nights, rooms: rooms.length > 1 && nightly ? 1 : 0, total: Number(row.total_omr) });
     }
   }
-  return Array.from(lines.values());
+  return joinTransfers(
+    Array.from(lines.values()),
+    (l) => l.row.addon?.slug,
+    (up, down) => Number(up.row.quantity) === Number(down.row.quantity) && up.row.status === down.row.status && up.row.taxable === down.row.taxable,
+    (up, down) => ({ ...up, back: down.row, total: roundOmr(up.total + down.total) })
+  );
+}
+
+/** What the guest wrote: for a car both ways, the note of each drive. */
+export function addonNote({ row, back }: Pick<AddonLine, "row" | "back">, locale: Locale): string {
+  const up = cleanParam(row.note ?? "");
+  const down = cleanParam(back?.note ?? "");
+  if (!back) return up;
+  return [up && `${pick(locale, { en: "Up", ar: "الصعود" })}: ${up}`, down && `${pick(locale, { en: "Down", ar: "النزول" })}: ${down}`].filter(Boolean).join(pick(locale, { en: "; ", ar: "؛ " }));
 }
 
 export function addonName(row: BookingAddonWithAddon, locale: Locale): string {
   const a = row.addon;
   if (!a) return pick(locale, { en: "Add-on", ar: "خدمة إضافية" });
-  return cleanParam(locale === "ar" ? a.name_ar || a.name_en : a.name_en || a.name_ar);
+  return cleanParam(addonNameOf(a, locale));
 }
 
 /** "APEX Zipline × 2"; per-night lines (meals) name the nights instead: "Breakfast · 2 nights", "Breakfast · 3 rooms, 2 nights". */
-export function addonQuantityLabel({ row, nights, rooms }: Omit<AddonLine, "total">, locale: Locale): string {
-  const name = addonName(row, locale);
+export function addonQuantityLabel({ row, back, nights, rooms }: Omit<AddonLine, "total">, locale: Locale): string {
+  const name = back ? TRANSFER_WAY_NAMES.both[locale] : addonName(row, locale);
   const qty = Number(row.quantity);
   const counted = `${name} × ${qty}`;
   return row.addon?.unit === "per_night" ? `${qty > 1 ? counted : name} · ${rooms > 0 ? `${roomsLabel(rooms, locale)}${pick(locale, { en: ", ", ar: "، " })}` : ""}${nightsLabel(nights, locale)}` : counted;
@@ -222,7 +237,7 @@ export function addonQuantityLabel({ row, nights, rooms }: Omit<AddonLine, "tota
 /** The quantity label (+ " — note" when the guest left one). */
 export function addonLineLabel(line: Omit<AddonLine, "total">, locale: Locale, withNote = true): string {
   const base = addonQuantityLabel(line, locale);
-  const note = withNote && line.row.note ? cleanParam(line.row.note) : "";
+  const note = withNote ? addonNote(line, locale) : "";
   return note ? `${base} — ${note}` : base;
 }
 
@@ -270,8 +285,25 @@ export function addonSummaryRow(ctx: TemplateContext, locale: Locale): { label: 
   };
 }
 
-/** The pickup line used by the confirmation and pre-arrival emails. */
-export function transferUpLine(locale: Locale): string {
+/** The booked car in the WhatsApp confirmation, behind the room: "4WD car, both ways", "2 × 4WD car, one way up to the hotel". */
+export function carLine(ctx: TemplateContext, locale: Locale): string {
+  return addonLines(messageRooms(ctx))
+    .filter((l) => l.row.addon?.slug === TRANSFER_UP_SLUG || l.row.addon?.slug === TRANSFER_DOWN_SLUG)
+    .map((l) => {
+      const name = l.back ? TRANSFER_WAY_NAMES.both[locale] : addonName(l.row, locale);
+      const qty = Number(l.row.quantity);
+      return qty > 1 ? `${qty} × ${name}` : name;
+    })
+    .join(" + ");
+}
+
+/** The pickup line used by the confirmation and pre-arrival emails; a car up alone says that the way back isn't booked. */
+export function transferUpLine(ctx: TemplateContext, locale: Locale): string {
+  const oneWay = !bookingAddons(ctx).some((a) => a.addon?.slug === TRANSFER_DOWN_SLUG);
+  return `${pickupLine(locale)}${oneWay ? ` ${TRANSFER_NOT_INCLUDED.up[locale]}` : ""}`;
+}
+
+function pickupLine(locale: Locale): string {
   return pick(locale, {
     en: "Your 4WD pickup at the Birkat Al Mouz checkpoint is booked — we will confirm the time on WhatsApp. Park at the checkpoint car park and message us when you arrive.",
     ar: "تم حجز سيارة الدفع الرباعي لاستقبالكم عند نقطة التفتيش في بركة الموز — سنؤكد الموعد عبر واتساب. اركنوا سيارتكم في موقف نقطة التفتيش وراسلونا عند وصولكم.",

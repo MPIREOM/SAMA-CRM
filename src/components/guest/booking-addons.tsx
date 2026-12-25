@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 import { formatOmr } from "@/lib/booking-engine/pricing";
+import { TRANSFER_NOT_INCLUDED, TRANSFER_WAY_NAMES, joinTransfers, transferWay } from "@/lib/booking-engine/transfers";
 import { cn } from "@/lib/utils";
 import {
   TRANSFER_DOWN_SLUG,
@@ -32,10 +33,12 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
       </h2>
       <p className="g-body mt-2">{t("yourAddonsHint")}</p>
       <ul className="mt-6 border-b border-ink-line">
-        {entries.map(({ row, nights, roomNos, total }) => {
+        {entries.map(({ row, back, nights, roomNos, total }) => {
           const status = asAddonStatus(row.status);
           const addon = row.addon ? localizeAddon(row.addon, locale) : null;
-          const name = addon?.name ?? row.addon_id;
+          const name = back ? TRANSFER_WAY_NAMES.both[locale] : (addon?.name ?? row.addon_id);
+          const oneWay = back ? null : transferWay(addon?.slug);
+          const unitPrice = Number(row.unit_price_omr) + Number(back?.unit_price_omr ?? 0);
           const cancelled = status === "cancelled";
           const qty = Number(row.quantity);
           const counted = t("priceLine", { name, qty: n(qty) });
@@ -52,7 +55,7 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
               </div>
               {addon && (
                 <p className="g-small mt-0.5 text-xs tabular-nums">
-                  {tc("omrAmount", { amount: formatRate(Number(row.unit_price_omr)) })} {t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}
+                  {tc("omrAmount", { amount: formatRate(unitPrice) })} {t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}
                   {row.taxable && ` · ${t("beforeTaxes")}`}
                 </p>
               )}
@@ -60,14 +63,18 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
                 <p className="g-small mt-0.5 text-xs">{t("forRooms", { count: roomNos.length, list: roomNos.map(n).join(locale === "ar" ? "، " : ", ") })}</p>
               )}
               {addon?.kind === "meal" && addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
-              {row.note && (
-                <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                  <span className="font-semibold text-ink">{t("noteLabel")}:</span> {row.note}
-                </p>
+              {[row, back].map(
+                (r, i) =>
+                  r?.note && (
+                    <p key={r.id} className="mt-3 text-sm leading-relaxed text-ink-soft">
+                      <span className="font-semibold text-ink">{back ? t(i === 0 ? "car.noteUp" : "car.noteDown") : t("noteLabel")}:</span> {r.note}
+                    </p>
+                  )
               )}
               <p className={cn("mt-3 text-xs font-semibold", statusClass(status))}>{t(`status.${status}`)}</p>
               {!cancelled && addon?.slug === TRANSFER_UP_SLUG && <p className="g-body mt-3">{t("transferUpInstruction")}</p>}
-              {!cancelled && addon?.slug === TRANSFER_DOWN_SLUG && <p className="g-body mt-3">{t("transferDownInstruction")}</p>}
+              {!cancelled && (back || addon?.slug === TRANSFER_DOWN_SLUG) && <p className="g-body mt-3">{t("transferDownInstruction")}</p>}
+              {!cancelled && oneWay && <p className="mt-3 text-sm font-semibold leading-relaxed text-ink">{TRANSFER_NOT_INCLUDED[oneWay][locale]}</p>}
             </li>
           );
         })}
@@ -82,9 +89,18 @@ export interface AddonRoom {
   group_no?: number | null;
 }
 
-/** The same extra, asked for in several rooms and equally far along, as one entry. */
-function joinSame(rooms: AddonRoom[]): { row: BookingAddonRow; nights: number; roomNos: number[]; total: number }[] {
-  const out = new Map<string, { row: BookingAddonRow; nights: number; roomNos: number[]; total: number }>();
+interface Entry {
+  row: BookingAddonRow;
+  /** The drive back down, when `row` is the car up and both ways are booked. */
+  back?: BookingAddonRow;
+  nights: number;
+  roomNos: number[];
+  total: number;
+}
+
+/** The same extra, asked for in several rooms and equally far along, as one entry; so is a car both ways. */
+function joinSame(rooms: AddonRoom[]): Entry[] {
+  const out = new Map<string, Entry>();
   rooms.forEach((room, i) => {
     for (const row of room.addons ?? []) {
       const nights = Number(room.nights);
@@ -95,7 +111,12 @@ function joinSame(rooms: AddonRoom[]): { row: BookingAddonRow; nights: number; r
       else out.set(key, { row, nights, roomNos: [no], total: Number(row.total_omr) });
     }
   });
-  return Array.from(out.values());
+  return joinTransfers(
+    Array.from(out.values()),
+    (e) => e.row.addon?.slug,
+    (up, down) => Number(up.row.quantity) === Number(down.row.quantity) && up.row.status === down.row.status,
+    (up, down) => ({ ...up, back: down.row, total: up.total + down.total })
+  );
 }
 
 function statusClass(status: ReturnType<typeof asAddonStatus>): string {

@@ -71,7 +71,7 @@ export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMess
           ? {
               emoji: "🚙",
               title: pick(locale, { en: "Your 4WD pickup is booked", ar: "تم حجز سيارة الدفع الرباعي لاستقبالكم" }),
-              text: transferUpLine(locale),
+              text: transferUpLine(ctx, locale),
             }
           : {
               emoji: "🚙",

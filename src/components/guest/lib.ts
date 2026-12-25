@@ -2,6 +2,7 @@ import { bedChoiceText, cleanBedOptions, type BedType } from "@/lib/booking-engi
 import type { BkAddon, BkBookingAddon, BkRoomType } from "@/lib/database.types";
 import type { Locale } from "@/i18n/routing";
 import { roundOmr, type TaxSettings } from "@/lib/booking-engine/pricing";
+import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, TRANSFER_WAY_NAMES, addonNameOf, joinTransfers } from "@/lib/booking-engine/transfers";
 import type { QuoteAddonLine } from "@/lib/bk/types";
 import { hoursUntilCheckIn, muscatDateTime } from "@/lib/booking-engine/dates";
 
@@ -89,8 +90,7 @@ export type AddonKind = "activity" | "transfer" | "meal" | "other";
 export type AddonUnit = "per_person" | "per_car" | "per_booking" | "per_night";
 export type AddonStatus = "requested" | "confirmed" | "done" | "cancelled";
 
-export const TRANSFER_UP_SLUG = "transfer-up";
-export const TRANSFER_DOWN_SLUG = "transfer-down";
+export { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG };
 export const APEX_SLUG = "apex-zipline";
 
 export function asAddonKind(value: string): AddonKind {
@@ -143,7 +143,7 @@ export function localizeAddon(a: BkAddon, locale: Locale): LocalizedAddon {
     id: a.id,
     slug: a.slug,
     kind: asAddonKind(a.kind),
-    name: (ar ? a.name_ar : a.name_en) || a.name_en,
+    name: addonNameOf(a, locale),
     tagline: (ar ? a.tagline_ar : a.tagline_en) ?? a.tagline_en ?? "",
     description: (ar ? a.description_ar : a.description_en) ?? a.description_en ?? "",
     price: Number(a.price_omr),
@@ -173,16 +173,28 @@ export interface AddonPriceLine {
 
 /** Add-on lines of a live quote (bk_quote → `addons`). */
 export function quoteAddonLines(addons: QuoteAddonLine[], locale: Locale, nights?: number): AddonPriceLine[] {
-  return addons
+  const lines = addons
     .filter((a) => a.quantity > 0)
     .map((a) => ({
       key: a.slug,
-      name: (locale === "ar" ? a.name_ar : a.name_en) || a.name_en,
+      slug: a.slug,
+      name: addonNameOf(a, locale),
       quantity: a.quantity,
       ...(a.unit === "per_night" && nights ? { nights } : {}),
       ...(a.taxable ? { taxable: true } : {}),
       total: a.total,
     }));
+  return carsAsOne(lines, locale);
+}
+
+/** A car up and a car down read as one line, "both ways". */
+function carsAsOne(lines: (AddonPriceLine & { slug?: string })[], locale: Locale): AddonPriceLine[] {
+  return joinTransfers(
+    lines,
+    (l) => l.slug,
+    (up, down) => up.quantity === down.quantity && up.taxable === down.taxable,
+    (up, down) => ({ ...up, key: `${up.key}+${down.key}`, name: TRANSFER_WAY_NAMES.both[locale], total: roundOmr(up.total + down.total) })
+  ).map(({ slug: _slug, ...line }) => line);
 }
 
 /** The rooms' lines as one list: the same extra in several rooms is one line with the sum. */
@@ -214,14 +226,16 @@ export function liveBookingAddons<T extends { status: string }>(addons: T[] | un
 
 /** Add-on lines of a stored booking (bk_booking_addons with the catalogue row). */
 export function bookingAddonLines(addons: BookingAddonRow[] | undefined | null, locale: Locale, nights?: number): AddonPriceLine[] {
-  return liveBookingAddons(addons).map((a) => ({
+  const lines = liveBookingAddons(addons).map((a) => ({
     key: a.id,
+    slug: a.addon?.slug,
     name: a.addon ? localizeAddon(a.addon, locale).name : a.addon_id,
     quantity: Number(a.quantity),
     ...(a.addon?.unit === "per_night" && nights ? { nights } : {}),
     ...(a.taxable ? { taxable: true } : {}),
     total: Number(a.total_omr),
   }));
+  return carsAsOne(lines, locale);
 }
 
 /** The same for stored bookings: an extra of several rooms is one line, unless its nights or quantity differ. */

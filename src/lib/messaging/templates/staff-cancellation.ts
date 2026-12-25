@@ -7,7 +7,7 @@ import type { TemplateContext } from "../types";
 import { cancelledAndKept, cancelledInFreePeriod } from "./cancellation";
 import { whatsappLink } from "./context";
 import { renderEmail, type Block } from "./email-shell";
-import { addonLines, addonQuantityLabel, bedOf, guestName, longDate, nightsLabel, nightsOf, roomsLabel, typeName } from "./shared";
+import { addonLines, addonNote, addonQuantityLabel, bedOf, guestName, longDate, nightsLabel, nightsOf, roomsLabel, typeName } from "./shared";
 import { backOfficeBookingUrl, compactRange, guestsLine, muscatStamp, type StaffEmail } from "./staff-new-booking";
 
 /** What the manage page stores when the guest leaves the reason empty. */
@@ -97,7 +97,7 @@ export function buildStaffCancellation(ctx: TemplateContext, backOfficeUrl: stri
     blocks.push({ type: "paragraph", text: "**Add-ons cancelled with it**" });
     blocks.push({
       type: "details",
-      rows: addons.map((a) => ({ label: addonQuantityLabel(a, "en"), value: a.row.note?.trim() || "No longer needed" })),
+      rows: addons.map((a) => ({ label: addonQuantityLabel(a, "en"), value: addonNote(a, "en") || "No longer needed" })),
     });
   }
 

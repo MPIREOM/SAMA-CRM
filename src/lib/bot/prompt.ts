@@ -7,6 +7,7 @@
 
 import type { BkAddon, BkRoomType, Message } from "@/lib/database.types";
 import type { AllSettings } from "@/lib/bk/types";
+import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, addonNameOf } from "@/lib/booking-engine/transfers";
 import { parsePictureRecord, pictureNote } from "./picture-record";
 import { MAX_PICTURES_PER_REPLY, type HotelPicture } from "./pictures";
 
@@ -18,7 +19,7 @@ export interface BotKnowledge {
     BkRoomType,
     "slug" | "name_en" | "name_ar" | "max_adults" | "max_children" | "bed_config_en" | "bed_options" | "view_en" | "size_sqm" | "description_en" | "amenities"
   >[];
-  addons: Pick<BkAddon, "kind" | "name_en" | "name_ar" | "price_omr" | "unit" | "taxable" | "description_en" | "max_quantity">[];
+  addons: Pick<BkAddon, "slug" | "kind" | "name_en" | "name_ar" | "price_omr" | "unit" | "taxable" | "description_en" | "max_quantity">[];
   /** Pictures the assistant may send. */
   pictures: HotelPicture[];
   /** Public origin of the guest site, no trailing slash. */
@@ -132,11 +133,20 @@ ${k.roomTypes.map(roomLine).join("\n") || "- (none configured — hand over for 
 # Extras guests can add when booking
 ${
   k.addons
-    .map((a) => `- ${a.name_en} / ${a.name_ar}: OMR ${Number(a.price_omr).toFixed(3)} ${unitLabel(a)}${a.taxable ? ", before taxes and fees" : ""}.${a.description_en ? ` ${a.description_en.replace(/\s+/g, " ").trim()}` : ""}`)
+    .map((a) => `- ${addonNameOf(a, "en")} / ${addonNameOf(a, "ar")}: OMR ${Number(a.price_omr).toFixed(3)} ${unitLabel(a)}${a.taxable ? ", before taxes and fees" : ""}.${a.description_en ? ` ${a.description_en.replace(/\s+/g, " ").trim()}` : ""}`)
     .join("\n") || "- (none)"
 }
-Extras are chosen in the online booking form, under "Meals and extras".
+${carNote(k.addons)}Extras are chosen in the online booking form, under "Meals and extras".
 ${extra ? `\n# More facts from the hotel team\n${extra}\n` : ""}`;
+}
+
+/** One car is one drive: said with the price of both, so nobody books half a trip by mistake. */
+function carNote(addons: BotKnowledge["addons"]): string {
+  const up = addons.find((a) => a.slug === TRANSFER_UP_SLUG);
+  const down = addons.find((a) => a.slug === TRANSFER_DOWN_SLUG);
+  if (!up || !down) return "";
+  const both = Number(up.price_omr) + Number(down.price_omr);
+  return `The 4WD car is priced for one way. Both ways, up on arrival and back down after check-out, is OMR ${both.toFixed(3)} per car${up.taxable ? ", before taxes and fees" : ""}. When a guest asks about the car, say whether the price is one way or both ways.\n`;
 }
 
 /** The volatile part: today's date in hotel time, so "this weekend" resolves correctly. */

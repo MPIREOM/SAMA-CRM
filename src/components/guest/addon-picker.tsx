@@ -5,7 +5,8 @@ import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
+import { TRANSFER_NOT_INCLUDED, transferWay, type TransferWay } from "@/lib/booking-engine/transfers";
+import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
 import { Stepper } from "./stepper";
 import { ADDON_NOTE_MAX } from "./schemas";
 
@@ -13,7 +14,8 @@ import { ADDON_NOTE_MAX } from "./schemas";
 // quantity stepper and, once something is selected, a short note field
 // (preferred day, arrival time …). The parent owns the state, re-quotes on
 // change and sends the selection. With several rooms a meal is added to every
-// room; the numbers under it take single rooms out again.
+// room; the numbers under it take single rooms out again. The 4WD car is one row
+// for its two add-ons: one way up, one way down or both ways, each with its price.
 
 export interface AddonChoice {
   quantity: number;
@@ -53,12 +55,18 @@ export function AddonPicker({
   const locale = useLocale();
   const uid = useId();
   if (addons.length === 0) return null;
+  const up = addons.find((a) => a.slug === TRANSFER_UP_SLUG);
+  const down = addons.find((a) => a.slug === TRANSFER_DOWN_SLUG);
 
   return (
     <section aria-label={t("pickerTitle")}>
       <p className="g-small">{t("pickerHint")}</p>
       <ul className="mt-5 border-b border-ink-line">
         {addons.map((addon) => {
+          if (up && down && transferWay(addon.slug)) {
+            // One row, where the first of the two stands.
+            return addon === addons.find((a) => transferWay(a.slug)) ? <CarRow key="car" up={up} down={down} selection={selection} onChange={onChange} errors={errors} /> : null;
+          }
           const choice = selection[addon.slug] ?? { quantity: 0, note: "" };
           const selected = choice.quantity > 0;
           const noteId = `${uid}-${addon.slug}-note`;
@@ -188,5 +196,137 @@ export function AddonPicker({
       </ul>
       <p className="g-small mt-4 text-xs">{t("pickerFootnote")}</p>
     </section>
+  );
+}
+
+const WAYS: TransferWay[] = ["both", "up", "down"];
+
+/** The 4WD car: the way first, then how many cars, then what we should know about each drive. */
+function CarRow({
+  up,
+  down,
+  selection,
+  onChange,
+  errors,
+}: {
+  up: LocalizedAddon;
+  down: LocalizedAddon;
+  selection: AddonSelectionMap;
+  onChange: (slug: string, choice: AddonChoice) => void;
+  errors?: Record<string, string>;
+}) {
+  const t = useTranslations("addons");
+  const tc = useTranslations("common");
+  const locale = useLocale() === "ar" ? "ar" : "en";
+  const uid = useId();
+  const upChoice = selection[up.slug] ?? { quantity: 0, note: "" };
+  const downChoice = selection[down.slug] ?? { quantity: 0, note: "" };
+  const way: TransferWay | null = upChoice.quantity > 0 ? (downChoice.quantity > 0 ? "both" : "up") : downChoice.quantity > 0 ? "down" : null;
+  const cars = Math.max(upChoice.quantity, downChoice.quantity);
+  const most = Math.min(up.maxQuantity, down.maxQuantity);
+  const priceOf = (w: TransferWay) => (w === "down" ? 0 : up.price) + (w === "up" ? 0 : down.price);
+  const set = (next: TransferWay | null, count: number) => {
+    onChange(up.slug, { ...upChoice, quantity: next && next !== "down" ? count : 0 });
+    onChange(down.slug, { ...downChoice, quantity: next && next !== "up" ? count : 0 });
+  };
+  const drives = [
+    { addon: up, choice: upChoice, label: t("car.noteUp") },
+    { addon: down, choice: downChoice, label: t("car.noteDown") },
+  ];
+
+  return (
+    <li className="relative border-t border-ink-line py-6">
+      <span aria-hidden="true" className={cn("g-select-bar", way && "is-on")} />
+      <div className="flex gap-5">
+        <div className="g-frame hidden h-20 w-24 rounded-[14px] shrink-0 sm:block">
+          <Image src={up.image} alt="" fill sizes="96px" className={cn("object-cover transition-[filter] duration-600", !way && "saturate-[0.85]")} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <p id={`${uid}-name`} className="g-h4">
+              {t("car.title")}
+            </p>
+            <p className="g-small shrink-0">
+              {t("unit.per_car")}
+              {up.taxable && `${locale === "ar" ? "،" : ","} ${t("beforeTaxes")}`}
+            </p>
+          </div>
+          <p className="g-body mt-2">{t("car.body")}</p>
+
+          <div className="mt-4 grid gap-2.5" role="group" aria-label={t("car.choose")}>
+            {WAYS.map((w) => (
+              // A second press takes the car out again.
+              <button key={w} type="button" aria-pressed={way === w} onClick={() => set(way === w ? null : w, Math.max(1, cars))} className="g-toggle g-toggle-sm w-full !justify-between gap-4 text-start">
+                <span className="flex items-center gap-2">
+                  {way === w && <Check className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />}
+                  {t(`car.${w}`)}
+                </span>
+                <span className="shrink-0 whitespace-nowrap tabular-nums">{tc("omrAmount", { amount: formatRate(priceOf(w)) })}</span>
+              </button>
+            ))}
+          </div>
+
+          <div aria-live="polite">
+            {(way === "up" || way === "down") && <p className="g-enter mt-3 text-sm font-semibold leading-relaxed text-ink">{TRANSFER_NOT_INCLUDED[way][locale]}</p>}
+          </div>
+
+          {way && (
+            <div className="g-enter mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <p className="g-small text-ink tabular-nums">
+                <span id={`${uid}-cars`}>{t("car.cars")}</span>
+                {cars > 1 && ` · ${tc("omrAmount", { amount: formatRate(priceOf(way) * cars) })}`}
+              </p>
+              <Stepper
+                id={`${uid}-qty`}
+                labelledBy={`${uid}-cars`}
+                value={cars}
+                min={1}
+                max={most}
+                onChange={(count) => set(way, count)}
+                labels={{ less: t("car.fewer"), more: t("car.more"), value: t("car.cars") }}
+              />
+            </div>
+          )}
+
+          {drives.map(({ addon, choice, label }) => {
+            const id = `${uid}-${addon.slug}-note`;
+            const error = errors?.[addon.slug];
+            return (
+              addon.requiresNote && (
+                <div key={addon.slug} className={cn("g-collapse -mx-1", choice.quantity > 0 && "is-open")}>
+                  <div className="px-1 pb-1">
+                    <div className="mt-5">
+                      <label htmlFor={id} className="g-label">
+                        {label}
+                      </label>
+                      <input
+                        id={id}
+                        type="text"
+                        maxLength={ADDON_NOTE_MAX}
+                        value={choice.note}
+                        onChange={(e) => onChange(addon.slug, { ...choice, note: e.target.value })}
+                        autoComplete="off"
+                        aria-describedby={`${id}-hint`}
+                        aria-invalid={!!error}
+                        className="g-input"
+                      />
+                      {error ? (
+                        <p className="g-error" role="alert">
+                          {error}
+                        </p>
+                      ) : (
+                        <p id={`${id}-hint`} className="g-hint">
+                          {addon.noteHint || t("noteHint")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            );
+          })}
+        </div>
+      </div>
+    </li>
   );
 }

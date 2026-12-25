@@ -19,7 +19,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { createStaffBooking, createStaffChannelBooking, freeRooms, quotePreview, type FreeRoom } from "@/app/(crm)/(app)/reservations/actions";
 import { InlineAlert } from "../load-error";
-import { STAFF_SOURCES, addonUnitLabel, fmtDate, fmtMoney, fmtRounding, fmtTotal, localName, sourceLabel, nightsLabel } from "../shared";
+import { STAFF_SOURCES, addonLabel, addonUnitLabel, fmtDate, fmtMoney, fmtRounding, fmtTotal, localName, sourceLabel, nightsLabel } from "../shared";
 import type { AddonOption } from "./booking-addons";
 import { asBedType, bedLabel, cleanBedOptions, sortRoomsForBed, type BedType } from "@/lib/booking-engine/beds";
 
@@ -527,15 +527,15 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
                         <div className="flex flex-wrap items-center gap-3">
                           <AddonIcon kind={a.kind} />
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-maroon-900">{localName(a, lang)}</p>
+                            <p className="font-semibold text-maroon-900">{addonLabel(a, lang)}</p>
                             <p className="text-xs text-maroon-500">
                               {fmtMoney(a.price_omr, lang)} {addonUnitLabel(a.unit, lang, a.kind)} · {STR.max[lang]} {a.max_quantity}
                             </p>
                           </div>
-                          <div className="inline-flex items-center rounded-lg border border-maroon-200 bg-white" role="group" aria-label={localName(a, lang)}>
+                          <div className="inline-flex items-center rounded-lg border border-maroon-200 bg-white" role="group" aria-label={addonLabel(a, lang)}>
                             <button
                               type="button"
-                              aria-label={`${STR.decrease[lang]} — ${localName(a, lang)}`}
+                              aria-label={`${STR.decrease[lang]} — ${addonLabel(a, lang)}`}
                               disabled={pick.quantity <= 0}
                               onClick={() => setPick(a.id, { quantity: Math.max(0, pick.quantity - 1) })}
                               className="flex h-9 w-9 items-center justify-center text-maroon-700 hover:bg-maroon-50 disabled:opacity-40"
@@ -547,7 +547,7 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
                             </span>
                             <button
                               type="button"
-                              aria-label={`${STR.increase[lang]} — ${localName(a, lang)}`}
+                              aria-label={`${STR.increase[lang]} — ${addonLabel(a, lang)}`}
                               disabled={pick.quantity >= a.max_quantity}
                               onClick={() => setPick(a.id, { quantity: Math.min(a.max_quantity, pick.quantity + 1) })}
                               className="flex h-9 w-9 items-center justify-center text-maroon-700 hover:bg-maroon-50 disabled:opacity-40"
@@ -650,7 +650,7 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
                         {quote.addons.map((a) => (
                           <div key={a.addon_id} className="flex justify-between text-xs">
                             <dt className="text-maroon-500">
-                              {lang === "ar" ? a.name_ar : a.name_en} {a.unit === "per_night" && a.quantity === 1 ? "" : `×${a.quantity}`}
+                              {addonLabel(a, lang)} {a.unit === "per_night" && a.quantity === 1 ? "" : `×${a.quantity}`}
                               {a.unit === "per_night" ? ` · ${nightsLabel(quote.nights, lang)}` : ""}
                             </dt>
                             <dd>{fmtMoney(a.total, lang)}</dd>

@@ -14,6 +14,7 @@ import { formatTotal, nightsBetween, type TaxSettings } from "@/lib/booking-engi
 import type { QuoteResult } from "@/lib/bk/types";
 import { cn } from "@/lib/utils";
 import type { CreateBookingState, QuoteState } from "@/app/[locale]/(guest)/book/[slug]/actions";
+import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, TRANSFER_WAY_NAMES, joinTransfers } from "@/lib/booking-engine/transfers";
 import { AddonPicker, roomsWith, type AddonChoice, type AddonSelectionMap } from "./addon-picker";
 import { PriceSummary, type PriceLines } from "./price-summary";
 import { useTryAgain } from "./use-try-again";
@@ -141,6 +142,9 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
           })
           .filter(([, choice]) => choice.quantity > 0)
       );
+      // The car's two drives go by one number of cars.
+      const [up, down] = [known[TRANSFER_UP_SLUG], known[TRANSFER_DOWN_SLUG]];
+      if (up && down) up.quantity = down.quantity = Math.max(up.quantity, down.quantity);
       setAddonSel(known);
       setPromo(saved.promoCode.trim().toUpperCase());
       if (saved.email || saved.specialRequests || saved.promoCode) setMoreOpen(true);
@@ -306,7 +310,12 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
     addons: groupAddonLines(quotes.map((q) => q.addons ?? []), locale, nights),
     ...(several ? { rooms: rooms.map(({ room }, i) => ({ name: room.name, amount: quotes[i].room_subtotal, nightly: quotes[i].nightly })) } : {}),
   };
-  const chosen = addons.filter((a) => (addonSel[a.slug]?.quantity ?? 0) > 0);
+  const chosen = joinTransfers(
+    addons.filter((a) => (addonSel[a.slug]?.quantity ?? 0) > 0),
+    (a) => a.slug,
+    () => true,
+    (up) => ({ ...up, name: TRANSFER_WAY_NAMES.both[locale] })
+  );
   const total = tc("omrAmount", { amount: formatTotal(priceLines.total) });
   const guestsOf = (r: Pick<RoomPick, "adults" | "children">) => (
     <>

@@ -471,9 +471,23 @@
       "per_rider": "per rider",
       "per_person": "per person",
       "per_car": "per car",
+      "per_car_one_way": "per car, one way",
       "per_booking": "per booking",
       "per_night": "per night",
       "per_room_night": "per room, per night"
+    },
+    "car": {
+      "title": "4WD car",
+      "body": "Between the Birkat Al Mouz checkpoint and the hotel. Up to 4 guests per car.",
+      "choose": "Which way do you need the car?",
+      "up": "One way, up to the hotel",
+      "down": "One way, back down",
+      "both": "Both ways",
+      "cars": "Number of cars",
+      "fewer": "One car fewer",
+      "more": "One car more",
+      "noteUp": "For the drive up",
+      "noteDown": "For the drive back down"
     },
     "maxQuantity": "Up to {n} per booking",
     "decrease": "Remove one — {name}",

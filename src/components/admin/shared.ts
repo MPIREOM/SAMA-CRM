@@ -12,6 +12,7 @@ import type {
   BkScheduledStatus,
 } from "@/lib/database.types";
 import { formatOmr, formatTotal, roundOmr, roundTotal, type NightlyRate, type TaxSettings } from "@/lib/booking-engine/pricing";
+import { TRANSFER_WAY_NAMES, addonNameOf, joinTransfers } from "@/lib/booking-engine/transfers";
 
 /** Result contract for every back-office server action. Never throws to the client. */
 export type ActionResult<T = undefined> =
@@ -357,6 +358,11 @@ export function isTransferAddon(a: { kind?: string | null; slug?: string | null 
   return a?.kind === "transfer";
 }
 
+/** An add-on's name on the staff site: the car says whether it is one way. */
+export function addonLabel(a: { slug?: string | null; name_en: string; name_ar?: string | null }, lang: Lang): string {
+  return addonNameOf(a, lang);
+}
+
 /** Line total as bk_quote computes it: per_night lines multiply by the nights. */
 export function addonLineOmr(unitPrice: number, quantity: number, unit: string | null | undefined, nights: number): number {
   const units = unit === "per_night" ? quantity * nights : quantity;
@@ -417,11 +423,15 @@ export function bookingMoneyWithAddons(
 }
 
 /** "APEX Zipline ×2; 4WD transfer up ×1" — live (non-cancelled) lines only. */
-export function addonsSummary(lines: { quantity: number; status: string; addon: { name_en: string; unit?: string } | null }[]): string {
-  return lines
-    .filter((l) => l.status !== "cancelled")
+export function addonsSummary(lines: { quantity: number; status: string; addon: { slug?: string; name_en: string; unit?: string } | null }[]): string {
+  return joinTransfers(
+    lines.filter((l) => l.status !== "cancelled"),
+    (l) => l.addon?.slug,
+    (up, down) => up.quantity === down.quantity,
+    (up) => ({ ...up, addon: { name_en: TRANSFER_WAY_NAMES.both.en } })
+  )
     .map((l) => {
-      const name = l.addon?.name_en ?? "?";
+      const name = l.addon ? addonNameOf(l.addon, "en") : "?";
       if (l.addon?.unit !== "per_night") return `${name} ×${l.quantity}`;
       return l.quantity > 1 ? `${name} ×${l.quantity} each night` : `${name} each night`;
     })

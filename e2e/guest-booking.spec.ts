@@ -98,7 +98,7 @@ test.describe("guest booking", () => {
     await taxLine.locator("summary").click();
     await expect(taxLine.getByText(/^VAT \(/)).toBeVisible();
 
-    // Add-ons: APEX Zipline × 2 (+ note) and 4WD transfer up × 1 (+ note).
+    // Add-ons: APEX Zipline × 2 (+ note) and a 4WD car one way up (+ note).
     await page.locator("form summary").filter({ hasText: /^Meals and extras/ }).click();
     const apexCard = page.locator("li").filter({ has: page.getByRole("group", { name: "APEX Zipline" }) });
     await expect(apexCard.getByText(/OMR 5 per rider/)).toBeVisible();
@@ -108,19 +108,18 @@ test.describe("guest booking", () => {
     await expect(apexCard.locator("output")).toHaveText("2");
     await apexCard.getByLabel("Tell us more").fill("Arrival day, afternoon — one rider is 14");
 
-    const transferCard = page.locator("li").filter({ has: page.getByRole("group", { name: /4WD transfer up/ }) });
-    await expect(transferCard.getByText(/OMR 15 per car/)).toBeVisible();
-    await transferCard.getByRole("button", { name: /^Add one — 4WD transfer up/ }).click();
+    const transferCard = page.locator("li").filter({ has: page.getByRole("group", { name: "Which way do you need the car?" }) });
+    await expect(transferCard.getByRole("button", { name: /Both ways\s*OMR 30/ })).toBeVisible();
+    await transferCard.getByRole("button", { name: /One way, up to the hotel\s*OMR 15/ }).click();
+    await expect(transferCard.getByText("One way only: the drive back down isn't included.")).toBeVisible();
     await expect(transferCard.locator("output")).toHaveText("1");
-    await transferCard.getByLabel("Tell us more").fill("Arriving at the checkpoint around 1 PM, 3 guests");
-    // Stepper never goes below zero: the − button is disabled at 0 and the + button at max_quantity.
-    await expect(page.getByRole("button", { name: /^Remove one — 4WD transfer down/ })).toBeDisabled();
+    await transferCard.getByLabel("For the drive up").fill("Arriving at the checkpoint around 1 PM, 3 guests");
 
     // The quote re-runs with the add-ons: one line each, a subtotal and the grand total = room + 25.
     await expect(confirm).toBeEnabled({ timeout: 20_000 });
     await expect(priceBlock.getByTestId("price-addon")).toHaveCount(2);
     await expect(priceBlock.getByText("APEX Zipline × 2", { exact: true })).toBeVisible();
-    await expect(priceBlock.getByText(/4WD transfer up — Birkat Al Mouz to the hotel × 1/)).toBeVisible();
+    await expect(priceBlock.getByText(/4WD car, one way up to the hotel × 1/)).toBeVisible();
     const addonLines = priceBlock.getByTestId("price-addon");
     await expect(addonLines.nth(0).locator("[data-amount]")).toHaveText("OMR 10");
     await expect(addonLines.nth(1).locator("[data-amount]")).toHaveText("OMR 15");
@@ -143,7 +142,7 @@ test.describe("guest booking", () => {
     const yourAddons = page.getByRole("region", { name: "Your add-ons" });
     await expect(yourAddons).toBeVisible();
     await expect(yourAddons.getByText("APEX Zipline × 2")).toBeVisible();
-    await expect(yourAddons.getByText(/4WD transfer up — Birkat Al Mouz to the hotel × 1/)).toBeVisible();
+    await expect(yourAddons.getByText(/4WD car, one way up to the hotel × 1/)).toBeVisible();
     await expect(yourAddons.getByText("Arrival day, afternoon — one rider is 14")).toBeVisible();
     await expect(yourAddons.getByText("Requested — we will confirm by WhatsApp")).toHaveCount(2);
     await expect(yourAddons.getByText(/Park at the Birkat Al Mouz checkpoint car park/)).toBeVisible();

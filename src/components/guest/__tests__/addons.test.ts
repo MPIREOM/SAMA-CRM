@@ -122,6 +122,10 @@ describe("extras of several rooms", () => {
       { key: "transfer-up", name: "Transfer", quantity: 1, taxable: true, total: 15 },
     ]);
   });
+  it("a car up and a car down are one line, both ways", () => {
+    const back = { slug: "transfer-down", name_en: "Transfer down", name_ar: "نقل", quantity: 1, unit: "per_car", taxable: true, total: 15 } as never;
+    expect(groupAddonLines([[breakfast, ride, back], []], "en", 1)[1]).toEqual({ key: "transfer-up+transfer-down", name: "4WD car, both ways", quantity: 1, taxable: true, total: 30 });
+  });
   it("a booking of one room keeps its lines as they were", () => {
     expect(groupAddonLines([[breakfast]], "en", 2)[0]).toEqual({ key: "breakfast", name: "Breakfast", quantity: 1, nights: 2, taxable: true, total: 10 });
     expect(groupBookingAddonLines([{ addons: undefined, nights: 2 }], "en")).toEqual([]);

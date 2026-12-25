@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { addBookingAddon, setBookingAddonStatus } from "@/app/(crm)/(app)/reservations/actions";
-import { ADDON_TRANSITIONS, addonStatusLabel, addonStatusVariant, addonUnitLabel, fmtMoney, localName } from "../shared";
+import { ADDON_TRANSITIONS, addonLabel, addonStatusLabel, addonStatusVariant, addonUnitLabel, fmtMoney, localName } from "../shared";
 
 /** Catalogue entry offered in the "Add add-on" control. */
 export type AddonOption = Pick<
@@ -115,7 +115,7 @@ export function BookingAddonsCard({
           <ul className="divide-y divide-maroon-100">
             {lines.map((l) => {
               const allowed = live ? ADDON_TRANSITIONS[l.status as keyof typeof ADDON_TRANSITIONS] ?? [] : [];
-              const name = l.addon ? localName(l.addon, lang) : l.addon_id;
+              const name = l.addon ? addonLabel(l.addon, lang) : l.addon_id;
               return (
                 <li key={l.id} data-testid="booking-addon-line" data-status={l.status} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2">
                   <LineIcon kind={l.addon?.kind} />
@@ -186,7 +186,7 @@ export function BookingAddonsCard({
                 >
                   {catalogue.map((a) => (
                     <option key={a.id} value={a.id} disabled={taken.has(a.id)}>
-                      {localName(a, lang)} · {fmtMoney(a.price_omr, lang)} {addonUnitLabel(a.unit, lang, a.kind)}
+                      {addonLabel(a, lang)} · {fmtMoney(a.price_omr, lang)} {addonUnitLabel(a.unit, lang, a.kind)}
                       {taken.has(a.id) ? " ✓" : ""}
                     </option>
                   ))}

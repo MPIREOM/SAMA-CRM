@@ -54,7 +54,7 @@ describe("WhatsApp template parameters", () => {
     expect(whatsapp.params).toEqual([
       "Ahmed Al Nabhani",
       "SAMA-26-K7P3QX",
-      "Deluxe Room, Mountain & Sunset View, Twin beds",
+      "Deluxe Room, Mountain & Sunset View, Twin beds + 4WD car, one way up to the hotel",
       "Thu, 17 Sep 2026",
       "Sat, 19 Sep 2026",
       "2",
@@ -68,7 +68,7 @@ describe("WhatsApp template parameters", () => {
   it("confirmation (ar) uses the Arabic room name and an Arabic long date with Latin digits", () => {
     const ctx = sampleContext("ar");
     const { whatsapp } = buildMessage("confirmation", ctx, "ar");
-    expect(whatsapp.params[2]).toBe("غرفة ديلوكس بإطلالة على الجبل، سريران منفصلان");
+    expect(whatsapp.params[2]).toBe("غرفة ديلوكس بإطلالة على الجبل، سريران منفصلان + سيارة دفع رباعي، اتجاه واحد صعوداً إلى الفندق");
     expect(whatsapp.params[3]).toMatch(/2026/);
     expect(whatsapp.params[3]).toMatch(/سبتمبر/);
     expect(whatsapp.params[6]).toBe("180");
@@ -76,7 +76,7 @@ describe("WhatsApp template parameters", () => {
 
   it("the room parameter carries the bed layout only when the guest chose one", () => {
     const ctx = sampleContext("en");
-    const plain = { ...ctx, booking: { ...ctx.booking, bed_preference: null } };
+    const plain = { ...ctx, booking: { ...ctx.booking, bed_preference: null, addons: [] } };
     expect(buildMessage("confirmation", plain, "en").whatsapp.params[2]).toBe("Deluxe Room, Mountain & Sunset View");
     expect(mail("confirmation", plain, "en").text).not.toMatch(/twin beds/i);
     expect(mail("confirmation", ctx, "en").text).toContain("twin beds");
@@ -159,7 +159,7 @@ describe("Emails", () => {
     const ctx = sampleContext("en");
     const email = mail("confirmation", ctx, "en");
     expect(email.html).toContain("APEX Zipline × 2 — Arrival day, afternoon");
-    expect(email.html).toContain("4WD transfer up — Birkat Al Mouz to the hotel × 1");
+    expect(email.html).toContain("4WD car, one way up to the hotel × 1");
     expect(email.html).toContain("Add-ons (paid at the hotel)");
     expect(email.html).toContain("25.000");
     expect(email.html).toContain("Your 4WD pickup at the Birkat Al Mouz checkpoint is booked");
@@ -191,8 +191,22 @@ describe("Emails", () => {
     ctx.booking.addons = (ctx.booking.addons ?? []).map((a) => (a.addon?.slug === "transfer-up" ? { ...a, status: "cancelled" } : a));
     const email = mail("confirmation", ctx, "en");
     expect(email.html).toContain("APEX Zipline × 2");
-    expect(email.html).not.toContain("4WD transfer up");
+    expect(email.html).not.toContain("4WD car");
     expect(email.html).not.toContain("pickup at the Birkat Al Mouz checkpoint is booked");
+  });
+
+  it("a car up alone says one way; up and down read as one car, both ways", () => {
+    const ctx = sampleContext("en");
+    const one = mail("confirmation", ctx, "en");
+    expect(one.html).toContain("4WD car, one way up to the hotel");
+    expect(one.html).toContain("One way only: the drive back down");
+    const up = (ctx.booking.addons ?? []).find((a) => a.addon?.slug === "transfer-up")!;
+    ctx.booking.addons = [up, { ...up, id: "back", addon: { ...up.addon!, slug: "transfer-down" } }];
+    const both = buildMessage("confirmation", ctx, "en");
+    expect(both.email!.html).toContain("4WD car, both ways");
+    expect(both.email!.html).not.toContain("one way");
+    expect(both.email!.html).not.toContain("One way only");
+    expect(both.whatsapp.params[2]).toContain("+ 4WD car, both ways");
   });
 
   it("confirmation email shows the discount line only when there is one", () => {
@@ -222,7 +236,7 @@ describe("Emails", () => {
     expect(email.html).toContain("Your 4WD pickup is booked");
     expect(email.html).toContain("we will confirm the time on WhatsApp");
     expect(email.html).not.toContain("4WD is mandatory");
-    expect(email.html).toContain("APEX Zipline × 2 · 4WD transfer up — Birkat Al Mouz to the hotel × 1");
+    expect(email.html).toContain("APEX Zipline × 2 · 4WD car, one way up to the hotel × 1");
     expect(email.text).toContain("Add-ons: APEX Zipline × 2");
   });
 

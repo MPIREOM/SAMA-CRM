@@ -72,7 +72,7 @@ describe("staff new-booking email", () => {
       // add-ons with notes and status
       expect(body).toContain("APEX Zipline × 2");
       expect(body).toContain("Arrival day, afternoon · requested — confirm with the guest · OMR 10.000");
-      expect(body).toContain("4WD transfer up — Birkat Al Mouz to the hotel × 1");
+      expect(body).toContain("4WD car, one way up to the hotel × 1");
       // requests
       expect(body).toContain("High floor if possible");
       // money — same rows as the guest's confirmation
