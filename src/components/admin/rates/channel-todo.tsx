@@ -32,6 +32,8 @@ const STR = {
   ticked: { en: "Ticked", ar: "تم" },
   more: { en: "Show all", ar: "عرض الكل" },
   to: { en: "to", ar: "إلى" },
+  night: { en: "Night of", ar: "ليلة" },
+  nights: { en: "Nights of", ar: "ليالي" },
 } satisfies Strings;
 
 const FIRST = 8;
@@ -89,7 +91,7 @@ export function ChannelTodoCard({ todo, types }: { todo: ChannelTodo; types: Rat
   };
   const when = (t: ChannelTask): string => {
     const days = t.weekdays ? ` · ${t.weekdays.map((d) => WEEKDAYS[d]?.[lang] ?? d).join(lang === "ar" ? "، " : ", ")}` : "";
-    return (t.start === t.end ? fmtDate(t.start, lang) : `${fmtDate(t.start, lang)} ${STR.to[lang]} ${fmtDate(t.end, lang)}`) + days;
+    return (t.start === t.end ? `${STR.night[lang]} ${fmtDate(t.start, lang)}` : `${STR.nights[lang]} ${fmtDate(t.start, lang)} ${STR.to[lang]} ${fmtDate(t.end, lang)}`) + days;
   };
 
   return (

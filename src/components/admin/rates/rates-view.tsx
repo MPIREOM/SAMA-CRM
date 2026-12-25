@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, ChevronLeft, ChevronRight, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
@@ -143,6 +143,22 @@ export function RatesView({
   const [stopOpen, setStopOpen] = useState(false);
 
   const days = useMemo(() => monthDays(month), [month]);
+  // Open the current month on today, not on nights gone by.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const todayRef = useRef<HTMLTableCellElement>(null);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const cell = todayRef.current;
+    const names = grid.querySelector("th");
+    if (!cell || !names) grid.scrollLeft = 0;
+    else {
+      const rtl = getComputedStyle(grid).direction === "rtl";
+      const c = cell.getBoundingClientRect();
+      const n = names.getBoundingClientRect();
+      grid.scrollLeft += rtl ? c.right - n.left : c.left - n.right;
+    }
+  }, [month, lang]);
   const planLikes: RatePlanLike[] = useMemo(() => plans, [plans]);
   const typeById = new Map(types.map((t) => [t.id, t]));
 
@@ -231,7 +247,7 @@ export function RatesView({
             const edit = baseEdits[t.id];
             const dirty = edit !== undefined && Number(edit) !== t.base_rate_omr;
             return (
-              <div key={t.id} className={cn("flex items-center gap-2 rounded-lg border border-maroon-100 px-3 py-2", !t.is_active && "opacity-60")}>
+              <div key={t.id} className={cn("flex min-w-0 items-center gap-2 rounded-lg border border-maroon-100 px-3 py-2", !t.is_active && "opacity-60")}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-maroon-900">{localName(t, lang)}</p>
                   <p className="text-[11px] text-maroon-400">{STR.perNight[lang]}</p>
@@ -322,7 +338,7 @@ export function RatesView({
             </div>
           )}
         </div>
-        <div className="overflow-x-auto scrollbar-thin">
+        <div ref={gridRef} className="overflow-x-auto scrollbar-thin">
           <table className="w-full border-collapse text-[11px]">
             <thead>
               <tr className="bg-maroon-50 text-maroon-500">
@@ -332,6 +348,7 @@ export function RatesView({
                   return (
                     <th
                       key={d}
+                      ref={d === today ? todayRef : undefined}
                       className={cn(
                         "min-w-[2.6rem] px-1 py-1.5 text-center font-semibold leading-tight",
                         d === today && "bg-gold-100 text-maroon-900",
@@ -348,7 +365,7 @@ export function RatesView({
             <tbody className="divide-y divide-maroon-100">
               {types.map((t) => (
                 <tr key={t.id} className={cn(!t.is_active && "opacity-50")}>
-                  <td className="sticky start-0 z-10 whitespace-nowrap bg-white px-3 py-1.5 font-semibold text-maroon-900">{localName(t, lang)}</td>
+                  <td className="sticky start-0 z-10 w-32 min-w-[8rem] max-w-[8rem] bg-white px-3 py-1.5 font-semibold leading-tight text-maroon-900 sm:w-auto sm:max-w-none sm:whitespace-nowrap">{localName(t, lang)}</td>
                   {days.map((d) => {
                     const rate = effectiveRate(t.base_rate_omr, planLikes, t.id, d);
                     const stop = stopSellFor(t.id, d);
