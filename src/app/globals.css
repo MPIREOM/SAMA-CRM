@@ -251,7 +251,7 @@
   .g-btn-gold {
     background-color: theme("colors.gold.500");
   }
-  :is(.g-btn-primary, .g-btn-gold).w-full {
+  :where(.g-btn-primary, .g-btn-gold).w-full {
     display: flex;
     margin-inline: auto;
   }
