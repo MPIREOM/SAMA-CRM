@@ -150,8 +150,6 @@
     "eyebrow": "Availability",
     "title": "Your stay",
     "summary": "{checkIn} → {checkOut}",
-    "edit": "Edit",
-    "close": "Close",
     "resultsTitle": "Available for your dates",
     "resultsIntro": "Prices for {nights} · {guests}. Taxes are shown as separate lines.",
     "guestsSummary": "{adults, plural, one {1 adult} other {{a} adults}}{children, plural, =0 {} one {, 1 child} other {, {c} children}}",
@@ -186,10 +184,7 @@
       "unknown": "We could not load availability just now. Please try again in a moment."
     },
     "payAtHotel": "Pay at the hotel — nothing is charged now",
-    "weekendNote": "Thursday and Friday nights are priced higher.",
-    "checkInLabel": "Check-in",
-    "checkOutLabel": "Check-out",
-    "guestsLabel": "Guests"
+    "weekendNote": "Thursday and Friday nights are priced higher."
   },
   "booking": {
     "eyebrow": "Booking",

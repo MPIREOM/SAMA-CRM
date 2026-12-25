@@ -48,14 +48,6 @@ export default async function BookPage({ params, searchParams }: Props) {
   const rooms = roomTypes.map((rt) => ({ room: localizeRoom(rt, locale), avail: rows.get(rt.id) ?? null }));
   const bookable = rooms.filter((r) => r.avail && r.avail.available_count > 0 && r.avail.min_stay_ok && r.avail.fits_capacity);
   const nothing = result.error === null && bookable.length === 0;
-  const widget = {
-    today,
-    maxNights: settings.booking.max_nights,
-    maxAdvanceDays: settings.booking.max_advance_days,
-    checkInTime: settings.times.check_in,
-    checkOutTime: settings.times.check_out,
-  };
-
   const shifts = [-2, -1, 1, 2]
     .map((d) => ({ d, q: shiftQuery(query, d, today, settings.booking.max_advance_days) }))
     .filter((s): s is { d: number; q: SearchQuery } => s.q !== null);
@@ -69,7 +61,7 @@ export default async function BookPage({ params, searchParams }: Props) {
         </Reveal>
 
         <Reveal delay={120} className="mt-8 sm:mt-10">
-          <SearchSummary query={query} locale={locale} widget={widget} defaultOpen={result.error !== null} />
+          <SearchSummary query={query} locale={locale} today={today} maxNights={settings.booking.max_nights} maxAdvanceDays={settings.booking.max_advance_days} />
         </Reveal>
 
         {fallback && (

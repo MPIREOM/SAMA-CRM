@@ -150,8 +150,6 @@
     "eyebrow": "التوفر",
     "title": "إقامتكم",
     "summary": "{checkIn} ← {checkOut}",
-    "edit": "تعديل",
-    "close": "إغلاق",
     "resultsTitle": "المتاح لتواريخكم",
     "resultsIntro": "{nights} · {guests}. الأسعار أدناه لكامل الإقامة، وتُعرض الضرائب كبنود منفصلة.",
     "guestsSummary": "{adults, plural, one {بالغ واحد} two {بالغان} few {{a} بالغين} many {{a} بالغاً} other {{a} بالغ}}{children, plural, =0 {} one {، وطفل واحد} two {، وطفلان} few {، و{c} أطفال} many {، و{c} طفلاً} other {، و{c} طفل}}",
@@ -186,10 +184,7 @@
       "unknown": "تعذّر تحميل التوفر حالياً. يرجى المحاولة مجدداً بعد قليل."
     },
     "payAtHotel": "الدفع في الفندق — لا يُخصم أي مبلغ الآن",
-    "weekendNote": "ليالي الخميس والجمعة بسعر أعلى.",
-    "checkInLabel": "الوصول",
-    "checkOutLabel": "المغادرة",
-    "guestsLabel": "الضيوف"
+    "weekendNote": "ليالي الخميس والجمعة بسعر أعلى."
   },
   "booking": {
     "eyebrow": "الحجز",

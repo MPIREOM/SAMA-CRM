@@ -6,15 +6,15 @@ export default function BookLoading() {
       <div className="g-container">
         <div className="g-skeleton h-3 w-24" />
         <div className="g-skeleton mt-6 h-12 w-1/2 max-w-sm sm:h-16" />
-        <div className="g-card mt-8 grid grid-cols-2 divide-ink-line sm:mt-10 md:grid-cols-[1.2fr_1.2fr_1fr_auto] md:divide-x">
-          {Array.from({ length: 3 }).map((_, i) => (
+        <div className="g-card mt-8 grid grid-cols-2 divide-ink-line sm:mt-10 md:grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr_auto] md:divide-x">
+          {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="space-y-2.5 px-5 py-4">
               <div className="g-skeleton h-2.5 w-14" />
-              <div className="g-skeleton h-5 w-32" />
+              <div className="g-skeleton h-5 w-4/5" />
             </div>
           ))}
-          <div className="flex items-center px-5 py-3">
-            <div className="g-skeleton h-10 w-24" />
+          <div className="col-span-2 flex min-h-9 items-center border-t border-ink-line px-4 py-2 sm:px-5 md:col-span-1 md:min-w-[8rem] md:border-t-0">
+            <div className="g-skeleton h-3 w-14" />
           </div>
         </div>
         <div className="mt-14 border-t border-ink-line pt-10 sm:mt-16">
