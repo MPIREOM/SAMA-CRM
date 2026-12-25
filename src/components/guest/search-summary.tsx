@@ -107,12 +107,15 @@ const CONTROL = "peer absolute inset-0 h-full w-full min-w-0 cursor-pointer appe
 function Cell({ id, label, text, className, children }: { id: string; label: string; text: string; className?: string; children: ReactNode }) {
   return (
     <div className={cn(CELL, className)}>
-      <label htmlFor={id} className="g-eyebrow">
-        {label}
-      </label>
-      <span className="flex items-center justify-between gap-2" aria-hidden="true">
-        <span className="g-h4 leading-none tabular-nums">{text}</span>
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-mute" />
+      <span className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="g-eyebrow">
+          {label}
+        </label>
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-mute" aria-hidden="true" />
+      </span>
+      {/* A size down on narrow phones, so a full date keeps to one line. */}
+      <span className="g-h4 text-[1.25rem] leading-none tabular-nums min-[420px]:text-[1.375rem]" aria-hidden="true">
+        {text}
       </span>
       {children}
       <span className="pointer-events-none absolute inset-0 rounded-[4px] ring-inset ring-gold-500 peer-focus-visible:ring-2" aria-hidden="true" />
