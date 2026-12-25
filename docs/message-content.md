@@ -6,7 +6,7 @@ the category is in each heading). Code lives in `src/lib/messaging/`:
 
 | Kind | WhatsApp template (Meta) | Builder | Sent |
 |---|---|---|---|
-| `confirmation` | `sama_booking_confirmation` | `templates/confirmation.ts` | immediately after `bk_create_booking` (inline `dispatchForBooking`), cron as safety net |
+| `confirmation` | `sama_booking_confirmation_v2` | `templates/confirmation.ts` | immediately after `bk_create_booking` (inline `dispatchForBooking`), cron as safety net |
 | `pre_arrival` | `sama_pre_arrival_guide` | `templates/pre-arrival.ts` | `messaging.pre_arrival_days_before` days before check-in at `pre_arrival_time` (default 3 days, 10:00 Muscat) |
 | `check_in_day` | `sama_check_in_day_v2` | `templates/check-in-day.ts` | check-in day at `messaging.check_in_day_time` (default 16:00 Muscat), WhatsApp only |
 | `post_stay` | `sama_post_stay_review` | `templates/post-stay.ts` | `messaging.post_stay_days_after` days after check-out at `post_stay_time` (default 1 day, 11:00 Muscat) |
@@ -50,9 +50,11 @@ Marketing texts carry no opt-out button or line (owner's decision, 25 Dec 2026).
 
 ---
 
-## 1. `sama_booking_confirmation` — Utility
+## 1. `sama_booking_confirmation_v2` — Utility
 
 Keep this body strictly about the booking. Meta rejected an earlier version whose last line promised "directions and tips" as `INCORRECT_CATEGORY`: any utility text with extra, non-transactional content is classified as marketing. The Arabic body was rejected again (Sep 2026) with the 🌄 emoji and the "we're happy to help" closing, so it now has no emoji and a plain "reply to this message to change or cancel" line. The English body follows the same rule since the move to YCloud (Dec 2026), where all templates start over in a new WhatsApp account.
+
+Laid out in sections with bold headings since 25 Dec 2026 (v2). Until Meta approves v2, the dispatcher sends the approved `sama_booking_confirmation`, which takes the same variables.
 
 Parameters (order is contractual — `{{n}}` ↔ index `n-1` of `params`):
 
@@ -60,7 +62,7 @@ Parameters (order is contractual — `{{n}}` ↔ index `n-1` of `params`):
 |---|---|---|
 | `{{1}}` | guest name | `Ahmed Al Nabhani` |
 | `{{2}}` | booking ref | `SAMA-26-K7P3QX` |
-| `{{3}}` | room type name in the guest's language, plus the chosen bed layout when the type offers one (`· Twin beds` / `· سريران منفصلان`) | `Deluxe Room — Mountain & Sunset View · Twin beds` |
+| `{{3}}` | room type name in the guest's language, plus the chosen bed layout when the type offers one (`, Twin beds` / `، سريران منفصلان`), on one line with commas | `Deluxe Room, Mountain & Sunset View, Twin beds` |
 | `{{4}}` | check-in long date | `Thu, 17 Sep 2026` |
 | `{{5}}` | check-out long date | `Sat, 19 Sep 2026` |
 | `{{6}}` | nights | `2` |
@@ -69,27 +71,49 @@ Parameters (order is contractual — `{{n}}` ↔ index `n-1` of `params`):
 
 ### en
 ```
-Hello {{1}}, your stay at Sama Hotel, Jabal Al Akhdar is confirmed.
-Booking ref: {{2}}
+*Booking confirmed*
+
+Dear {{1}},
+Your stay at Sama Hotel, Jabal Al Akhdar is confirmed.
+
+*Stay details*
+Booking reference: *{{2}}*
 Room: {{3}}
-Check-in: {{4}} (from 2:00 PM)
-Check-out: {{5}} (by 11:00 AM)
+Check-in: {{4}}, from 2:00 PM
+Check-out: {{5}}, by 11:00 AM
 Nights: {{6}}
-Total: OMR {{7}} — payable at the hotel, no payment needed now.
-Hotel location: {{8}}
-To change or cancel your booking, reply to this message.
+
+*Payment*
+Total: *OMR {{7}}*
+You pay at the hotel. No payment is needed now.
+
+*Hotel location*
+{{8}}
+
+To change or cancel your booking, please reply to this message.
 ```
 
 ### ar
 ```
-عزيزي {{1}}، تم تأكيد حجزكم في فندق سما – الجبل الأخضر.
-رقم الحجز: {{2}}
+*تأكيد الحجز*
+
+مرحباً {{1}}،
+تم تأكيد إقامتكم في فندق سما، الجبل الأخضر.
+
+*تفاصيل الإقامة*
+رقم الحجز: *{{2}}*
 الغرفة: {{3}}
-تسجيل الوصول: {{4}} (من الساعة 2:00 ظهراً)
-تسجيل المغادرة: {{5}} (حتى الساعة 11:00 صباحاً)
+تسجيل الوصول: {{4}}، من الساعة 2:00 ظهراً
+تسجيل المغادرة: {{5}}، حتى الساعة 11:00 صباحاً
 عدد الليالي: {{6}}
-الإجمالي: {{7}} ر.ع — يُدفع في الفندق، ولا يلزم أي دفع الآن.
-موقع الفندق: {{8}}
+
+*الدفع*
+الإجمالي: *{{7}} ر.ع*
+يُدفع المبلغ في الفندق، ولا يلزم أي دفع الآن.
+
+*موقع الفندق*
+{{8}}
+
 لتعديل الحجز أو إلغائه، يُرجى الرد على هذه الرسالة.
 ```
 

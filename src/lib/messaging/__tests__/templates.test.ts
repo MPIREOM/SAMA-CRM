@@ -54,7 +54,7 @@ describe("WhatsApp template parameters", () => {
     expect(whatsapp.params).toEqual([
       "Ahmed Al Nabhani",
       "SAMA-26-K7P3QX",
-      "Deluxe Room — Mountain & Sunset View · Twin beds",
+      "Deluxe Room, Mountain & Sunset View, Twin beds",
       "Thu, 17 Sep 2026",
       "Sat, 19 Sep 2026",
       "2",
@@ -62,13 +62,13 @@ describe("WhatsApp template parameters", () => {
       SAMPLE_SETTINGS.contact.maps_link,
     ]);
     // 155.232 for the room + 25.000 of add-ons: the WhatsApp total already includes them.
-    expect(whatsapp.body).toContain("Total: OMR 180.232 — payable at the hotel");
+    expect(whatsapp.body).toContain("Total: *OMR 180.232*\nYou pay at the hotel.");
   });
 
   it("confirmation (ar) uses the Arabic room name and an Arabic long date with Latin digits", () => {
     const ctx = sampleContext("ar");
     const { whatsapp } = buildMessage("confirmation", ctx, "ar");
-    expect(whatsapp.params[2]).toBe("غرفة ديلوكس بإطلالة على الجبل · سريران منفصلان");
+    expect(whatsapp.params[2]).toBe("غرفة ديلوكس بإطلالة على الجبل، سريران منفصلان");
     expect(whatsapp.params[3]).toMatch(/2026/);
     expect(whatsapp.params[3]).toMatch(/سبتمبر/);
     expect(whatsapp.params[6]).toBe("180.232");
@@ -77,7 +77,7 @@ describe("WhatsApp template parameters", () => {
   it("the room parameter carries the bed layout only when the guest chose one", () => {
     const ctx = sampleContext("en");
     const plain = { ...ctx, booking: { ...ctx.booking, bed_preference: null } };
-    expect(buildMessage("confirmation", plain, "en").whatsapp.params[2]).toBe("Deluxe Room — Mountain & Sunset View");
+    expect(buildMessage("confirmation", plain, "en").whatsapp.params[2]).toBe("Deluxe Room, Mountain & Sunset View");
     expect(mail("confirmation", plain, "en").text).not.toMatch(/twin beds/i);
     expect(mail("confirmation", ctx, "en").text).toContain("twin beds");
   });

@@ -103,7 +103,7 @@ describe("dispatchDueMessages", () => {
     // WhatsApp call shape: phone, template, lang, 7 params
     const [phone, template, lang, params] = sendWhatsApp.mock.calls[0] as [string, string, string, string[]];
     expect(phone).toBe("+96899123456");
-    expect(template).toBe("sama_booking_confirmation");
+    expect(template).toBe("sama_booking_confirmation_v2");
     expect(lang).toBe("en");
     expect(params).toHaveLength(8);
     expect(params[1]).toBe("SAMA-26-K7P3QX");
@@ -134,7 +134,7 @@ describe("dispatchDueMessages", () => {
     expect(tables.messages).toHaveLength(2);
     expect(tables.messages[0]).toMatchObject({ contact_id: CONTACT, booking_id: B1, direction: "outbound", status: "sent" });
     const waMsg = tables.messages.find((m) => m.channel === "whatsapp");
-    expect(String(waMsg?.body)).toContain("Booking ref: SAMA-26-K7P3QX");
+    expect(String(waMsg?.body)).toContain("Booking reference: *SAMA-26-K7P3QX*");
     expect(waMsg?.provider_msg_id).toBe("wamid.1");
   });
 
@@ -345,12 +345,21 @@ describe("dispatchForBooking", () => {
 });
 
 describe("sendTest", () => {
+  it("sends the approved confirmation while Meta still reviews the new layout", async () => {
+    const error = "(#132001) Template name does not exist in the translation — template name (sama_booking_confirmation_v2) does not exist in en";
+    sendWhatsApp.mockResolvedValueOnce({ ...okWa, ok: false, messageId: null, error, reason: "not approved", retryable: false, code: 132001 });
+    expect(await sendTest("confirmation", "whatsapp", "+96899475688", "en")).toMatchObject({ picked: 1, sent: 1 });
+    const calls = sendWhatsApp.mock.calls as unknown as [string, string, string, string[]][];
+    expect(calls.map((c) => c[1])).toEqual(["sama_booking_confirmation_v2", "sama_booking_confirmation"]);
+    expect(calls[1][3]).toEqual(calls[0][3]);
+  });
+
   it("sends sample data to the given recipient and logs a `test` row without a booking", async () => {
     const summary = await sendTest("confirmation", "whatsapp", "+96899475688", "ar");
     expect(summary).toMatchObject({ picked: 1, sent: 1 });
     const [phone, template, lang, params] = sendWhatsApp.mock.calls[0] as [string, string, string, string[]];
     expect(phone).toBe("+96899475688");
-    expect(template).toBe("sama_booking_confirmation");
+    expect(template).toBe("sama_booking_confirmation_v2");
     expect(lang).toBe("ar");
     expect(params).toHaveLength(8);
     expect(tables.bk_message_log[0]).toMatchObject({ booking_id: null, scheduled_id: null, status: "test", channel: "whatsapp" });

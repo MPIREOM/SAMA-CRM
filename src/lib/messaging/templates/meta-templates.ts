@@ -20,8 +20,8 @@ export const META_LANGUAGE_CODES: Record<Locale, string> = { en: "en", ar: "ar" 
 /** Sample values shown to Meta's reviewers, one per {{n}}, in order. */
 export const TEMPLATE_EXAMPLES: Record<MessageKind, Record<Locale, string[]>> = {
   confirmation: {
-    en: ["Ahmed Al Nabhani", "SAMA-26-K7P3QX", "Deluxe Room — Mountain & Sunset View", "Thu, 17 Sep 2026", "Sat, 19 Sep 2026", "2", "129.276", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],
-    ar: ["أحمد النبهاني", "SAMA-26-K7P3QX", "غرفة ديلوكس — إطلالة الجبل والغروب", "الخميس، 17 سبتمبر 2026", "السبت، 19 سبتمبر 2026", "2", "129.276", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],
+    en: ["Ahmed Al Nabhani", "SAMA-26-K7P3QX", "Deluxe Room, Mountain & Sunset View, Twin beds", "Thu, 17 Sep 2026", "Sat, 19 Sep 2026", "2", "129.276", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],
+    ar: ["أحمد النبهاني", "SAMA-26-K7P3QX", "غرفة ديلوكس، إطلالة الجبل والغروب، سريران منفصلان", "الخميس، 17 سبتمبر 2026", "السبت، 19 سبتمبر 2026", "2", "129.276", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],
   },
   pre_arrival: {
     en: ["Ahmed Al Nabhani", "Thu, 17 Sep 2026", "https://maps.app.goo.gl/YC7RXydtYz61cFZj9"],

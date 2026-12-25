@@ -1,4 +1,4 @@
-// Booking confirmation — WhatsApp `sama_booking_confirmation` (8 params) + full email.
+// Booking confirmation — WhatsApp `sama_booking_confirmation_v2` (8 params) + full email.
 import { formatOmr } from "@/lib/booking-engine/pricing";
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
 import type { Block } from "./email-shell";
@@ -22,7 +22,7 @@ import {
   roomNameWithBeds,
   transferUpLine,
 } from "./shared";
-import { cleanParam, DEFAULT_TEMPLATE_NAMES, renderWhatsAppBody } from "./whatsapp-bodies";
+import { cleanParam, previousVersion, renderWhatsAppBody, templateNameFor } from "./whatsapp-bodies";
 
 /**
  * {{1}} name · {{2}} ref · {{3}} room · {{4}} check-in · {{5}} check-out ·
@@ -34,7 +34,8 @@ export function confirmationParams(ctx: TemplateContext, locale: Locale): string
   return [
     guestName(ctx),
     cleanParam(b.ref),
-    roomNameWithBeds(ctx, locale),
+    // One plain line: "Deluxe Room, Mountain & Sunset View, Twin beds".
+    roomNameWithBeds(ctx, locale).replace(/\s+[—·]\s+/g, pick(locale, { en: ", ", ar: "، " })),
     longDate(b.check_in, locale),
     longDate(b.check_out, locale),
     String(nightsOf(ctx)),
@@ -102,7 +103,7 @@ export function confirmationSubject(ctx: TemplateContext, locale: Locale): strin
 export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMessage {
   const b = ctx.booking;
   const params = confirmationParams(ctx, locale);
-  const templateName = ctx.settings.messaging.whatsapp_templates.confirmation || DEFAULT_TEMPLATE_NAMES.confirmation;
+  const templateName = templateNameFor("confirmation", ctx.settings.messaging.whatsapp_templates.confirmation);
   const days = ctx.settings.messaging.pre_arrival_days_before;
   const checkInTime = friendlyTime(ctx.settings.times.check_in, locale);
 
@@ -177,6 +178,7 @@ export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMe
       langCode: locale,
       params,
       body: renderWhatsAppBody("confirmation", locale, params),
+      previous: previousVersion("confirmation", templateName, locale, params),
     },
     email: { subject: confirmationSubject(ctx, locale), html: email.html, text: email.text },
   };
