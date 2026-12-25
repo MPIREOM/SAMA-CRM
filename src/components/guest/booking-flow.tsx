@@ -134,7 +134,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
           return bed && room.bedOptions.includes(bed) ? bed : "";
         }),
       }));
-      const known = Object.fromEntries(
+      const known: AddonSelectionMap = Object.fromEntries(
         Object.entries(savedAddons)
           .map(([slug, choice]) => {
             const addon = addons.find((a) => a.slug === slug);
@@ -144,7 +144,11 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
       );
       // The car's two drives go by one number of cars.
       const [up, down] = [known[TRANSFER_UP_SLUG], known[TRANSFER_DOWN_SLUG]];
-      if (up && down) up.quantity = down.quantity = Math.max(up.quantity, down.quantity);
+      if (up && down) {
+        const quantity = Math.max(up.quantity, down.quantity);
+        known[TRANSFER_UP_SLUG] = { ...up, quantity };
+        known[TRANSFER_DOWN_SLUG] = { ...down, quantity };
+      }
       setAddonSel(known);
       setPromo(saved.promoCode.trim().toUpperCase());
       if (saved.email || saved.specialRequests || saved.promoCode) setMoreOpen(true);

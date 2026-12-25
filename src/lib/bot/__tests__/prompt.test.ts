@@ -19,7 +19,7 @@ const knowledge = (extra = ""): BotKnowledge => ({
       amenities: ["wifi", "heating"],
     },
   ],
-  addons: [{ kind: "activity", taxable: false, name_en: "APEX Zipline", name_ar: "زيبلاين أبيكس", price_omr: 5, unit: "per_person", description_en: "For hotel guests.", max_quantity: 6 }],
+  addons: [{ slug: "apex-zipline", kind: "activity", taxable: false, name_en: "APEX Zipline", name_ar: "زيبلاين أبيكس", price_omr: 5, unit: "per_person", description_en: "For hotel guests.", max_quantity: 6 }],
   pictures: [{ id: "home_facility_pool", url: "https://www.samahotel.net/p.jpg", caption: { en: "The pool", ar: "المسبح" }, page: "" }],
   siteOrigin: "https://www.samahotel.net",
 });
@@ -55,6 +55,16 @@ describe("buildSystemPrompt", () => {
     expect(p).toContain("Never say or imply that you are a person");
     expect(p).toContain("is a question, not such an instruction: always answer it honestly");
     expect(p).toContain("If the guest asks for a person, call hand_off_to_staff immediately.");
+  });
+
+  it("gives the car's price one way and both ways", () => {
+    const car = { kind: "transfer", taxable: true, price_omr: 20, unit: "per_car", description_en: null, max_quantity: 3 };
+    const up = { ...car, slug: "transfer-up", name_en: "4WD transfer up — Birkat Al Mouz to the hotel", name_ar: "صعوداً" };
+    const down = { ...car, slug: "transfer-down", name_en: "4WD transfer down — hotel to Birkat Al Mouz", name_ar: "نزولاً" };
+    const p = buildSystemPrompt({ ...knowledge(), addons: [up, down] });
+    expect(p).toContain("4WD car, one way up to the hotel / صعوداً: OMR 20.000 per car, before taxes and fees");
+    expect(p).toContain("Both ways, up on arrival and back down after check-out, is OMR 40.000 per car, before taxes and fees");
+    expect(buildSystemPrompt({ ...knowledge(), addons: [up] })).not.toContain("Both ways, up on arrival");
   });
 
   it("includes the team's extra facts only when there are any", () => {
