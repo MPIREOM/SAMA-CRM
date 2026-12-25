@@ -351,7 +351,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                 <label htmlFor={`${uid}-phone`} className="g-label">
                   {t("phone")}
                 </label>
-                <div className="grid grid-cols-[minmax(8.25rem,2fr)_3fr] gap-3" dir="ltr">
+                <div className="grid grid-cols-[minmax(9.75rem,2fr)_3fr] gap-3" dir="ltr">
                   <select
                     name="countryCode"
                     aria-label={t("countryCode")}
@@ -439,7 +439,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
 
             <Fold label={t("more")} hint={tc("optional")} open={moreOpen} onToggle={setMoreOpen}>
               <div className="space-y-6">
-                <Field id={`${uid}-email`} label={t("email")} optional error={error("email")}>
+                <Field id={`${uid}-email`} label={t("email")} error={error("email")}>
                   <input
                     id={`${uid}-email`}
                     name="email"
@@ -455,7 +455,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                   />
                 </Field>
 
-                <Field id={`${uid}-specialRequests`} label={t("specialRequests")} optional hint={t("specialRequestsHint")} error={error("specialRequests")}>
+                <Field id={`${uid}-specialRequests`} label={t("specialRequests")} hint={t("specialRequestsHint")} error={error("specialRequests")}>
                   <textarea
                     id={`${uid}-specialRequests`}
                     name="specialRequests"
@@ -468,7 +468,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                   />
                 </Field>
 
-                <Field id={`${uid}-promoCode`} label={t("promoCode")} optional>
+                <Field id={`${uid}-promoCode`} label={t("promoCode")}>
                   <div className="flex max-w-sm gap-3">
                     <input
                       id={`${uid}-promoCode`}
@@ -516,7 +516,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
 
             {/* A computer has these lines beside the form all along. */}
             {!soldOut && (
-              <Fold label={t("priceDetails")} hint={<span dir="ltr">{total}</span>} className="lg:hidden">
+              <Fold label={t("priceDetails")} className="lg:hidden">
                 <PriceSummary quote={priceLines} taxes={taxes} locale={locale} />
               </Fold>
             )}
@@ -582,11 +582,11 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
             </div>
           </div>
 
-          {/* Pinned to the foot of the screen until the form ends; plain and in place on a computer. */}
+          {/* Pinned to the foot of the screen until the form ends. */}
           {!soldOut && (
             <div
               data-keep-clear
-              className="sticky bottom-0 z-20 -mx-5 mt-7 border-t border-ink-line bg-paper px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-10 sm:-mb-10 sm:bg-white sm:px-10 sm:pb-5 lg:static lg:mx-0 lg:mb-0 lg:mt-8 lg:px-0 lg:pb-0 lg:pt-7"
+              className="sticky bottom-0 z-20 -mx-5 mt-7 border-t border-ink-line bg-paper px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-10 sm:-mb-10 sm:rounded-b-[4px] sm:bg-white sm:px-10 sm:py-5"
             >
               {quoteError && !quoteStale && (
                 <p role="alert" className="g-error mb-2 mt-0">
@@ -609,7 +609,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
         {/* Your stay, beside the form (computers) --------------------------- */}
         <aside className="hidden lg:sticky lg:top-28 lg:block lg:self-start">
           <div className="g-card overflow-hidden">
-            <div className="g-frame aspect-[2/1] rounded-none">
+            <div className="g-frame aspect-[5/2] rounded-none">
               <Image src={room.images[0]} alt={room.name} fill sizes="360px" className="object-cover" />
             </div>
             <div className="p-6">
@@ -680,24 +680,20 @@ function Fold({
 function Field({
   id,
   label,
-  optional,
   hint,
   error,
   children,
 }: {
   id: string;
   label: string;
-  optional?: boolean;
   hint?: string;
   error?: string | false;
   children: React.ReactNode;
 }) {
-  const tc = useTranslations("common");
   return (
     <div>
       <label htmlFor={id} className="g-label">
         {label}
-        {optional && <span className="ms-2 font-normal normal-case tracking-normal text-ink-mute">({tc("optional")})</span>}
       </label>
       {children}
       {error ? (
@@ -725,11 +721,7 @@ function ConfirmButton({ disabled, label, pendingLabel }: { disabled: boolean; l
   return (
     <button type="submit" disabled={disabled || pending} className="g-btn-gold w-full sm:w-auto sm:min-w-64" aria-live="polite">
       {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
-      {/* Both labels share one grid cell, so the button keeps its width while pending. */}
-      <span className="grid">
-        <span className={cn("col-start-1 row-start-1", pending && "invisible")}>{label}</span>
-        <span className={cn("col-start-1 row-start-1", !pending && "invisible")}>{pendingLabel}</span>
-      </span>
+      {pending ? pendingLabel : label}
     </button>
   );
 }
