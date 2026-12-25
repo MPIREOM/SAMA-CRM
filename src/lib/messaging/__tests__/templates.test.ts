@@ -23,7 +23,7 @@ function mail(kind: MessageKind, ctx: TemplateContext, locale: Locale): EmailMes
 const ARABIC_INDIC = /[٠-٩۰-۹]/;
 
 function withReviews(google: string, tripadvisor: string) {
-  return { ...SAMPLE_SETTINGS, reviews: { google, tripadvisor } };
+  return { ...SAMPLE_SETTINGS, reviews: { ...SAMPLE_SETTINGS.reviews, google, tripadvisor } };
 }
 
 describe("WhatsApp template parameters", () => {
