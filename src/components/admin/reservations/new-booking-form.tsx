@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { createStaffBooking, createStaffChannelBooking, freeRooms, quotePreview, type FreeRoom } from "@/app/(crm)/(app)/reservations/actions";
+import { createStaffBooking, createStaffChannelBooking, freeRooms, quotePreview, type FreeRoom } from "@/components/admin/demo/actions";
 import { InlineAlert } from "../load-error";
 import { STAFF_SOURCES, addonUnitLabel, fmtDate, fmtMoney, fmtRounding, fmtTotal, localName, sourceLabel, nightsLabel } from "../shared";
 import type { AddonOption } from "./booking-addons";

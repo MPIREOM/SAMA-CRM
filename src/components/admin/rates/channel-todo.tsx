@@ -10,7 +10,7 @@ import { shortOmr, type ChannelTask } from "@/lib/booking-engine/channels";
 import type { ChannelTodo } from "@/lib/bk/channel-nights";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { markChannelMatches, tickChannelTask } from "@/app/(crm)/(app)/rates/actions";
+import { markChannelMatches, tickChannelTask } from "@/components/admin/demo/actions";
 import { InlineAlert } from "../load-error";
 import { WEEKDAYS, fmtDate, localName } from "../shared";
 import type { RateType } from "./rates-view";
