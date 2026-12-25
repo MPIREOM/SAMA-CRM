@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireStaff, ADMIN_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
 import { getSettings, updateSetting } from "@/lib/bk/settings";
+import { muscatToday } from "@/lib/booking-engine/dates";
 import type { AllSettings } from "@/lib/bk/types";
 import { normalizePhone } from "@/lib/phone";
 import { runAction } from "@/components/admin/server";
@@ -40,7 +41,12 @@ const SCHEMAS = {
     instagram: z.string().trim().max(200),
     website: url,
   }),
-  reviews: z.object({ google: url, tripadvisor: url }),
+  reviews: z.object({
+    google: url,
+    tripadvisor: url,
+    google_rating: z.number().min(0).max(5),
+    google_count: z.number().int().min(0).max(1_000_000),
+  }),
   booking: z.object({
     max_nights: z.number().int().min(1).max(365),
     max_advance_days: z.number().int().min(1).max(1095),
@@ -89,6 +95,10 @@ export async function saveSettings(key: unknown, patch: unknown): Promise<Action
           c[field] = normalised;
         }
       }
+    }
+    if (k === "reviews") {
+      // Saving confirms the two Google figures as read today.
+      (data as Partial<AllSettings["reviews"]>).google_checked = muscatToday();
     }
     if (k === "promo") {
       const codes = (data as AllSettings["promo"]).codes;

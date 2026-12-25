@@ -1,9 +1,13 @@
+import { Suspense } from "react";
 import { setRequestLocale } from "next-intl/server";
 import { isLocale } from "@/i18n/routing";
 import { siteCopy, siteImage } from "@/lib/bk/site-content";
 import { SiteHeader } from "@/components/guest/site-header";
 import { SiteFooter } from "@/components/guest/site-footer";
-import { getSiteContent } from "@/components/guest/data";
+import { getSiteContent, safePublicSettings } from "@/components/guest/data";
+import { localizeRoom } from "@/components/guest/lib";
+import { getRoomTypes } from "@/lib/bk/catalogue";
+import { WhatsAppButton } from "@/components/guest/whatsapp-button";
 import { AnalyticsTracker } from "@/components/guest/analytics-tracker";
 
 // Guest-site chrome: fixed header (transparent over a page hero), page,
@@ -12,7 +16,9 @@ import { AnalyticsTracker } from "@/components/guest/analytics-tracker";
 export default async function GuestLayout({ children, params }: { children: React.ReactNode; params: { locale: string } }) {
   const locale = isLocale(params.locale) ? params.locale : "en";
   setRequestLocale(locale);
-  const site = await getSiteContent();
+  // Room names only help the WhatsApp button open with the right room: no names, no harm.
+  const [site, settings, roomTypes] = await Promise.all([getSiteContent(), safePublicSettings(), getRoomTypes().catch(() => [])]);
+  const roomNames = Object.fromEntries(roomTypes.map((rt) => [rt.slug, localizeRoom(rt, locale).name]));
   const announcement = siteCopy(site, "announcement", locale);
 
   return (
@@ -22,6 +28,9 @@ export default async function GuestLayout({ children, params }: { children: Reac
         {children}
       </main>
       <SiteFooter />
+      <Suspense fallback={null}>
+        <WhatsAppButton phone={settings.contact.whatsapp} rooms={roomNames} />
+      </Suspense>
       <AnalyticsTracker />
     </div>
   );

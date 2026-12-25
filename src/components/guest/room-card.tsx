@@ -1,8 +1,8 @@
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { PhotoSwiper } from "./photo-swiper";
 import { formatRate, n, type LocalizedRoom } from "./lib";
 
 // Room teaser: a tall photo, the name in serif, one line of facts and the
@@ -15,14 +15,7 @@ export function RoomCard({ room, priority = false, className }: { room: Localize
 
   return (
     <article className={cn("group flex flex-col", className)}>
-      <Link
-        href={`/rooms/${room.slug}`}
-        className="g-frame g-zoom block aspect-[4/5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2"
-        tabIndex={-1}
-        aria-hidden="true"
-      >
-        <Image src={room.images[0]} alt="" fill priority={priority} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
-      </Link>
+      <PhotoSwiper images={room.images} name={room.name} href={`/rooms/${room.slug}`} priority={priority} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" className="aspect-[4/5]" />
       <div className="flex flex-1 flex-col pt-5">
         <div className="flex items-baseline justify-between gap-4">
           <h3 className="g-h4">

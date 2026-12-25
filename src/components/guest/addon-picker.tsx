@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Minus, Plus } from "lucide-react";
-import { formatOmr } from "@/lib/booking-engine/pricing";
 import { cn } from "@/lib/utils";
 import { addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
 import { ADDON_NOTE_MAX, addonFieldName } from "./schemas";
@@ -58,7 +57,7 @@ export function AddonPicker({
           const noteError = errors?.[addon.slug];
           const perNight = addon.unit === "per_night";
           const nightsText = tc("nights", { count: nights, n: n(nights) });
-          const lineTotal = formatOmr(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1));
+          const lineTotal = formatRate(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1));
           // One per booking (a meal plan for the room): a single add / added button instead of a 0–1 stepper.
           const single = addon.maxQuantity === 1;
           return (

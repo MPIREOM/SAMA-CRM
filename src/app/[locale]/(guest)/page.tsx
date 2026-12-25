@@ -8,6 +8,7 @@ import { muscatToday } from "@/lib/booking-engine/dates";
 import { logger } from "@/lib/logger";
 import { siteCopy, siteImage, siteSectionShown, siteVideo } from "@/lib/bk/site-content";
 import { AvailabilityWidget } from "@/components/guest/availability-widget";
+import { GoogleRating } from "@/components/guest/google-rating";
 import { HeroVideo } from "@/components/guest/hero-video";
 import { Reveal } from "@/components/guest/reveal";
 import { RoomCard } from "@/components/guest/room-card";
@@ -195,6 +196,9 @@ export default async function HomePage({ params }: { params: { locale: string } 
               checkOutTime={times.check_out}
             />
           </Reveal>
+          <div className="mt-6 flex justify-center">
+            <GoogleRating />
+          </div>
         </div>
       </section>
 

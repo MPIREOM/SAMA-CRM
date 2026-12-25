@@ -35,9 +35,10 @@ export function Reveal({
       el.classList.add("is-in");
       return;
     }
-    // Already on screen at mount (above the fold): show without waiting a frame.
+    // Already on screen at mount, even if only its top edge shows (the booking
+    // box at the foot of the hero): show without waiting for a scroll.
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.9 && rect.bottom > 0) {
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
       el.classList.add("is-in");
       if (once) return;
     }

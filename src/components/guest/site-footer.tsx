@@ -96,7 +96,8 @@ export async function SiteFooter() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-paper/15 py-6 text-xs text-paper/50 sm:flex-row sm:items-center sm:justify-between">
+        {/* Room at the foot for the WhatsApp button, until the page is wide enough to have it in the margin. */}
+        <div className="flex flex-col gap-3 border-t border-paper/15 pb-24 pt-6 text-xs min-[1500px]:pb-6 text-paper/50 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <p>{t("rights", { year: String(year) })}</p>
             <p>{t("legal")}</p>

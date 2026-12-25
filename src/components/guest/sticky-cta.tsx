@@ -22,6 +22,12 @@ export function StickyCta({ targetId = "availability", label }: { targetId?: str
     return () => io.disconnect();
   }, [targetId]);
 
+  // The WhatsApp button rides above this bar while it shows (globals.css).
+  useEffect(() => {
+    document.body.toggleAttribute("data-bottom-bar", visible);
+    return () => document.body.removeAttribute("data-bottom-bar");
+  }, [visible]);
+
   function scrollToWidget() {
     const target = document.getElementById(targetId);
     target?.scrollIntoView({ behavior: "smooth", block: "center" });

@@ -561,6 +561,39 @@
     transform: scaleX(1);
   }
 
+  /* ---- WhatsApp button ---------------------------------------------- */
+  /* Bottom right in both languages (physical side, on purpose). --g-lift is
+     set by the component when a box it must not cover peeks in. */
+  .g-whatsapp {
+    @apply fixed z-30 flex h-14 w-14 items-center justify-center rounded-full shadow-float;
+    right: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    background: #25d366;
+    transform: translateY(var(--g-lift, 0));
+    transition: transform 400ms var(--g-ease), opacity 300ms var(--g-ease), filter 300ms var(--g-ease);
+  }
+  .g-whatsapp:hover {
+    filter: brightness(0.94);
+  }
+  .g-whatsapp:active {
+    transform: translateY(var(--g-lift, 0)) scale(0.94);
+  }
+  .g-whatsapp[data-aside] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (min-width: 768px) {
+    .g-whatsapp {
+      right: 1.5rem;
+      bottom: 1.5rem;
+    }
+  }
+  @media (max-width: 767.98px) {
+    body[data-bottom-bar] .g-whatsapp {
+      bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.75rem);
+    }
+  }
+
   /* ---- Header ------------------------------------------------------ */
   .g-header {
     @apply bg-paper/90 text-ink backdrop-blur-md;
@@ -657,6 +690,7 @@
     .g-arrow-back,
     .g-arrow-ext,
     .g-press,
+    .g-whatsapp,
     .g-select-bar,
     .g-header,
     .g-burger,

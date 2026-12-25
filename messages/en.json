@@ -189,7 +189,12 @@
     "excludingTaxes": "Excluding taxes and fees",
     "includingTaxes": "Including taxes and fees",
     "perNight": "Per night",
-    "perNightAverage": "Per night on average"
+    "perNightAverage": "Per night on average",
+    "otherTitle": "Not available for this stay",
+    "noFitTitle": "Your group needs more than one room",
+    "noFitBody": "There are free rooms on these dates, but none is large enough for {guests} on its own. Send us a message and we will book the rooms for you together.",
+    "noFitCta": "Book them on WhatsApp",
+    "tooSmall": "Too small for your group"
   },
   "booking": {
     "eyebrow": "Booking",
@@ -599,5 +604,17 @@
     "optional": "optional",
     "whatsapp": "WhatsApp",
     "call": "Call"
+  },
+  "chat": {
+    "label": "Chat with us on WhatsApp",
+    "hello": "Hello Sama Hotel, I have a question.",
+    "helloAbout": "Hello Sama Hotel, I have a question about this stay: {about}.",
+    "helloRooms": "Hello Sama Hotel, we need more than one room: {about}.",
+    "dates": "{from} to {to}",
+    "guests": "{adults, plural, one {1 adult} other {{a} adults}}{children, plural, =0 {} one { and 1 child} other { and {c} children}}"
+  },
+  "reviews": {
+    "label": "Rated {rating} out of 5 from {n} Google reviews. Read them on Google Maps",
+    "count": "{n} Google reviews"
   }
 }

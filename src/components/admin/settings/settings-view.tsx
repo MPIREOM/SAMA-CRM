@@ -59,6 +59,12 @@ const STR = {
   instagram: { en: "Instagram", ar: "إنستغرام" },
   website: { en: "Website", ar: "الموقع الإلكتروني" },
   reviews: { en: "Review links", ar: "روابط التقييم" },
+  googleRating: { en: "Google rating (0 to 5)", ar: "تقييم جوجل (من 0 إلى 5)" },
+  googleCount: { en: "Number of Google reviews", ar: "عدد تقييمات جوجل" },
+  googleRatingHint: {
+    en: "Shown on the website. Saving marks the figures as read today; the website hides them after 45 days without an update. Rating 0 hides them now.",
+    ar: "يظهر على الموقع. الحفظ يؤكد أن الرقمين مأخوذان اليوم، ويخفيهما الموقع بعد 45 يوماً دون تحديث. التقييم 0 يخفيهما الآن.",
+  },
   google: { en: "Google review link", ar: "رابط تقييم جوجل" },
   tripadvisor: { en: "TripAdvisor link", ar: "رابط تريب أدفايزر" },
   booking: { en: "Booking rules", ar: "قواعد الحجز" },
@@ -330,6 +336,17 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
                 <Label htmlFor="rv-g">{STR.google[lang]}</Label>
                 <Input id="rv-g" type="url" dir="ltr" value={s.google} onChange={(e) => set("google", e.target.value)} />
               </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="rv-gr">{STR.googleRating[lang]}</Label>
+                  <Input id="rv-gr" type="number" min={0} max={5} step={0.1} dir="ltr" value={s.google_rating} onChange={(e) => set("google_rating", num(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="rv-gc">{STR.googleCount[lang]}</Label>
+                  <Input id="rv-gc" type="number" min={0} step={1} dir="ltr" value={s.google_count} onChange={(e) => set("google_count", num(e.target.value))} />
+                </div>
+              </div>
+              <p className="text-xs text-maroon-500">{STR.googleRatingHint[lang]}</p>
               <div>
                 <Label htmlFor="rv-t">{STR.tripadvisor[lang]}</Label>
                 <Input id="rv-t" type="url" dir="ltr" value={s.tripadvisor} onChange={(e) => set("tripadvisor", e.target.value)} />

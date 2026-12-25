@@ -39,6 +39,11 @@ export interface HotelSettings {
 export interface ReviewSettings {
   google: string;
   tripadvisor: string;
+  /** The hotel's rating on Google (0 to 5; 0 = none) and how many reviews it rests on. */
+  google_rating: number;
+  google_count: number;
+  /** The day the two figures were read, YYYY-MM-DD (see google-rating.ts). */
+  google_checked: string;
 }
 
 export interface BookingSettings {

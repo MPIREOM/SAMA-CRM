@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import type { Locale } from "@/i18n/routing";
+import { formatLongDate } from "@/lib/booking-engine/dates";
+import { n, waLink } from "./lib";
+import { searchQuerySchema } from "./schemas";
+
+// The round WhatsApp button at the bottom right of every guest page, in both
+// languages (owner, 25 Dec 2026). It opens a chat with the hotel's number,
+// where the assistant answers, with a first line that already names the room
+// and the dates the guest is looking at.
+//
+// It never sits on something a guest has to press: it rides above the bar
+// pinned to the foot of a phone screen (body[data-bottom-bar], globals.css)
+// and makes way for the booking box and for [data-keep-clear].
+
+const KEEP_CLEAR = "#availability, [data-keep-clear]";
+/** Rides up over a box that only peeks in at the foot of the screen; steps aside for a taller one. */
+const MAX_LIFT = 190;
+const GAP = 12;
+
+export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<string, string> }) {
+  const t = useTranslations("chat");
+  const locale = useLocale() as Locale;
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const ref = useRef<HTMLAnchorElement>(null);
+
+  const slug = pathname.match(/^\/(?:en|ar)\/(?:rooms|book)\/([^/]+)/)?.[1];
+  const room = slug ? rooms[slug] : undefined;
+  const parsed = searchQuerySchema.safeParse(Object.fromEntries(params.entries()));
+  const about = [
+    room,
+    parsed.success ? t("dates", { from: formatLongDate(parsed.data.checkin, locale), to: formatLongDate(parsed.data.checkout, locale) }) : null,
+    parsed.success ? t("guests", { adults: parsed.data.adults, a: n(parsed.data.adults), children: parsed.data.children, c: n(parsed.data.children) }) : null,
+  ].filter(Boolean);
+  const text = about.length > 0 ? t("helloAbout", { about: about.join(locale === "ar" ? "، " : ", ") }) : t("hello");
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const size = el.offsetHeight;
+      const bottom = window.innerHeight - parseFloat(getComputedStyle(el).bottom);
+      const right = el.offsetLeft + el.offsetWidth;
+      let lift = 0;
+      let aside = false;
+      document.querySelectorAll(KEEP_CLEAR).forEach((box) => {
+        const r = box.getBoundingClientRect();
+        if (r.width === 0 || r.top >= bottom || r.bottom <= bottom - size || r.right <= el.offsetLeft || r.left >= right) return;
+        const needed = bottom - r.top + GAP;
+        if (needed <= MAX_LIFT) lift = Math.max(lift, needed);
+        else aside = true;
+      });
+      el.style.setProperty("--g-lift", `${-lift}px`);
+      el.toggleAttribute("data-aside", aside);
+      el.tabIndex = aside ? -1 : 0;
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    place();
+    // The page under a new address may still be arriving.
+    const late = window.setTimeout(queue, 400);
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(late);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    };
+  }, [pathname, params]);
+
+  return (
+    <a ref={ref} href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" aria-label={t("label")} className="g-whatsapp g-focus">
+      {/* The brand's own mark (simple-icons, CC0), served as a file. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/images/brand/whatsapp.svg" alt="" width={30} height={30} />
+    </a>
+  );
+}

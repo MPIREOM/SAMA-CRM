@@ -327,15 +327,14 @@ test.describe("guest booking", () => {
     await page.goto(`/en/book?${searchQuery(20, 1)}`);
     await expect(page.getByRole("heading", { name: "Available for your dates" })).toBeVisible();
 
-    const chalet = page.locator("li.g-card").filter({ has: page.getByRole("heading", { name: "Chalet", exact: true }) });
+    // Rooms that cannot be booked wait in the short list under the free ones.
+    const chalet = page.locator("li.g-list-row").filter({ has: page.getByRole("heading", { name: "Chalet", exact: true }) });
     await expect(chalet.getByText("Sold out").first()).toBeVisible();
     await expect(chalet.getByRole("link", { name: "Select" })).toHaveCount(0);
-    await expect(chalet.locator('[aria-disabled="true"]')).toBeVisible();
     // Sold out shows no price at all.
     await expect(chalet.getByText(/OMR/)).toHaveCount(0);
 
-    const family = page.locator("li.g-card").filter({ has: page.getByRole("heading", { name: "Family Deluxe Room" }) });
-    await expect(family.getByText("Minimum 3 nights on these dates")).toBeVisible();
+    const family = page.locator("li.g-list-row").filter({ has: page.getByRole("heading", { name: "Family Deluxe Room" }) });
     await expect(family.getByText(/needs a stay of at least 3 nights/)).toBeVisible();
     await expect(family.getByRole("link", { name: "Select" })).toHaveCount(0);
 

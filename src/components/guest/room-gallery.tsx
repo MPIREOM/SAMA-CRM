@@ -5,50 +5,30 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Lightbox } from "./lightbox";
+import { PhotoSwiper } from "./photo-swiper";
 import { n } from "./lib";
 
-// One large photo that crossfades, a strip of thumbnails beneath it, and a
-// full-screen viewer. The frame keeps a fixed aspect ratio so switching
-// photos never moves the page.
+// The room page's photos: one large frame that swipes, a strip of thumbnails
+// beneath it, and a full-screen viewer on a tap. The frame keeps a fixed
+// aspect ratio so switching photos never moves the page.
 
 export function RoomGallery({ images, name }: { images: string[]; name: string }) {
   const t = useTranslations("rooms");
   const [active, setActive] = useState(0);
-  const [open, setOpen] = useState(false);
   const total = images.length;
   const current = Math.min(active, total - 1);
 
   return (
     <div>
-      <div className="g-frame g-zoom aspect-[4/3] sm:aspect-[16/10]">
-        {images.map((src, i) => (
-          <Image
-            key={src}
-            src={src}
-            alt={t("imageAlt", { name, n: n(i + 1) })}
-            fill
-            priority={i === 0}
-            sizes="(min-width: 1024px) 840px, 100vw"
-            className={cn("object-cover transition-opacity duration-800 ease-out motion-reduce:transition-none", i === current ? "opacity-100" : "opacity-0")}
-            aria-hidden={i !== current}
-          />
-        ))}
-        {/* The whole photo opens the viewer; the tag is only a hint (it firms up on hover). */}
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label={t("openPhoto", { n: n(current + 1), total: n(total) })}
-          className="g-focus-inset group absolute inset-0 z-10 flex cursor-zoom-in items-end justify-end p-4 sm:p-5"
-        >
-          <span className="g-tag-dark gap-2 transition-colors duration-300 group-hover:bg-ink group-active:bg-ink" aria-hidden="true">
-            <Maximize2 className="h-3 w-3" strokeWidth={1.75} />
-            <span dir="ltr" className="tabular-nums">
-              {n(current + 1)} / {n(total)}
-            </span>
+      <PhotoSwiper images={images} name={name} index={active} onChange={setActive} priority dots={false} sizes="(min-width: 1024px) 1248px, 100vw" className="aspect-[4/3] sm:aspect-[16/10]">
+        {/* Only a hint: the whole photo opens the viewer. */}
+        <span className="g-tag-dark absolute bottom-4 end-4 gap-2 sm:bottom-5 sm:end-5" aria-hidden="true">
+          <Maximize2 className="h-3 w-3" strokeWidth={1.75} />
+          <span dir="ltr" className="tabular-nums">
+            {n(current + 1)} / {n(total)}
           </span>
-        </button>
-      </div>
+        </span>
+      </PhotoSwiper>
 
       {total > 1 && (
         <ul className="-mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1.5 scrollbar-none" aria-label={t("gallery")}>
@@ -70,8 +50,6 @@ export function RoomGallery({ images, name }: { images: string[]; name: string }
           ))}
         </ul>
       )}
-
-      <Lightbox images={images} name={name} index={open ? current : null} onClose={() => setOpen(false)} onChange={setActive} />
     </div>
   );
 }
