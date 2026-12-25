@@ -547,7 +547,12 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                         )}
                         {cleanPromo && quote.promo_valid && <p className="g-note-green mb-4">{t("promoApplied", { code: cleanPromo, pct: n(quote.discount_pct) })}</p>}
                         {cleanPromo && !quote.promo_valid && !quoteError && !quoteStale && <p className="g-note mb-4">{t("promoInvalid", { code: cleanPromo })}</p>}
-                        <PriceSummary quote={priceLines} taxes={taxes} locale={locale} breakdownOpen />
+                        <PriceSummary
+                          quote={priceLines}
+                          taxes={taxes}
+                          locale={locale}
+                          stay={{ roomName: room.name, checkIn: query.checkin, checkOut: query.checkout, adults: query.adults, children: query.children }}
+                        />
                       </div>
                     </div>
                   </section>
@@ -658,7 +663,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
               {/* On the review step the form carries the full breakdown, so the aside keeps only the total in view. */}
               {!soldOut && (
                 <div className="mt-5 border-t border-ink-line pt-5">
-                  <PriceSummary quote={priceLines} taxes={taxes} locale={locale} compact totalOnly={step === 2} />
+                  <PriceSummary quote={priceLines} taxes={taxes} locale={locale} totalOnly={step === 2} />
                 </div>
               )}
               <Link href={{ pathname: "/book", query: searchParamsFor(query) }} className="g-link mt-6">

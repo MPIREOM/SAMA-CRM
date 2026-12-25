@@ -9,7 +9,7 @@ import { muscatToday } from "@/lib/booking-engine/dates";
 import { addDays, nightsBetween, quoteFromNightly } from "@/lib/booking-engine/pricing";
 import type { AvailabilityRow } from "@/lib/bk/types";
 import { cn } from "@/lib/utils";
-import { PriceSummary } from "@/components/guest/price-summary";
+import { StayPrice } from "@/components/guest/price-summary";
 import { Reveal } from "@/components/guest/reveal";
 import { SearchSummary } from "@/components/guest/search-summary";
 import { pageMetadata } from "@/components/guest/metadata";
@@ -174,7 +174,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                       </div>
 
                       <div className="flex flex-col border-t border-ink-line bg-paper-100 p-6 sm:p-8 md:col-span-2 lg:col-span-1 lg:border-s lg:border-t-0">
-                        {quote ? <PriceSummary quote={{ ...quote, addons: [] }} taxes={settings.taxes} locale={locale} compact /> : null}
+                        {quote ? <StayPrice quote={quote} /> : null}
                         <div className="mt-auto pt-6">
                           {ok ? (
                             <Link href={{ pathname: `/book/${room.slug}`, query: searchParamsFor(query) }} className="g-btn-primary w-full">

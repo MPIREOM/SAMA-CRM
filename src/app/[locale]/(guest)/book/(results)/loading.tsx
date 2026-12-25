@@ -31,10 +31,12 @@ export default function BookLoading() {
                 <div className="g-skeleton h-4 w-1/3" />
               </div>
               <div className="space-y-3 border-t border-ink-line bg-paper-100 p-6 sm:p-8 md:col-span-2 lg:col-span-1 lg:border-s lg:border-t-0">
-                <div className="g-skeleton h-3 w-full" />
-                <div className="g-skeleton h-3 w-full" />
-                <div className="g-skeleton h-3 w-2/3" />
-                <div className="g-skeleton mt-6 h-7 w-1/2" />
+                <div className="g-skeleton h-10 w-1/2" />
+                <div className="g-skeleton h-3 w-1/4" />
+                <div className="g-skeleton h-3 w-2/5" />
+                <div className="border-t border-ink-line pt-4">
+                  <div className="g-skeleton h-6 w-full" />
+                </div>
                 <div className="g-skeleton mt-6 h-12 w-full" />
               </div>
             </div>

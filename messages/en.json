@@ -136,7 +136,7 @@
     "backToRooms": "All rooms",
     "otherRooms": "Other rooms",
     "extraBedNote": "Extra bed on request: OMR {price} per night. Children under {age} stay free.",
-    "taxesNote": "Prices per night before taxes. Service charge, tourism fee and VAT are shown as separate lines when you book.",
+    "taxesNote": "Prices per night before taxes and fees. The total you see when you book includes service charge, tourism fee and VAT.",
     "detailsTitle": "At a glance",
     "otherRoomsEyebrow": "Also consider",
     "openPhoto": "Open photo {n} of {total} full screen",
@@ -151,7 +151,7 @@
     "title": "Your stay",
     "summary": "{checkIn} → {checkOut}",
     "resultsTitle": "Available for your dates",
-    "resultsIntro": "Prices for {nights} · {guests}. Taxes are shown as separate lines.",
+    "resultsIntro": "{nights} · {guests}. Prices are per night before taxes and fees, and the total for your stay includes them.",
     "guestsSummary": "{adults, plural, one {1 adult} other {{a} adults}}{children, plural, =0 {} one {, 1 child} other {, {c} children}}",
     "noResultsTitle": "Nothing free on these dates",
     "noResultsBody": "Every room is taken for at least one of your nights. Try shifting your stay by a day or two — the same length of stay, just earlier or later.",
@@ -176,8 +176,7 @@
     "vat": "VAT ({pct}%)",
     "rounding": "Rounding",
     "total": "Total for your stay",
-    "totalHint": "OMR, including all taxes",
-    "invalidParams": "We could not read those dates, so we are showing tonight instead. Use Edit to change them.",
+    "invalidParams": "We could not read those dates, so we are showing tonight instead. Tap the dates to change them.",
     "errors": {
       "past_date": "Check-in cannot be in the past. Please pick a new date.",
       "too_many_nights": "Stays longer than {n} nights cannot be booked online. Please contact us and we will arrange it.",
@@ -185,7 +184,12 @@
       "unknown": "We could not load availability just now. Please try again in a moment."
     },
     "payAtHotel": "Pay at the hotel — nothing is charged now",
-    "weekendNote": "Thursday and Friday nights are priced higher."
+    "weekendNote": "Thursday and Friday nights are priced higher.",
+    "taxesAndFees": "Taxes and fees",
+    "excludingTaxes": "Excluding taxes and fees",
+    "includingTaxes": "Including taxes and fees",
+    "perNight": "Per night",
+    "perNightAverage": "Per night on average"
   },
   "booking": {
     "eyebrow": "Booking",
@@ -456,7 +460,6 @@
     "priceLine": "{name} × {qty}",
     "priceLineNights": "{name} · {nights}",
     "subtotal": "Add-ons (paid at the hotel)",
-    "totalHint": "OMR, including all taxes and add-ons",
     "yourAddons": "Your add-ons",
     "yourAddonsHint": "Requested with your booking — the hotel confirms each one by WhatsApp.",
     "status": {
@@ -493,7 +496,8 @@
     },
     "homeTitleApexSite": "Two things worth adding to your stay",
     "homeIntroApexSite": "Book the zipline at www.apexzipline.com. Add the 4WD transfer on the review step when you book your room, and pay for it when you arrive.",
-    "homeFootnoteApexSite": "The transfer price is added to your bill at the hotel."
+    "homeFootnoteApexSite": "The transfer price is added to your bill at the hotel.",
+    "includingAll": "Including taxes, fees and add-ons"
   },
   "apex": {
     "eyebrow": "APEX Zipline · Jabal Al Akhdar",

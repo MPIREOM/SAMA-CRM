@@ -1,16 +1,18 @@
 import { useTranslations } from "next-intl";
-import { ChevronDown } from "lucide-react";
 import type { Locale } from "@/i18n/routing";
 import { formatLongDate } from "@/lib/booking-engine/dates";
-import { formatOmr, formatTotal, type TaxSettings } from "@/lib/booking-engine/pricing";
+import { formatOmr, formatTotal, lineFormat, nightlyPrice, taxesAndFees, type Quote, type TaxSettings } from "@/lib/booking-engine/pricing";
 import { cn } from "@/lib/utils";
 import { n, pct, type AddonPriceLine } from "./lib";
 
-// Itemised quote: hairline rows, the total in serif. Works in server and
-// client components (useTranslations is isomorphic). Tax percentages come
-// from settings so labels stay honest. Taxable add-ons (meals, transfers) sit
-// above the tax lines that count them; untaxed ones follow the taxes with their
-// own "paid at the hotel" subtotal, right above the total.
+// How guests read a price (owner, 25 Dec): the room, one "Taxes and fees"
+// line, the total. The underlined words open what is behind them — the rate of
+// each night, and every tax line exactly, with the rounding that makes the
+// total a whole rial. Works in server and client components (useTranslations is
+// isomorphic; <details> needs no script). Tax percentages come from settings so
+// labels stay honest. Taxable add-ons (meals, transfers) sit above the taxes
+// that count them; untaxed ones follow with their own "paid at the hotel"
+// subtotal.
 
 export interface PriceLines {
   nightly: { date: string; rate: number }[];
@@ -26,21 +28,28 @@ export interface PriceLines {
   addons?: AddonPriceLine[];
 }
 
+export interface PriceStay {
+  roomName: string;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+}
+
 export function PriceSummary({
   quote,
   taxes,
   locale,
   className,
-  breakdownOpen = false,
-  compact = false,
+  stay,
   totalOnly = false,
 }: {
   quote: PriceLines;
   taxes: TaxSettings;
   locale: Locale;
   className?: string;
-  breakdownOpen?: boolean;
-  compact?: boolean;
+  /** Names the room, dates and guests inside a box of its own — where nothing beside it already does. */
+  stay?: PriceStay;
   /** Just the total line — for a sticky aside that sits beside the full breakdown. */
   totalOnly?: boolean;
 }) {
@@ -59,95 +68,174 @@ export function PriceSummary({
     return a.nights ? ta("priceLineNights", { name: a.quantity > 1 ? counted : a.name, nights: tc("nights", { count: a.nights, n: n(a.nights) }) }) : counted;
   };
 
-  if (totalOnly) {
-    return (
-      <dl className={cn("flex items-baseline justify-between gap-4 text-sm tabular-nums", className)}>
-        <dt className="font-semibold text-ink">{t("total")}</dt>
-        <dd dir="ltr" className="g-price shrink-0 text-xl">
-          {tc("omrAmount", { amount: formatTotal(quote.total) })}
-        </dd>
-      </dl>
-    );
-  }
+  if (totalOnly) return <TotalLine total={quote.total} className={className} />;
+
+  const allTaxes = taxesAndFees(quote);
+  // The closed lines are read as one sum, so they share one format: "130 + 23 = 153".
+  const money = lineFormat([quote.room_subtotal, discount, allTaxes, untaxedTotal, ...addons.map((a) => a.total)]);
+  const nightMoney = lineFormat(quote.nightly.map((night) => night.rate));
+  const hasTaxes = allTaxes !== 0 || taxes.service_charge_enabled || taxes.tourism_fee_enabled || taxes.vat_enabled;
 
   return (
     <div className={cn("text-sm text-ink-soft", className)}>
-      {quote.nightly.length > 0 && (
-        <details open={breakdownOpen} className="group mb-4 border-b border-ink-line pb-3">
-          <summary className="g-eyebrow flex cursor-pointer items-center justify-between gap-3 rounded-sm py-1 transition-colors duration-300 hover:text-ink active:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500">
-            <span>{t("nightlyBreakdown")}</span>
-            <ChevronDown className="h-3.5 w-3.5 transition-transform duration-400 ease-out group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          {/* .g-details-body eases the list open (grid rows 0fr → 1fr); the summary stays native. */}
-          <div className="g-details-body">
-            <div>
-              <ul className="mt-2">
-                {quote.nightly.map((night) => (
-                  <li key={night.date} className="flex items-center justify-between gap-3 py-1 tabular-nums">
-                    <span className="text-ink-mute">{formatLongDate(night.date, locale)}</span>
-                    <span dir="ltr" className="text-ink">
-                      {tc("omrAmount", { amount: formatOmr(night.rate) })}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </details>
-      )}
-
-      <dl className={cn("tabular-nums", compact ? "space-y-1.5" : "space-y-2")}>
-        <Row label={t("roomSubtotal")} value={quote.room_subtotal} />
-        {discount > 0 && <Row label={t("discount", { pct: pct(discountPct) })} value={-discount} accent />}
-        {taxed.map((a) => (
-          <Row key={a.key} label={addonLabel(a)} value={a.total} testId="price-addon" />
-        ))}
-        {(taxes.service_charge_enabled || quote.service_charge > 0) && (
-          <Row label={t("serviceCharge", { pct: pct(taxes.service_charge_pct) })} value={quote.service_charge} muted />
-        )}
-        {(taxes.tourism_fee_enabled || quote.tourism_fee > 0) && (
-          <Row label={t("tourismFee", { pct: pct(taxes.tourism_fee_pct) })} value={quote.tourism_fee} muted />
-        )}
-        {(taxes.vat_enabled || quote.vat > 0) && <Row label={t("vat", { pct: pct(taxes.vat_pct) })} value={quote.vat} muted />}
-        {untaxed.map((a, i) => (
-          <Row key={a.key} label={addonLabel(a)} value={a.total} className={i === 0 ? "border-t border-ink-line pt-2" : undefined} testId="price-addon" />
-        ))}
-        {untaxed.length > 0 && <Row label={ta("subtotal")} value={untaxedTotal} muted testId="price-addons-subtotal" />}
-        {!!quote.rounding && <Row label={t("rounding")} value={quote.rounding} muted testId="price-rounding" />}
-        <div className={cn("flex items-baseline justify-between gap-4 border-t border-ink-line", compact ? "mt-3 pt-3" : "mt-4 pt-4")}>
-          <dt className="font-semibold text-ink">{t("total")}</dt>
-          <dd dir="ltr" className={cn("g-price shrink-0 text-xl", !compact && "sm:text-2xl")}>
-            {tc("omrAmount", { amount: formatTotal(quote.total) })}
-          </dd>
+      <div className={cn("space-y-4", stay && "rounded-[4px] border border-ink-line p-5 sm:p-6")}>
+        <div>
+          <Row
+            label={stay ? stay.roomName : t("roomSubtotal")}
+            amount={money(quote.room_subtotal)}
+            labelClassName={stay ? "text-base font-semibold text-ink" : undefined}
+            testId="price-room"
+          />
+          {quote.nightly.length > 0 && (
+            <OpenLine label={tc("nights", { count: quote.nightly.length, n: n(quote.nightly.length) })} hint={t("nightlyBreakdown")} testId="price-nights">
+              {quote.nightly.map((night) => (
+                <Row key={night.date} label={formatLongDate(night.date, locale)} amount={nightMoney(night.rate)} muted />
+              ))}
+            </OpenLine>
+          )}
         </div>
-      </dl>
-      {!compact && <p className="g-small mt-2 text-xs">{addons.length > 0 ? ta("totalHint") : t("totalHint")}</p>}
+
+        {(discount > 0 || taxed.length > 0) && (
+          <div className="space-y-2">
+            {discount > 0 && <Row label={t("discount", { pct: pct(discountPct) })} amount={money(discount)} negative accent testId="price-discount" />}
+            {taxed.map((a) => (
+              <Row key={a.key} label={addonLabel(a)} amount={money(a.total)} testId="price-addon" />
+            ))}
+          </div>
+        )}
+
+        {hasTaxes && (
+          <OpenLine label={t("taxesAndFees")} amount={money(allTaxes)} testId="price-taxes">
+            {(taxes.service_charge_enabled || quote.service_charge > 0) && (
+              <Row label={t("serviceCharge", { pct: pct(taxes.service_charge_pct) })} amount={formatOmr(quote.service_charge)} muted />
+            )}
+            {(taxes.tourism_fee_enabled || quote.tourism_fee > 0) && (
+              <Row label={t("tourismFee", { pct: pct(taxes.tourism_fee_pct) })} amount={formatOmr(quote.tourism_fee)} muted />
+            )}
+            {(taxes.vat_enabled || quote.vat > 0) && <Row label={t("vat", { pct: pct(taxes.vat_pct) })} amount={formatOmr(quote.vat)} muted />}
+            {!!quote.rounding && (
+              <Row label={t("rounding")} amount={formatOmr(Math.abs(quote.rounding))} negative={quote.rounding < 0} muted testId="price-rounding" />
+            )}
+          </OpenLine>
+        )}
+
+        {untaxed.length > 0 && (
+          <div className="space-y-2">
+            {untaxed.map((a) => (
+              <Row key={a.key} label={addonLabel(a)} amount={money(a.total)} testId="price-addon" />
+            ))}
+            <Row label={ta("subtotal")} amount={money(untaxedTotal)} muted testId="price-addons-subtotal" />
+          </div>
+        )}
+
+        {stay && (
+          <div className="space-y-1">
+            <p>
+              <span className="whitespace-nowrap">{formatLongDate(stay.checkIn, locale)}</span> – <span className="whitespace-nowrap">{formatLongDate(stay.checkOut, locale)}</span>
+            </p>
+            <p>{t("guestsSummary", { adults: stay.adults, a: n(stay.adults), children: stay.children, c: n(stay.children) })}</p>
+          </div>
+        )}
+      </div>
+
+      <TotalLine
+        total={quote.total}
+        hint={hasTaxes ? (addons.length > 0 ? ta("includingAll") : t("includingTaxes")) : undefined}
+        className={stay ? "mt-5" : "mt-4 border-t border-ink-line pt-4"}
+        large={!!stay}
+      />
     </div>
+  );
+}
+
+/** A room in the search results: the price of a night before taxes, then what the whole stay costs. */
+export function StayPrice({ quote }: { quote: Pick<Quote, "nightly" | "total"> }) {
+  const t = useTranslations("search");
+  const tc = useTranslations("common");
+  const night = nightlyPrice(quote.nightly);
+  return (
+    <div className="text-sm text-ink-soft">
+      {night && (
+        <div className="mb-5 border-b border-ink-line pb-5" data-testid="price-night">
+          <p dir="ltr" className="g-price text-4xl leading-none rtl:text-right">
+            {tc("omrAmount", { amount: formatTotal(night.amount) })}
+          </p>
+          <p className="mt-2.5 font-semibold text-ink">{night.varies ? t("perNightAverage") : t("perNight")}</p>
+          <p className="mt-0.5 text-ink-mute">{t("excludingTaxes")}</p>
+        </div>
+      )}
+      <TotalLine total={quote.total} hint={t("includingTaxes")} />
+    </div>
+  );
+}
+
+function TotalLine({ total, hint, large, className }: { total: number; hint?: string; large?: boolean; className?: string }) {
+  const t = useTranslations("search");
+  const tc = useTranslations("common");
+  return (
+    <div className={cn("text-sm tabular-nums", className)}>
+      <p className="flex items-baseline justify-between gap-4">
+        <span className={cn("font-semibold text-ink", large && "text-base")}>{t("total")}</span>
+        <span dir="ltr" data-testid="price-total" className={cn("g-price shrink-0 text-xl", large && "text-2xl sm:text-3xl")}>
+          {tc("omrAmount", { amount: formatTotal(total) })}
+        </span>
+      </p>
+      {hint && <p className="mt-1 text-ink-mute">{hint}</p>}
+    </div>
+  );
+}
+
+/** A line whose underlined words open the figures behind it. Native <details>, so it works by tap, keyboard and without script. */
+function OpenLine({ label, hint, amount, testId, children }: { label: string; hint?: string; amount?: string; testId?: string; children: React.ReactNode }) {
+  const tc = useTranslations("common");
+  return (
+    <details data-testid={testId}>
+      <summary className="group/line -my-1.5 flex cursor-pointer list-none items-baseline justify-between gap-4 rounded-sm py-1.5 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 [&::-webkit-details-marker]:hidden">
+        <span className="border-b border-ink-mute pb-0.5 text-ink-soft transition-colors duration-300 group-hover/line:border-ink group-hover/line:text-ink">
+          {label}
+          {hint && <span className="sr-only"> · {hint}</span>}
+        </span>
+        {amount !== undefined && (
+          <span dir="ltr" className="shrink-0 text-ink">
+            {tc("omrAmount", { amount })}
+          </span>
+        )}
+      </summary>
+      {/* .g-details-body eases the list open (grid rows 0fr → 1fr); the summary stays native. */}
+      <div className="g-details-body">
+        <div>
+          <div className="mt-3 space-y-1.5 border-s border-ink-line ps-4">{children}</div>
+        </div>
+      </div>
+    </details>
   );
 }
 
 function Row({
   label,
-  value,
+  amount,
+  negative,
   muted,
   accent,
-  className,
+  labelClassName,
   testId,
 }: {
   label: string;
-  value: number;
+  amount: string;
+  negative?: boolean;
   muted?: boolean;
   accent?: boolean;
-  className?: string;
+  labelClassName?: string;
   testId?: string;
 }) {
   const tc = useTranslations("common");
+  const value = tc("omrAmount", { amount });
   return (
-    <div className={cn("flex items-baseline justify-between gap-4", className)} data-testid={testId}>
-      <dt className={cn(muted ? "text-ink-mute" : "text-ink-soft", accent && "text-jabal-700")}>{label}</dt>
-      <dd dir="ltr" className={cn("shrink-0 text-ink", accent && "text-jabal-700")}>
-        {value < 0 ? `− ${tc("omrAmount", { amount: formatOmr(Math.abs(value)) })}` : tc("omrAmount", { amount: formatOmr(value) })}
-      </dd>
-    </div>
+    <p className="flex items-baseline justify-between gap-4 tabular-nums" data-testid={testId}>
+      <span className={cn(muted ? "text-ink-mute" : "text-ink-soft", accent && "text-jabal-700", labelClassName)}>{label}</span>
+      <span dir="ltr" data-amount="" className={cn("shrink-0", muted ? "text-ink-soft" : "text-ink", accent && "text-jabal-700")}>
+        {negative ? `− ${value}` : value}
+      </span>
+    </p>
   );
 }

@@ -7,7 +7,9 @@ import {
   bookingRounding,
   formatOmr,
   formatTotal,
+  lineFormat,
   minStay,
+  nightlyPrice,
   nightlyRates,
   nightsBetween,
   overlaps,
@@ -16,6 +18,7 @@ import {
   roundOmr,
   roundTotal,
   roundingOf,
+  taxesAndFees,
   type RatePlanLike,
 } from "../pricing";
 
@@ -248,5 +251,33 @@ describe("meals (OMR 5 / 7 / 7 per room, per night, before taxes)", () => {
     expect(q.addons_total).toBe(before);
     // Compared before the whole-rial rounding of each total.
     expect(roundOmr(q.total - q.rounding - (without.total - without.rounding))).toBeCloseTo(after, 3);
+  });
+});
+
+describe("what guests read: a night, one taxes line, the total", () => {
+  const stay = (rates: number[]) => rates.map((rate, i) => ({ date: addDays("2027-01-10", i), rate }));
+
+  it("room + taxes and fees = total, in whole rials whenever the room is whole", () => {
+    for (const rates of [[40], [65, 65], [65, 78], [90, 108, 108], [47.5]]) {
+      const q = quoteFromNightly(stay(rates), DEFAULT_TAXES);
+      expect(roundOmr(q.room_subtotal + taxesAndFees(q))).toBe(q.total);
+      expect(Number.isInteger(taxesAndFees(q))).toBe(Number.isInteger(q.room_subtotal));
+    }
+  });
+
+  it("still adds up with a discount and meals", () => {
+    const q = quoteFromNightly(stay([65, 65]), DEFAULT_TAXES, 10, [{ quantity: 1, unit_price: 5, unit: "per_night", taxable: true }]);
+    expect(roundOmr(q.room_subtotal - q.discount + q.addons_total + taxesAndFees(q))).toBe(q.total);
+  });
+
+  it("one format for lines read together", () => {
+    expect([130, 23].map(lineFormat([130, 23]))).toEqual(["130", "23"]);
+    expect([130, 23.688].map(lineFormat([130, 23.688]))).toEqual(["130.000", "23.688"]);
+  });
+
+  it("a price per night, an average only when the nights differ", () => {
+    expect(nightlyPrice(stay([65, 65]))).toEqual({ amount: 65, varies: false });
+    expect(nightlyPrice(stay([65, 78]))).toEqual({ amount: 72, varies: true }); // 71.5
+    expect(nightlyPrice([])).toBe(null);
   });
 });

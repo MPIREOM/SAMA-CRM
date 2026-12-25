@@ -126,6 +126,23 @@ export function roundingOf(p: TotalParts): number {
   return Math.abs(diff) <= 0.5 ? diff : 0;
 }
 
+/** The one "Taxes and fees" line guests see: every tax line plus the rounding, so room + this = total. */
+export function taxesAndFees(q: { service_charge: number; tourism_fee: number; vat: number; rounding?: number }): number {
+  return roundOmr(q.service_charge + q.tourism_fee + q.vat + (q.rounding ?? 0));
+}
+
+/** One money format for lines that are read together: whole rials when all of them are whole, otherwise 3 dp. */
+export function lineFormat(values: number[]): (value: number) => string {
+  return values.every((v) => Number.isInteger(roundOmr(v))) ? (v) => String(roundOmr(v)) : formatOmr;
+}
+
+/** The price per night of a stay in whole rials, and whether the nights differ (then it is an average). */
+export function nightlyPrice(nightly: { rate: number }[]): { amount: number; varies: boolean } | null {
+  if (nightly.length === 0) return null;
+  const sum = nightly.reduce((s, night) => s + night.rate, 0);
+  return { amount: roundTotal(sum / nightly.length), varies: nightly.some((night) => night.rate !== nightly[0].rate) };
+}
+
 /** Same, from the columns of a stored booking. */
 export function bookingRounding(b: {
   room_subtotal_omr: number;

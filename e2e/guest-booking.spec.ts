@@ -74,11 +74,17 @@ test.describe("guest booking", () => {
     await expect(page.locator('[aria-current="step"]')).toHaveText("2");
     await expect(page.getByText("Pay at the hotel — no payment is taken now")).toBeVisible();
     await expect(page.getByText(guestName)).toBeVisible();
-    const total = page.locator("dd[dir=ltr].text-xl").first();
+    const total = page.getByTestId("price-total").first();
     const confirm = page.locator('form button[type="submit"].g-btn-gold');
     await expect(confirm).toBeEnabled({ timeout: 20_000 });
     const roomTotal = omr(await total.innerText());
     await expect(page.getByTestId("price-addon")).toHaveCount(0);
+    // The taxes are one line; a tap on it opens the exact ones.
+    const taxLine = page.locator("form").getByTestId("price-taxes");
+    await expect(taxLine.getByText("Taxes and fees")).toBeVisible();
+    await expect(taxLine.getByText(/^VAT \(/)).toBeHidden();
+    await taxLine.locator("summary").click();
+    await expect(taxLine.getByText(/^VAT \(/)).toBeVisible();
 
     // Add-ons: APEX Zipline × 2 (+ note) and 4WD transfer up × 1 (+ note).
     await expect(page.getByRole("heading", { name: "Add to your stay" })).toBeVisible();
@@ -106,9 +112,9 @@ test.describe("guest booking", () => {
     await expect(priceBlock.getByText("APEX Zipline × 2", { exact: true })).toBeVisible();
     await expect(priceBlock.getByText(/4WD transfer up — Birkat Al Mouz to the hotel × 1/)).toBeVisible();
     const addonLines = priceBlock.getByTestId("price-addon");
-    await expect(addonLines.nth(0).locator("dd")).toHaveText("OMR 10.000");
-    await expect(addonLines.nth(1).locator("dd")).toHaveText("OMR 15.000");
-    await expect(priceBlock.getByTestId("price-addons-subtotal").locator("dd")).toHaveText("OMR 25.000");
+    await expect(addonLines.nth(0).locator("[data-amount]")).toHaveText("OMR 10");
+    await expect(addonLines.nth(1).locator("[data-amount]")).toHaveText("OMR 15");
+    await expect(priceBlock.getByTestId("price-addons-subtotal").locator("[data-amount]")).toHaveText("OMR 25");
     await expect(total).toHaveText(`OMR ${roomTotal + 25}`);
     // Total on the review step must match what the DB will store.
     const reviewTotal = await total.innerText();
@@ -135,7 +141,7 @@ test.describe("guest booking", () => {
     await expect(page.getByRole("heading", { name: "Your 4WD pickup is booked" })).toBeVisible();
     await expect(page.getByText(/we will confirm the time on WhatsApp/).first()).toBeVisible();
     await expect(page.getByTestId("price-addon")).toHaveCount(2);
-    await expect(page.getByTestId("price-addons-subtotal").locator("dd")).toHaveText("OMR 25.000");
+    await expect(page.getByTestId("price-addons-subtotal").locator("[data-amount]")).toHaveText("OMR 25");
 
     // DB rows
     const [booking] = await db.rows<{ id: string; status: string; total_omr: number; addons_omr: number; guest_email: string; source: string; nights: number }>(
@@ -148,7 +154,7 @@ test.describe("guest booking", () => {
     expect(booking.nights).toBe(2);
     expect(String(Number(booking.total_omr))).toBe(reviewTotal.replace(/[^\d.]/g, ""));
     expect(Number(booking.addons_omr)).toBe(25);
-    await expect(page.locator("dd[dir=ltr].text-xl").first()).toHaveText(`OMR ${Number(booking.total_omr)}`);
+    await expect(page.getByTestId("price-total").first()).toHaveText(`OMR ${Number(booking.total_omr)}`);
 
     // bk_booking_addons: two rows priced from the catalogue. Falls back to
     // addons_omr (asserted above) while the emulator does not expose the table.

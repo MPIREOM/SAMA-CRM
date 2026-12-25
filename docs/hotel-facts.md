@@ -35,7 +35,7 @@ Bed layouts: the two Deluxe types offer **twin beds or a king bed** (`bk_room_ty
 - Extra bed OMR 10 per night. Infants free; children 8 and above chargeable (placeholder — children currently priced as included up to the room's max_children).
 - No pets. Smoking on the balconies only, never inside the rooms; every room has a balcony, chalets included (owner, 2026-12-24).
 - Payment: **at the hotel** (cash or card). No online payment.
-- Taxes shown as separate lines: tourism fee 4 %, service charge 8 %, VAT 5 % (VAT applied on room + fees). Each toggleable.
+- Taxes, one "Taxes and fees" line on the website that opens the exact ones, separate lines in emails: tourism fee 4 %, service charge 8 %, VAT 5 % (VAT applied on room + fees). Each toggleable.
 - Weekend nights: Thursday & Friday (+20 % seed rate plan).
 - Currency OMR, 3 decimals (baisa); the final price of a booking is rounded to a whole rial (owner, Dec 25, 2026).
 
