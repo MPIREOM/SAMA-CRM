@@ -365,7 +365,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                       update("countryCode", e.target.value);
                       clearError("phone");
                     }}
-                    className="g-select text-[15px] tabular-nums"
+                    className="g-select pe-9 ps-[18px] text-[15px] tabular-nums"
                   >
                     {COUNTRY_CODES.map((c) => (
                       <option key={c.iso} value={c.code}>
@@ -400,6 +400,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                 <legend className="g-label">{t("bedPreference")}</legend>
                 <div
                   className="g-track"
+                  data-keep-clear
                   data-on={details.bedPreference ? "" : undefined}
                   data-invalid={errors.bedPreference ? "" : undefined}
                   style={{ "--g-n": room.bedOptions.length, "--g-i": Math.max(0, room.bedOptions.findIndex((b) => b === details.bedPreference)) } as CSSProperties}
@@ -552,6 +553,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                   }}
                   aria-invalid={!!errors.consent}
                   aria-describedby={errors.consent ? `${uid}-consent-error` : undefined}
+                  data-keep-clear
                   className="g-check"
                 />
                 <span>
@@ -575,6 +577,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                 checked={offers}
                 onChange={(e) => setOffers(e.target.checked)}
                 aria-describedby={`${uid}-offers-stop`}
+                data-keep-clear
                 className="g-check"
               />
               <div>
@@ -671,7 +674,7 @@ function Fold({
     <details open={open} onToggle={(e) => onToggle?.(e.currentTarget.open)} className={cn("group/fold border-t border-ink-line", className)}>
       <summary className="g-line min-h-[60px] py-2 [&::-webkit-details-marker]:hidden">
         <span className="text-base font-semibold text-ink">{label}</span>
-        <span className="flex min-w-0 items-center gap-3 text-sm text-ink-mute">
+        <span className="flex max-w-[55%] shrink-0 items-center gap-3 text-sm text-ink-mute">
           <span className="min-w-0 text-end">{hint}</span>
           <ChevronDown className="g-line-arrow" strokeWidth={1.7} aria-hidden="true" />
         </span>
