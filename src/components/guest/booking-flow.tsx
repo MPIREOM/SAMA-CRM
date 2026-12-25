@@ -311,7 +311,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
   const guestsOf = (r: Pick<RoomPick, "adults" | "children">) => (
     <>
       {tc("adults", { count: r.adults, n: n(r.adults) })}
-      {r.children > 0 && <>, {tc("children", { count: r.children, n: n(r.children) })}</>}
+      {r.children > 0 && `${locale === "ar" ? "،" : ","} ${tc("children", { count: r.children, n: n(r.children) })}`}
     </>
   );
   // Back to the rooms: one room is searched again as it is, several stay picked while the dates change.
@@ -492,7 +492,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
                 <fieldset key={i} id={`${uid}-${key}`}>
                   <legend className="g-label">
                     {t("bedPreference")}
-                    {several && <span className="font-normal text-ink-mute"> · {t("roomNo", { n: n(i + 1) })}, {room.name.split(" — ")[0]}</span>}
+                    {several && <span className="font-normal text-ink-mute"> · {[t("roomNo", { n: n(i + 1) }), room.name.split(" — ")[0]].join(locale === "ar" ? "، " : ", ")}</span>}
                   </legend>
                   <div
                     className="g-track"

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useId } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
@@ -50,6 +50,7 @@ export function AddonPicker({
   const t = useTranslations("addons");
   const tc = useTranslations("common");
   const tr = useTranslations("booking");
+  const locale = useLocale();
   const uid = useId();
   if (addons.length === 0) return null;
 
@@ -68,7 +69,7 @@ export function AddonPicker({
           const inRooms = roomsWith(addon, choice, roomCount);
           const times = perRoom ? (selected ? inRooms.length : roomCount) : 1;
           const nightsText = tc("nights", { count: nights, n: n(nights) });
-          const roomsText = perRoom ? `${tc("rooms", { count: times, n: n(times) })}, ` : "";
+          const roomsText = perRoom ? `${tc("rooms", { count: times, n: n(times) })}${locale === "ar" ? "،" : ","} ` : "";
           const lineTotal = formatRate(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1) * times);
           const toggleRoom = (i: number) => {
             const without = inRooms.includes(i) ? [...(choice.without ?? []), i] : (choice.without ?? []).filter((x) => x !== i);

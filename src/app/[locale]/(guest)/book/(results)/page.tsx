@@ -119,7 +119,7 @@ export default async function BookPage({ params, searchParams }: Props) {
           <Reveal delay={160} className="mt-6">
             <ChosenRooms rooms={chosen} query={query} next={next}>
               {allFree && next.length === 0 && (
-                <Link href={bookingFormHref(query, picks)} className="g-btn-outline g-btn-sm">
+                <Link href={bookingFormHref(query, picks)} className={full ? "g-btn-primary g-btn-sm" : "g-btn-outline g-btn-sm"}>
                   {t("continueRooms", { rooms: tc("rooms", { count: picks.length, n: n(picks.length) }) })}
                 </Link>
               )}
