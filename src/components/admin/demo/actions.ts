@@ -54,7 +54,7 @@ export async function markChannelMatches(d: any): Promise<ActionResult> {
 // Booking form
 export type FreeRoom = { id: string; room_number: string; floor: string | null; bed_type: string | null };
 export async function freeRooms(_: any): Promise<ActionResult<FreeRoom[]>> {
-  return { ok: true, data: [] };
+  return { ok: true, data: ["301", "302", "304"].map((room_number) => ({ id: room_number, room_number, floor: null, bed_type: null })) };
 }
 export async function quotePreview(d: any): Promise<ActionResult<QuoteResult>> {
   const s = get();
