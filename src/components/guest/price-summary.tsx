@@ -165,7 +165,9 @@ export function StayPrice({ quote }: { quote: Pick<Quote, "nightly" | "total"> }
           <p className="mt-0.5 text-ink-mute">{t("excludingTaxes")}</p>
         </div>
       )}
-      <TotalLine total={quote.total} hint={t("includingTaxes")} />
+      <div data-keep-clear="">
+        <TotalLine total={quote.total} hint={t("includingTaxes")} />
+      </div>
     </div>
   );
 }

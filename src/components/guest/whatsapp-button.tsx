@@ -53,14 +53,18 @@ export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<
       const right = el.offsetLeft + el.offsetWidth;
       let lift = 0;
       let aside = window.matchMedia(PHONE).matches && !!document.activeElement?.matches(TYPING);
-      document.querySelectorAll(KEEP_CLEAR).forEach((box) => {
-        const r = box.getBoundingClientRect();
-        if (r.width === 0 || r.top >= bottom || r.bottom <= bottom - size || r.right <= el.offsetLeft || r.left >= right) return;
-        const needed = bottom - r.top + GAP;
-        if (needed <= MAX_LIFT) lift = Math.max(lift, needed);
-        else aside = true;
-      });
-      el.style.setProperty("--g-lift", `${-lift}px`);
+      const boxes = Array.from(document.querySelectorAll(KEEP_CLEAR), (box) => box.getBoundingClientRect()).filter(
+        (r) => r.width > 0 && r.right > el.offsetLeft && r.left < right,
+      );
+      // Clearing one box can land the button on the next one up, so look again from there.
+      for (let pass = 0; pass <= boxes.length && !aside; pass += 1) {
+        const foot = bottom - lift;
+        const hit = boxes.filter((r) => r.top < foot && r.bottom > foot - size);
+        if (hit.length === 0) break;
+        lift = Math.max(...hit.map((r) => bottom - r.top + GAP));
+        aside = lift > MAX_LIFT;
+      }
+      if (!aside) el.style.setProperty("--g-lift", `${-lift}px`);
       el.toggleAttribute("data-aside", aside);
       el.tabIndex = aside ? -1 : 0;
     };
