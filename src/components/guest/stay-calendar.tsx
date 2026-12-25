@@ -298,9 +298,9 @@ export function StayCalendar({ open, onClose, pick, checkIn, checkOut, onChange,
               </span>
               {price != null && <span className="g-price shrink-0 text-lg">{t(roomSlug ? "price" : "priceFrom", { amount: formatTotal(roundTotal(price)) })}</span>}
             </p>
-            <p className="g-small mt-0.5 text-xs">{last && price === null ? t("noRoom") : unread ? t("noPrices") : roomSlug ? t("legendRoom") : t("legend")}</p>
+            <p className="g-small mt-0.5 text-xs">{last && price === null ? t(roomSlug ? "noRoomHere" : "noRoom") : unread ? t("noPrices") : roomSlug ? t("legendRoom") : t("legend")}</p>
           </div>
-          <button type="button" onClick={done} disabled={!last} className="g-btn-primary mt-3 w-full md:mt-0 md:w-auto md:shrink-0">
+          <button type="button" onClick={done} disabled={!last || price === null} className="g-btn-primary mt-3 w-full md:mt-0 md:w-auto md:shrink-0">
             {t("done")}
           </button>
         </div>
