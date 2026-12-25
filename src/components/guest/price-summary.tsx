@@ -160,7 +160,7 @@ export function StayPrice({ quote }: { quote: Pick<Quote, "nightly" | "total"> }
           <p dir="ltr" className="g-price text-4xl leading-none rtl:text-right">
             {tc("omrAmount", { amount: formatTotal(night.amount) })}
           </p>
-          <p className="mt-2.5 font-semibold text-ink">{night.varies ? t("perNightAverage") : t("perNight")}</p>
+          <p className="mt-2.5 font-semibold text-ink rtl:mt-4">{night.varies ? t("perNightAverage") : t("perNight")}</p>
           <p className="mt-0.5 text-ink-mute">{t("excludingTaxes")}</p>
         </div>
       )}
