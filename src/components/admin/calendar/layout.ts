@@ -42,6 +42,8 @@ export interface CalendarBooking {
   children: number;
   total_omr: number;
   source: string;
+  /** "Booking.com", when it came from a channel. */
+  channel?: string | null;
   special_requests: string | null;
   internal_notes: string | null;
   /** Bed layout the guest chose (twin | king), when the type offers one. */

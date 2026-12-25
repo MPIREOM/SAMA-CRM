@@ -7,7 +7,8 @@ import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import type { BkRatePlan } from "@/lib/database.types";
 import { cn } from "@/lib/utils";
-import { addDays, dayOfWeek, effectiveRate, formatOmr, nightsBetween, type RatePlanLike } from "@/lib/booking-engine/pricing";
+import { addDays, dayOfWeek, effectiveRate, formatOmr, nightsBetween, type RatePlanLike, type TaxSettings } from "@/lib/booking-engine/pricing";
+import { channelPrice, channelRooms, shortOmr, type BookingChannel } from "@/lib/booking-engine/channels";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,10 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { deleteRatePlan, setBaseRate } from "@/app/(crm)/(app)/rates/actions";
 import { InlineAlert } from "../load-error";
 import { WEEKDAYS, WEEKEND_DAYS, fmtDate, fmtMoney, fmtWeekday, localName } from "../shared";
-import { RatePlanDialog, BulkRateDialog, StopSellDialog } from "./rate-dialogs";
+import { RatePlanDialog, BulkRateDialog, StopSellDialog, type BulkStart } from "./rate-dialogs";
+import type { ChannelTodo } from "@/lib/bk/channel-nights";
+import { ChannelDialog } from "./channel-dialog";
+import { ChannelTodoCard } from "./channel-todo";
 
 export interface RateType {
   id: string;
@@ -45,8 +49,25 @@ const STR = {
   subtitle: { en: "Base rates, seasonal plans and the effective price per night", ar: "الأسعار الأساسية والخطط الموسمية والسعر الفعلي لكل ليلة" },
   baseRates: { en: "Base rates", ar: "الأسعار الأساسية" },
   perNight: { en: "OMR / night", ar: "ر.ع / ليلة" },
-  monthGrid: { en: "Effective rate per night", ar: "السعر الفعلي لكل ليلة" },
-  gridHint: { en: "Highlighted = differs from base · hatched = stop sell · dot = room-level blocks", ar: "مظلل = يختلف عن الأساسي · مخطط = إيقاف بيع · نقطة = إغلاقات على مستوى الغرفة" },
+  monthGrid: { en: "Prices and free rooms", ar: "الأسعار والغرف المتاحة" },
+  gridHint: { en: "Each night shows the price and the free rooms under it. Tap a price to change it. Gold = differs from the base rate, hatched = stop sell.", ar: "كل ليلة تعرض السعر وتحته الغرف المتاحة. اضغط على السعر لتغييره. ذهبي = يختلف عن السعر الأساسي، مخطط = إيقاف بيع." },
+  website: { en: "Website", ar: "الموقع" },
+  channels: { en: "Where the prices are for", ar: "الأسعار خاصة بـ" },
+  addChannel: { en: "Add channel", ar: "إضافة قناة" },
+  editRule: { en: "Change rule", ar: "تغيير القاعدة" },
+  off: { en: "off", ar: "متوقفة" },
+  same: { en: "Same price as the website", ar: "نفس سعر الموقع" },
+  above: { en: "above the website's price", ar: "أعلى من سعر الموقع" },
+  below: { en: "below the website's price", ar: "أقل من سعر الموقع" },
+  allRooms: { en: "every free room", ar: "كل الغرف المتاحة" },
+  kept: { en: "some rooms kept back", ar: "بعض الغرف محجوبة" },
+  withTaxes: { en: "prices with taxes and fees", ar: "الأسعار شاملة الضرائب والرسوم" },
+  beforeTaxes: { en: "prices before taxes and fees", ar: "الأسعار قبل الضرائب والرسوم" },
+  typeThem: { en: "These figures are not sent anywhere: type them into the channel's own site. The list at the top says what still has to change there.", ar: "لا تُرسل هذه الأرقام تلقائياً: أدخلها في موقع القناة نفسها. القائمة في الأعلى تبيّن ما يجب تغييره هناك." },
+  notReady: { en: "The list of what to change on each channel starts once this update is live.", ar: "تبدأ قائمة ما يجب تغييره على كل قناة بعد نشر هذا التحديث." },
+  offNote: { en: "This channel is off here, so it shows 0 rooms. Close it on the channel's own site too.", ar: "هذه القناة متوقفة هنا، لذلك تعرض 0 غرف. أغلقها في موقع القناة أيضاً." },
+  freeRooms: { en: "free rooms", ar: "غرف متاحة" },
+  changePrice: { en: "Change the price", ar: "تغيير السعر" },
   plans: { en: "Rate plans", ar: "خطط الأسعار" },
   newPlan: { en: "New plan", ar: "خطة جديدة" },
   bulk: { en: "Bulk set rate", ar: "تعيين سعر جماعي" },
@@ -91,12 +112,22 @@ export function RatesView({
   types,
   plans,
   blocks,
+  free,
+  channels,
+  todos,
+  taxes,
 }: {
   month: string;
   today: string;
   types: RateType[];
   plans: RatePlanRow[];
   blocks: RateBlock[];
+  /** Free rooms by room type id, then night. */
+  free: Record<string, Record<string, number>>;
+  channels: BookingChannel[];
+  /** What to change by hand, per channel; null until the database can keep the list. */
+  todos: ChannelTodo[] | null;
+  taxes: TaxSettings;
 }) {
   const { lang } = useLang();
   const router = useRouter();
@@ -105,7 +136,10 @@ export function RatesView({
   const [notice, setNotice] = useState<string | null>(null);
   const [baseEdits, setBaseEdits] = useState<Record<string, string>>({});
   const [planDialog, setPlanDialog] = useState<RatePlanRow | "new" | null>(null);
-  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulk, setBulk] = useState<BulkStart | null>(null);
+  const [channelId, setChannelId] = useState<string | null>(null);
+  const [channelDialog, setChannelDialog] = useState<BookingChannel | "new" | null>(null);
+  const channel = channels.find((c) => c.id === channelId) ?? null;
   const [stopOpen, setStopOpen] = useState(false);
 
   const days = useMemo(() => monthDays(month), [month]);
@@ -114,8 +148,6 @@ export function RatesView({
 
   const stopSellFor = (typeId: string, date: string) =>
     blocks.find((b) => b.kind === "stop_sell" && b.room_id === null && b.room_type_id === typeId && b.start_date <= date && b.end_date > date);
-  const roomBlocksFor = (typeId: string, date: string) =>
-    blocks.filter((b) => b.room_id !== null && b.room_type_id === typeId && b.start_date <= date && b.end_date > date).length;
 
   function saveBase(t: RateType) {
     const raw = baseEdits[t.id];
@@ -163,7 +195,7 @@ export function RatesView({
               <Ban className="h-4 w-4" />
               {STR.stopSell[lang]}
             </Button>
-            <Button variant="outline" onClick={() => setBulkOpen(true)}>
+            <Button variant="outline" onClick={() => setBulk({})}>
               <Layers className="h-4 w-4" />
               {STR.bulk[lang]}
             </Button>
@@ -179,6 +211,15 @@ export function RatesView({
         <InlineAlert kind="error" message={error} />
         <InlineAlert kind="success" message={notice} />
       </div>
+
+      {/* What to change by hand on Booking.com and the others */}
+      {todos === null ? (
+        <div className="mb-6">
+          <InlineAlert kind="info" message={STR.notReady[lang]} />
+        </div>
+      ) : (
+        todos.map((t) => <ChannelTodoCard key={t.channel_id} todo={t} types={types} />)
+      )}
 
       {/* Base rates */}
       <Card className="mb-6">
@@ -232,6 +273,55 @@ export function RatesView({
             </Button>
           </div>
         </CardHeader>
+        <div className="space-y-2 border-b border-maroon-100 px-5 pb-3">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={STR.channels[lang]}>
+            {[null, ...channels].map((c) => {
+              const on = (c?.id ?? null) === (channel?.id ?? null);
+              return (
+                <button
+                  key={c?.id ?? "website"}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setChannelId(c?.id ?? null)}
+                  className={cn(
+                    "rounded-full border px-3 py-1.5 text-xs font-bold transition-colors",
+                    on ? "border-maroon-800 bg-maroon-800 text-white" : "border-maroon-200 bg-white text-maroon-700 hover:bg-maroon-50",
+                    c && !c.active && !on && "opacity-60"
+                  )}
+                >
+                  {c ? <bdi>{c.name}</bdi> : STR.website[lang]}
+                  {c && !c.active ? ` (${STR.off[lang]})` : ""}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setChannelDialog("new")}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-maroon-300 px-3 py-1.5 text-xs font-bold text-maroon-500 hover:bg-maroon-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {STR.addChannel[lang]}
+            </button>
+          </div>
+          {channel && (
+            <div className="rounded-lg bg-gold-50 px-3 py-2 text-xs text-maroon-800" data-testid="channel-rule">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">
+                  {channel.percent === 0 ? STR.same[lang] : `${Math.abs(channel.percent)}% ${channel.percent > 0 ? STR.above[lang] : STR.below[lang]}`}
+                  {" · "}
+                  {Object.keys(channel.hold_back).length === 0 ? STR.allRooms[lang] : STR.kept[lang]}
+                  {" · "}
+                  {channel.with_taxes ? STR.withTaxes[lang] : STR.beforeTaxes[lang]}
+                </p>
+                <Button size="sm" variant="outline" onClick={() => setChannelDialog(channel)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  {STR.editRule[lang]}
+                </Button>
+              </div>
+              <p className="mt-1 text-maroon-600">{channel.active ? STR.typeThem[lang] : STR.offNote[lang]}</p>
+            </div>
+          )}
+        </div>
         <div className="overflow-x-auto scrollbar-thin">
           <table className="w-full border-collapse text-[11px]">
             <thead>
@@ -262,15 +352,25 @@ export function RatesView({
                   {days.map((d) => {
                     const rate = effectiveRate(t.base_rate_omr, planLikes, t.id, d);
                     const stop = stopSellFor(t.id, d);
-                    const roomBlocks = roomBlocksFor(t.id, d);
                     const differs = rate !== t.base_rate_omr;
+                    const freeNow = free[t.id]?.[d] ?? 0;
+                    const rooms = channel ? channelRooms(freeNow, channel, t.id) : freeNow;
+                    const price = shortOmr(channel ? channelPrice(rate, channel, taxes) : rate);
+                    const about = `${localName(t, lang)}, ${fmtDate(d, lang)}: ${price}, ${rooms} ${STR.freeRooms[lang]}${stop ? `, ${STR.stopSell[lang]}${stop.reason ? ` (${stop.reason})` : ""}` : ""}`;
+                    const cell = (
+                      <>
+                        <span className={cn("block", differs && "font-bold")}>{price}</span>
+                        <span className={cn("block text-[10px] font-semibold leading-tight", rooms === 0 ? "text-crimson-700" : "text-jabal-700")}>{rooms}</span>
+                      </>
+                    );
                     return (
                       <td
                         key={d}
-                        title={stop ? `${STR.stopSell[lang]}${stop.reason ? ` · ${stop.reason}` : ""}` : roomBlocks ? `${roomBlocks} ${COMMON.blocks[lang]}` : undefined}
+                        title={about}
                         className={cn(
-                          "relative px-1 py-1.5 text-center tabular-nums",
-                          differs ? "bg-gold-50 font-bold text-maroon-900" : "text-maroon-600",
+                          "p-0 text-center tabular-nums",
+                          differs ? "bg-gold-50 text-maroon-900" : "text-maroon-600",
+                          d < today && "opacity-50",
                           d === today && "ring-1 ring-inset ring-gold-400"
                         )}
                         style={
@@ -279,8 +379,20 @@ export function RatesView({
                             : undefined
                         }
                       >
-                        {formatOmr(rate).replace(/\.000$/, "")}
-                        {roomBlocks > 0 && <span className="absolute end-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-stone-500" aria-hidden />}
+                        {channel || d < today ? (
+                          <div className="px-1.5 py-1.5" aria-label={about}>
+                            {cell}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-label={`${STR.changePrice[lang]}: ${about}`}
+                            onClick={() => setBulk({ typeId: t.id, date: d, rate })}
+                            className="w-full px-1.5 py-1.5 hover:bg-gold-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400"
+                          >
+                            {cell}
+                          </button>
+                        )}
                       </td>
                     );
                   })}
@@ -360,7 +472,17 @@ export function RatesView({
       </Card>
 
       <RatePlanDialog plan={planDialog} types={types} onClose={() => setPlanDialog(null)} />
-      <BulkRateDialog open={bulkOpen} types={types} onClose={() => setBulkOpen(false)} />
+      <BulkRateDialog initial={bulk} types={types} onClose={() => setBulk(null)} />
+      <ChannelDialog
+        channel={channelDialog}
+        types={types}
+        taxes={taxes}
+        onClose={() => setChannelDialog(null)}
+        onSaved={(id) => {
+          setChannelDialog(null);
+          setChannelId(id);
+        }}
+      />
       <StopSellDialog open={stopOpen} types={types} today={today} onClose={() => setStopOpen(false)} />
     </div>
   );

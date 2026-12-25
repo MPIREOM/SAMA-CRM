@@ -25,7 +25,7 @@ type Loaded = {
 
 const CATALOGUE_SELECT = "id, slug, kind, name_en, name_ar, price_omr, unit, max_quantity, taxable, requires_note, note_hint_en, note_hint_ar";
 
-export default async function ReservationDetailPage({ params }: { params: { id: string } }) {
+export default async function ReservationDetailPage({ params, searchParams }: { params: { id: string }; searchParams: { full?: string } }) {
   const session = await guardPage(FRONT_DESK_ROLES);
   if (!session) return <NoAccess title="Reservation" />;
   if (!UUID.test(params.id)) notFound();
@@ -93,6 +93,7 @@ export default async function ReservationDetailPage({ params }: { params: { id: 
       auditRows={loaded.auditRows}
       today={muscatToday()}
       role={session.role}
+      overbooked={searchParams.full === "1"}
     />
   );
 }

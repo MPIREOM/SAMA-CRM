@@ -151,7 +151,7 @@ export function BookingDrawer({ booking, rooms, types, today, onClose }: Props) 
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={statusVariant(booking.status)}>{statusLabel(booking.status, lang)}</Badge>
-          <Badge variant="outline">{sourceLabel(booking.source, lang)}</Badge>
+          <Badge variant="outline">{booking.channel ?? sourceLabel(booking.source, lang)}</Badge>
           <span className="ms-auto text-sm font-bold text-maroon-900">{fmtTotal(booking.total_omr, lang)}</span>
         </div>
 
@@ -170,7 +170,7 @@ export function BookingDrawer({ booking, rooms, types, today, onClose }: Props) 
           </dd>
           <dt className="text-maroon-400">{COMMON.phone[lang]}</dt>
           <dd className="font-semibold text-maroon-900" dir="ltr">
-            {booking.guest_phone}
+            {booking.guest_phone || "—"}
           </dd>
           <dt className="text-maroon-400">{COMMON.room[lang]}</dt>
           <dd className="font-semibold text-maroon-900">{currentRoom?.room_number ?? COMMON.unassigned[lang]}</dd>

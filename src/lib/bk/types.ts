@@ -1,4 +1,5 @@
 // Typed views of the jsonb rows in bk_settings (seeded in migration 0006).
+import type { BookingChannel } from "@/lib/booking-engine/channels";
 import type { TaxSettings } from "@/lib/booking-engine/pricing";
 import type { MessagingSchedule } from "@/lib/booking-engine/dates";
 import type { Json } from "@/lib/database.types";
@@ -123,6 +124,8 @@ export interface AllSettings {
   bot: BotSettings;
   /** Website photos, hero copy and section toggles (see site-content.ts). */
   site: SiteSettings;
+  /** Booking channels and their price rules (see booking-engine/channels.ts). */
+  channels: { list: BookingChannel[] };
 }
 
 export type SettingsKey = keyof AllSettings;

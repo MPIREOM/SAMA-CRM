@@ -35,7 +35,7 @@ const STR = {
   priority: { en: "Priority (higher wins)", ar: "الأولوية (الأعلى يفوز)" },
   active: { en: "Active", ar: "نشطة" },
   bulkTitle: { en: "Bulk set rate", ar: "تعيين سعر جماعي" },
-  bulkHint: { en: "Creates a priority-50 plan per selected type (or one plan for all types).", ar: "ينشئ خطة بأولوية 50 لكل نوع محدد (أو خطة واحدة لكل الأنواع)." },
+  bulkHint: { en: "Sets the price for the nights below. The website follows at once, and so does every channel's price here.", ar: "يحدد السعر لليالي أدناه. يتغير الموقع فوراً، وكذلك سعر كل قناة هنا." },
   types: { en: "Room types (none = all)", ar: "أنواع الغرف (لا شيء = الكل)" },
   stopTitle: { en: "Stop sell", ar: "إيقاف البيع" },
   stopHint: { en: "Removes the whole room type from sale for these nights. Existing bookings are kept.", ar: "يزيل نوع الغرفة بالكامل من البيع لهذه الليالي. تبقى الحجوزات الحالية." },
@@ -218,7 +218,14 @@ export function RatePlanDialog({ plan, types, onClose }: { plan: RatePlanRow | "
 
 // ---------------------------------------------------------------------------
 
-export function BulkRateDialog({ open, types, onClose }: { open: boolean; types: RateType[]; onClose: () => void }) {
+/** What the "set rate" dialog opens with: nothing, or the price that was tapped. */
+export interface BulkStart {
+  typeId?: string;
+  date?: string;
+  rate?: number;
+}
+
+export function BulkRateDialog({ initial, types, onClose }: { initial: BulkStart | null; types: RateType[]; onClose: () => void }) {
   const { lang } = useLang();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -227,13 +234,21 @@ export function BulkRateDialog({ open, types, onClose }: { open: boolean; types:
   const [f, setF] = useState({ ids: [] as string[], start_date: today, end_date: addDays(today, 30), mode: "fixed" as "fixed" | "pct", rate_omr: "", adjust_pct: "", days: [] as number[], name: "" });
 
   useEffect(() => {
-    if (open) {
-      setF({ ids: [], start_date: today, end_date: addDays(today, 30), mode: "fixed", rate_omr: "", adjust_pct: "", days: [], name: "" });
-      setError(null);
-    }
-  }, [open, today]);
+    if (!initial) return;
+    setF({
+      ids: initial.typeId ? [initial.typeId] : [],
+      start_date: initial.date ?? today,
+      end_date: initial.date ?? addDays(today, 30),
+      mode: "fixed",
+      rate_omr: initial.rate !== undefined ? String(initial.rate) : "",
+      adjust_pct: "",
+      days: [],
+      name: "",
+    });
+    setError(null);
+  }, [initial, today]);
 
-  if (!open) return null;
+  if (!initial) return null;
 
   function submit(e: FormEvent) {
     e.preventDefault();

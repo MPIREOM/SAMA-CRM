@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { addDays } from "@/lib/booking-engine/pricing";
 import { muscatToday } from "@/lib/booking-engine/dates";
+import { channelNames } from "@/lib/bk/bookings";
 import { guardPage, isIsoDateParam, loadErrorMessage, param } from "@/components/admin/server";
 import { NoAccess } from "@/components/admin/no-access";
 import { LoadError } from "@/components/admin/load-error";
@@ -46,6 +47,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
     ]);
     const failed = [types, rooms, bookings, blocks].find((r) => r.error);
     if (failed?.error) throw new Error(failed.error.message);
+    const channels = await channelNames((bookings.data ?? []).filter((b) => b.source === "ota").map((b) => b.id));
 
     return (
       <CalendarView
@@ -55,7 +57,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
         role={session.role}
         types={types.data ?? []}
         rooms={rooms.data ?? []}
-        bookings={(bookings.data ?? []).map((b) => ({ ...b, total_omr: Number(b.total_omr) }))}
+        bookings={(bookings.data ?? []).map((b) => ({ ...b, total_omr: Number(b.total_omr), channel: channels.get(b.id) ?? null }))}
         blocks={blocks.data ?? []}
       />
     );

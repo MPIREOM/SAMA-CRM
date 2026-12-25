@@ -42,6 +42,8 @@ export interface ReservationRow {
   children: number;
   status: string;
   source: string;
+  /** "Booking.com", when it came from a channel. */
+  channel: string | null;
   total_omr: number;
   created_at: string;
   room_type: { name_en: string; name_ar: string } | null;
@@ -284,7 +286,7 @@ export function ReservationsView({
                   <TD className="max-w-[12rem] truncate">{localName(b.room_type, lang)}</TD>
                   <TD>{b.room?.room_number ?? <span className="text-maroon-300">—</span>}</TD>
                   <TD>
-                    <Badge variant="outline">{sourceLabel(b.source, lang)}</Badge>
+                    <Badge variant="outline">{b.channel ?? sourceLabel(b.source, lang)}</Badge>
                   </TD>
                   <TD>
                     <Badge variant={statusVariant(b.status)}>{statusLabel(b.status, lang)}</Badge>

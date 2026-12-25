@@ -11,12 +11,13 @@ import { nightsBetween } from "@/lib/booking-engine/pricing";
 import type { QuoteResult } from "@/lib/bk/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { createStaffBooking, freeRooms, quotePreview, type FreeRoom } from "@/app/(crm)/(app)/reservations/actions";
+import { createStaffBooking, createStaffChannelBooking, freeRooms, quotePreview, type FreeRoom } from "@/app/(crm)/(app)/reservations/actions";
 import { InlineAlert } from "../load-error";
 import { STAFF_SOURCES, addonUnitLabel, fmtDate, fmtMoney, fmtRounding, fmtTotal, localName, sourceLabel, nightsLabel } from "../shared";
 import type { AddonOption } from "./booking-addons";
@@ -66,6 +67,20 @@ const STR = {
   decrease: { en: "Fewer", ar: "أقل" },
   increase: { en: "More", ar: "أكثر" },
   max: { en: "max", ar: "الحد الأقصى" },
+  channelTitle: { en: "Channel booking", ar: "حجز من قناة" },
+  channelHint: { en: "Copy these from the channel. The guest gets no automatic messages from the hotel.", ar: "انسخ هذه البيانات من القناة. لا تصل النزيل رسائل تلقائية من الفندق." },
+  channel: { en: "Channel", ar: "القناة" },
+  channelRef: { en: "Its booking number", ar: "رقم الحجز لديها" },
+  channelTotal: { en: "Total it charged, with taxes (OMR)", ar: "الإجمالي الذي احتسبته شامل الضرائب (ر.ع)" },
+  sameRef: { en: "This is another room of the same booking", ar: "هذه غرفة أخرى من الحجز نفسه" },
+  phoneOptional: { en: "Local number (optional)", ar: "الرقم المحلي (اختياري)" },
+  noFreeChannel: {
+    en: "No free room of this type. The booking will still be saved, because the channel has already sold it. If you blocked a room for this guest, remove that block.",
+    ar: "لا توجد غرفة متاحة من هذا النوع. سيُحفظ الحجز على أي حال لأن القناة باعته بالفعل. إذا أغلقت غرفة لهذا النزيل، أزل ذلك الإغلاق.",
+  },
+  websitePrice: { en: "Website's price for this stay", ar: "سعر الموقع لهذه الإقامة" },
+  notReady: { en: "Channel bookings can be saved once this update is live.", ar: "يمكن حفظ حجوزات القنوات بعد نشر هذا التحديث." },
+  errTotal: { en: "Enter the total the channel charged.", ar: "أدخل الإجمالي الذي احتسبته القناة." },
 } satisfies Strings;
 
 export interface NewBookingType {
@@ -85,6 +100,10 @@ interface Props {
   /** Active add-ons (empty when none are configured). */
   addons: AddonOption[];
   today: string;
+  /** Names of the booking channels, from /rates. */
+  channels: string[];
+  /** False until the database can store channel bookings (migration 0020). */
+  channelsReady: boolean;
   initial: { room_type_id: string; room_id: string; check_in: string; check_out: string };
 }
 
@@ -97,7 +116,7 @@ function AddonIcon({ kind }: { kind: string }) {
   return <Sparkles className="h-4 w-4 shrink-0 text-maroon-400" />;
 }
 
-export function NewBookingForm({ types, addons, initial }: Props) {
+export function NewBookingForm({ types, addons, channels, channelsReady, initial }: Props) {
   const { lang } = useLang();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -122,7 +141,12 @@ export function NewBookingForm({ types, addons, initial }: Props) {
     special_requests: "",
     internal_notes: "",
     bed_preference: "" as BedType | "",
+    channel: channels[0] ?? "",
+    channel_ref: "",
+    channel_total: "",
+    same_ref_ok: false,
   });
+  const fromChannel = form.source === "ota";
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   // Message language follows the guest's country code until staff override it:
@@ -223,8 +247,38 @@ export function NewBookingForm({ types, addons, initial }: Props) {
     e.preventDefault();
     setError(null);
     if (!form.guest_name.trim()) return setError(STR.errGuest[lang]);
-    if (!phone) return setError(STR.errPhone[lang]);
+    if (!phone && !(fromChannel && !form.local.trim())) return setError(STR.errPhone[lang]);
     if (!datesOk) return setError(STR.errDates[lang]);
+    if (fromChannel) {
+      const total = Number(form.channel_total);
+      if (form.channel_total.trim() === "" || !Number.isFinite(total) || total < 0) return setError(STR.errTotal[lang]);
+      start(async () => {
+        const r = await createStaffChannelBooking({
+          room_type_id: form.room_type_id,
+          check_in: form.check_in,
+          check_out: form.check_out,
+          adults: form.adults,
+          children: form.children,
+          guest_name: form.guest_name.trim(),
+          guest_phone: phone ?? "",
+          guest_email: form.guest_email.trim() || null,
+          nationality: form.nationality.trim() || null,
+          preferred_lang: form.preferred_lang,
+          status: form.status,
+          room_id: form.room_id || null,
+          special_requests: form.special_requests.trim() || null,
+          internal_notes: form.internal_notes.trim() || null,
+          bed_preference: bedChoice,
+          channel: form.channel,
+          channel_ref: form.channel_ref.trim() || null,
+          channel_total_omr: total,
+          same_ref_ok: form.same_ref_ok,
+        });
+        if (!r.ok) return setError(r.error);
+        router.push(`/reservations/${r.data.id}${r.data.overbooked ? "?full=1" : ""}`);
+      });
+      return;
+    }
     start(async () => {
       const r = await createStaffBooking({
         room_type_id: form.room_type_id,
@@ -266,6 +320,53 @@ export function NewBookingForm({ types, addons, initial }: Props) {
 
       <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
+          {/* Where it came from */}
+          <Card>
+            <CardContent className="space-y-3 pt-5">
+              <div className="sm:max-w-xs">
+                <Label htmlFor="n-source">{COMMON.source[lang]}</Label>
+                <Select id="n-source" value={form.source} onChange={(e) => set("source", e.target.value as (typeof STAFF_SOURCES)[number])}>
+                  {STAFF_SOURCES.map((s) => (
+                    <option key={s} value={s}>
+                      {sourceLabel(s, lang)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              {fromChannel && (
+                <div className="space-y-3 rounded-lg bg-gold-50 p-3" data-testid="channel-fields">
+                  <p className="text-xs text-maroon-700">{STR.channelHint[lang]}</p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <Label htmlFor="n-channel">{STR.channel[lang]}</Label>
+                      {channels.length > 0 ? (
+                        <Select id="n-channel" value={form.channel} onChange={(e) => set("channel", e.target.value)}>
+                          {channels.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <Input id="n-channel" value={form.channel} maxLength={40} onChange={(e) => set("channel", e.target.value)} required />
+                      )}
+                    </div>
+                    <div>
+                      <Label htmlFor="n-ref">{STR.channelRef[lang]}</Label>
+                      <Input id="n-ref" dir="ltr" value={form.channel_ref} maxLength={60} onChange={(e) => set("channel_ref", e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor="n-total">{STR.channelTotal[lang]}</Label>
+                      <Input id="n-total" type="number" step="0.001" min={0} dir="ltr" value={form.channel_total} onChange={(e) => set("channel_total", e.target.value)} required />
+                    </div>
+                  </div>
+                  <Checkbox label={STR.sameRef[lang]} checked={form.same_ref_ok} onChange={(e) => set("same_ref_ok", e.target.checked)} />
+                  {!channelsReady && <InlineAlert kind="info" message={STR.notReady[lang]} />}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Stay */}
           <Card>
             <CardHeader>
@@ -350,8 +451,8 @@ export function NewBookingForm({ types, addons, initial }: Props) {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="n-local">{STR.localNumber[lang]}</Label>
-                <Input id="n-local" dir="ltr" inputMode="tel" value={form.local} onChange={(e) => set("local", e.target.value)} placeholder="9XXXXXXX" required />
+                <Label htmlFor="n-local">{fromChannel ? STR.phoneOptional[lang] : STR.localNumber[lang]}</Label>
+                <Input id="n-local" dir="ltr" inputMode="tel" value={form.local} onChange={(e) => set("local", e.target.value)} placeholder="9XXXXXXX" required={!fromChannel} />
                 {form.local && !phone && <p className="mt-1 text-xs text-crimson-700">{STR.errPhone[lang]}</p>}
               </div>
               <div>
@@ -386,26 +487,18 @@ export function NewBookingForm({ types, addons, initial }: Props) {
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-3">
               <div>
-                <Label htmlFor="n-source">{COMMON.source[lang]}</Label>
-                <Select id="n-source" value={form.source} onChange={(e) => set("source", e.target.value as (typeof STAFF_SOURCES)[number])}>
-                  {STAFF_SOURCES.map((s) => (
-                    <option key={s} value={s}>
-                      {sourceLabel(s, lang)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
                 <Label htmlFor="n-status">{COMMON.status[lang]}</Label>
                 <Select id="n-status" value={form.status} onChange={(e) => set("status", e.target.value === "pending" ? "pending" : "confirmed")}>
                   <option value="confirmed">{STR.confirmed[lang]}</option>
                   <option value="pending">{STR.pending[lang]}</option>
                 </Select>
               </div>
-              <div>
-                <Label htmlFor="n-promo">{STR.promo[lang]}</Label>
-                <Input id="n-promo" dir="ltr" value={form.promo_code} onChange={(e) => set("promo_code", e.target.value.toUpperCase())} />
-              </div>
+              {!fromChannel && (
+                <div>
+                  <Label htmlFor="n-promo">{STR.promo[lang]}</Label>
+                  <Input id="n-promo" dir="ltr" value={form.promo_code} onChange={(e) => set("promo_code", e.target.value.toUpperCase())} />
+                </div>
+              )}
               <div className="sm:col-span-3">
                 <Label htmlFor="n-req">{STR.requests[lang]}</Label>
                 <Textarea id="n-req" rows={2} value={form.special_requests} onChange={(e) => set("special_requests", e.target.value)} />
@@ -418,7 +511,7 @@ export function NewBookingForm({ types, addons, initial }: Props) {
           </Card>
 
           {/* Add-ons */}
-          {addons.length > 0 && (
+          {!fromChannel && addons.length > 0 && (
             <Card data-testid="new-booking-addons">
               <CardHeader>
                 <CardTitle>{STR.addons[lang]}</CardTitle>
@@ -486,10 +579,10 @@ export function NewBookingForm({ types, addons, initial }: Props) {
           <Card>
             <CardHeader className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-gold-600" />
-              <CardTitle>{STR.quote[lang]}</CardTitle>
+              <CardTitle>{fromChannel ? STR.channelTitle[lang] : STR.quote[lang]}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="text-xs text-maroon-400">{STR.quoteHint[lang]}</p>
+              {!fromChannel && <p className="text-xs text-maroon-400">{STR.quoteHint[lang]}</p>}
               {!datesOk ? (
                 <p className="text-crimson-700">{STR.errDates[lang]}</p>
               ) : quoteError ? (
@@ -502,8 +595,23 @@ export function NewBookingForm({ types, addons, initial }: Props) {
                     {fmtDate(quote.check_in, lang)} → {fmtDate(quote.check_out, lang)} · {nightsLabel(quote.nights, lang)}
                   </p>
                   <p className={quote.available_count > 0 ? "text-xs font-semibold text-jabal-700" : "text-xs font-semibold text-crimson-700"}>
-                    {quote.available_count > 0 ? `${quote.available_count} ${STR.available[lang]}` : STR.soldOut[lang]}
+                    {quote.available_count > 0 ? `${quote.available_count} ${STR.available[lang]}` : fromChannel ? STR.noFreeChannel[lang] : STR.soldOut[lang]}
                   </p>
+                  {fromChannel ? (
+                    <dl className="space-y-1 border-t border-maroon-100 pt-2">
+                      <div className="flex justify-between text-xs">
+                        <dt className="text-maroon-500">{STR.websitePrice[lang]}</dt>
+                        <dd>{fmtTotal(quote.total, lang)}</dd>
+                      </div>
+                      <div className="flex justify-between border-t border-maroon-200 pt-1 text-lg font-extrabold text-maroon-900">
+                        <dt>
+                          <bdi>{form.channel}</bdi>
+                        </dt>
+                        <dd>{form.channel_total.trim() && Number.isFinite(Number(form.channel_total)) ? fmtTotal(form.channel_total, lang) : "—"}</dd>
+                      </div>
+                    </dl>
+                  ) : (
+                  <>
                   <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-maroon-500">
                     {quote.nightly.map((n) => (
                       <span key={n.date}>
@@ -566,12 +674,14 @@ export function NewBookingForm({ types, addons, initial }: Props) {
                     </div>
                   </dl>
                   <p className="text-[11px] text-maroon-400">{STR.payAtHotel[lang]}</p>
+                  </>
+                  )}
                 </>
               )}
             </CardContent>
           </Card>
           <InlineAlert kind="error" message={error} />
-          <Button type="submit" size="lg" className="w-full" loading={pending} disabled={!datesOk}>
+          <Button type="submit" size="lg" className="w-full" loading={pending} disabled={!datesOk || (fromChannel && !channelsReady)}>
             {STR.create[lang]}
           </Button>
         </div>

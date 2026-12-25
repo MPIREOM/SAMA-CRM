@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { BkAddon, BkBooking, BkBookingAddon, BkRoomType, BkRoom, BkScheduledMessage, BkMessageLog, Json } from "@/lib/database.types";
+import type { ChannelMoney } from "@/lib/booking-engine/channels";
 import type { AddonSelection } from "./types";
 
 // Booking writes always go through the SECURITY DEFINER RPCs with the service
@@ -46,6 +47,8 @@ export type CreateBookingError =
   | "room_invalid"
   | "addon_not_found"
   | "addon_quantity"
+  | "channel_required"
+  | "channel_total_required"
   | "unknown";
 
 const KNOWN_ERRORS: CreateBookingError[] = [
@@ -62,6 +65,8 @@ const KNOWN_ERRORS: CreateBookingError[] = [
   "room_invalid",
   "addon_not_found",
   "addon_quantity",
+  "channel_required",
+  "channel_total_required",
 ];
 
 export function mapBookingError(message: string): CreateBookingError {
@@ -75,6 +80,50 @@ export async function createBooking(
   const { data, error } = await admin.rpc("bk_create_booking", { p: input as unknown as Json });
   if (error) return { booking: null, error: mapBookingError(error.message), detail: error.message };
   return { booking: data as unknown as BkBooking, error: null };
+}
+
+export interface CreateChannelBookingInput
+  extends Pick<
+    CreateBookingInput,
+    | "room_type_id" | "check_in" | "check_out" | "adults" | "children" | "guest_name" | "guest_email" | "nationality"
+    | "preferred_lang" | "special_requests" | "internal_notes" | "bed_preference" | "status" | "room_id" | "created_by"
+  > {
+  /** E.164, or empty when the channel hides it. */
+  guest_phone: string;
+  channel: string;
+  channel_ref: string | null;
+  /** The channel's id on the list, so its typed room count follows; null when it is no longer there. */
+  channel_id: string | null;
+  /** What the channel charged for the room, taxes included. */
+  channel_total_omr: number;
+  money: ChannelMoney;
+}
+
+/** Save a booking the channel has already sold: kept even when the hotel is full, and no guest messages. */
+export async function createChannelBooking(
+  input: CreateChannelBookingInput
+): Promise<{ booking: BkBooking & { overbooked: boolean }; error: null } | { booking: null; error: CreateBookingError; detail: string }> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("bk_create_channel_booking", { p: input as unknown as Json });
+  if (error) return { booking: null, error: mapBookingError(error.message), detail: error.message };
+  return { booking: data as unknown as BkBooking & { overbooked: boolean }, error: null };
+}
+
+/**
+ * Channel name per booking id. A separate read, so the lists still load on a
+ * database without migration 0020 (they then show no channel names).
+ */
+export async function channelNames(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await createAdminClient().from("bk_bookings").select("id, channel").in("id", ids).not("channel", "is", null);
+  if (error) return new Map();
+  return new Map((data ?? []).map((b) => [b.id, b.channel ?? ""]));
+}
+
+/** True once migration 0020 is in place. */
+export async function channelBookingsReady(): Promise<boolean> {
+  const { error } = await createAdminClient().from("bk_bookings").select("channel, channel_ref, channel_total_omr").limit(1);
+  return !error;
 }
 
 export async function cancelBooking(

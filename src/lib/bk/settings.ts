@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 import { DEFAULT_TAXES } from "@/lib/booking-engine/pricing";
 import { DEFAULT_SCHEDULE } from "@/lib/booking-engine/dates";
+import { DEFAULT_CHANNELS, cleanChannels } from "@/lib/booking-engine/channels";
 import type { Json } from "@/lib/database.types";
 import type { AllSettings, PublicSettings, SettingsKey } from "./types";
 import { SITE_DEFAULTS } from "./site-content";
@@ -71,6 +72,7 @@ export const SETTINGS_DEFAULTS: AllSettings = {
   cron: { secret: "", dispatch_url: "" },
   bot: { enabled: false, only_phones: "", extra_knowledge: "", pause_hours: 12, max_replies_per_day: 30 },
   site: SITE_DEFAULTS,
+  channels: { list: DEFAULT_CHANNELS },
 };
 
 function merge<K extends SettingsKey>(key: K, value: Json | undefined): AllSettings[K] {
@@ -100,6 +102,7 @@ export const getSettings = cache(async (): Promise<AllSettings> => {
     cron: merge("cron", map.get("cron")),
     bot: merge("bot", map.get("bot")),
     site: merge("site", map.get("site")),
+    channels: { list: cleanChannels(map.get("channels")) },
   };
 });
 

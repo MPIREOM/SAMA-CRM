@@ -4,6 +4,7 @@
 // database). Callers with database access should pass `await getSettings()`.
 import type { AllSettings } from "@/lib/bk/types";
 import { SITE_DEFAULTS } from "@/lib/bk/site-content";
+import { DEFAULT_CHANNELS } from "@/lib/booking-engine/channels";
 import { DEFAULT_SCHEDULE } from "@/lib/booking-engine/dates";
 import { DEFAULT_TAXES } from "@/lib/booking-engine/pricing";
 
@@ -67,4 +68,5 @@ export const SAMPLE_SETTINGS: AllSettings = {
   cron: { secret: "", dispatch_url: "" },
   bot: { enabled: false, only_phones: "", extra_knowledge: "", pause_hours: 12, max_replies_per_day: 30 },
   site: SITE_DEFAULTS,
+  channels: { list: DEFAULT_CHANNELS },
 };

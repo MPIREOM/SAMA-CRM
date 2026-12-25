@@ -37,6 +37,7 @@ import {
   freeRooms,
   markNoShow,
   resendConfirmation,
+  updateChannelDetails,
   updateGuest,
   type FreeRoom,
 } from "@/app/(crm)/(app)/reservations/actions";
@@ -95,6 +96,15 @@ const STR = {
   vat: { en: "VAT", ar: "ضريبة القيمة المضافة" },
   rounding: { en: "Rounding", ar: "التقريب" },
   payAtHotel: { en: "Pay at the hotel", ar: "الدفع في الفندق" },
+  channelBlock: { en: "Channel", ar: "القناة" },
+  channelRef: { en: "Its booking number", ar: "رقم الحجز لديها" },
+  channelTotal: { en: "Total it charged for the room, with taxes (OMR)", ar: "ما احتسبته للغرفة شامل الضرائب (ر.ع)" },
+  channelPay: { en: "Check on the channel whether the guest has already paid.", ar: "تأكد في موقع القناة مما إذا كان النزيل قد دفع بالفعل." },
+  channelDates: { en: "Availability is re-checked. The channel's price stays the same; change it under Channel if it sent a new one.", ar: "يُعاد التحقق من التوفر. يبقى سعر القناة كما هو؛ غيّره في قسم القناة إذا أرسلت سعراً جديداً." },
+  overbooked: {
+    en: "Saved, but no room of this type is free on every night of this stay. Move another booking, open a block or offer this guest another room.",
+    ar: "تم الحفظ، لكن لا توجد غرفة متاحة من هذا النوع في كل ليالي الإقامة. انقل حجزاً آخر أو افتح إغلاقاً أو اعرض على النزيل غرفة أخرى.",
+  },
   resendEmail: { en: "Resend confirmation (email)", ar: "إعادة إرسال التأكيد (بريد)" },
   resendWa: { en: "Resend confirmation (WhatsApp)", ar: "إعادة إرسال التأكيد (واتساب)" },
   queued: { en: "Queued — the dispatcher sends it within minutes.", ar: "في قائمة الانتظار — سيُرسل خلال دقائق." },
@@ -129,11 +139,13 @@ interface Props {
   auditRows: Pick<BkAuditLog, "id" | "action" | "actor_email" | "created_at" | "diff">[];
   today: string;
   role: Role;
+  /** Just saved from a channel with no free room of its type. */
+  overbooked?: boolean;
 }
 
 type Result = { ok: true } | { ok: false; error: string };
 
-export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, today }: Props) {
+export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, today, overbooked }: Props) {
   const { lang } = useLang();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -162,6 +174,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
   const [free, setFree] = useState<FreeRoom[] | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [chan, setChan] = useState({ name: booking.channel ?? "", ref: booking.channel_ref ?? "", total: String(Number(booking.channel_total_omr ?? 0)) });
 
   useEffect(() => {
     setGuest({
@@ -176,6 +189,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
     });
     setStay({ check_in: booking.check_in, check_out: booking.check_out, adults: booking.adults, children: booking.children });
     setRoomChoice(booking.room_id ?? "");
+    setChan({ name: booking.channel ?? "", ref: booking.channel_ref ?? "", total: String(Number(booking.channel_total_omr ?? 0)) });
   }, [booking]);
 
   const live = booking.status !== "cancelled" && booking.status !== "no_show" && booking.status !== "checked_out";
@@ -266,7 +280,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
             <Badge variant={statusVariant(booking.status)} className="text-sm">
               {statusLabel(booking.status, lang)}
             </Badge>
-            <Badge variant="outline">{sourceLabel(booking.source, lang)}</Badge>
+            <Badge variant="outline">{booking.channel ?? sourceLabel(booking.source, lang)}</Badge>
           </div>
         }
       />
@@ -274,6 +288,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
       <div className="mb-4 space-y-2">
         <InlineAlert kind="error" message={error} />
         <InlineAlert kind="success" message={notice} />
+        {overbooked && <InlineAlert kind="info" message={STR.overbooked[lang]} />}
       </div>
 
       {/* Status actions */}
@@ -336,7 +351,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label htmlFor="g-phone">{COMMON.phone[lang]}</Label>
-                  <Input id="g-phone" dir="ltr" value={guest.guest_phone} onChange={(e) => setGuest({ ...guest, guest_phone: e.target.value })} required />
+                  <Input id="g-phone" dir="ltr" value={guest.guest_phone} onChange={(e) => setGuest({ ...guest, guest_phone: e.target.value })} required={!booking.channel} />
                 </div>
                 <div>
                   <Label htmlFor="g-email">{COMMON.email[lang]}</Label>
@@ -390,6 +405,36 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
             <CardTitle>{STR.stayBlock[lang]}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {booking.channel && (
+              <form
+                className="space-y-3 rounded-lg bg-gold-50 p-3"
+                data-testid="channel-details"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(() => updateChannelDetails({ bookingId: booking.id, channel: chan.name, channel_ref: chan.ref || null, channel_total_omr: Number(chan.total) }));
+                }}
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="c-name">{STR.channelBlock[lang]}</Label>
+                    <Input id="c-name" value={chan.name} maxLength={40} onChange={(e) => setChan({ ...chan, name: e.target.value })} required />
+                  </div>
+                  <div>
+                    <Label htmlFor="c-ref">{STR.channelRef[lang]}</Label>
+                    <Input id="c-ref" dir="ltr" value={chan.ref} maxLength={60} onChange={(e) => setChan({ ...chan, ref: e.target.value })} />
+                  </div>
+                </div>
+                <div className="flex items-end gap-3">
+                  <div className="flex-1">
+                    <Label htmlFor="c-total">{STR.channelTotal[lang]}</Label>
+                    <Input id="c-total" type="number" step="0.001" min={0} dir="ltr" value={chan.total} onChange={(e) => setChan({ ...chan, total: e.target.value })} required />
+                  </div>
+                  <Button type="submit" variant="outline" loading={pending}>
+                    {COMMON.save[lang]}
+                  </Button>
+                </div>
+              </form>
+            )}
             <form onSubmit={saveStay} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -411,7 +456,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
               </div>
               {live && (
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs text-maroon-400">{STR.datesHint[lang]}</p>
+                  <p className="text-xs text-maroon-400">{booking.channel ? STR.channelDates[lang] : STR.datesHint[lang]}</p>
                   <Button type="submit" variant="outline" loading={pending}>
                     {STR.saveDates[lang]}
                   </Button>
@@ -513,7 +558,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
                   <dd>{fmtTotal(booking.total_omr, lang)}</dd>
                 </div>
               </dl>
-              <p className="mt-1 text-[11px] text-maroon-400">{STR.payAtHotel[lang]}</p>
+              <p className="mt-1 text-[11px] text-maroon-400">{booking.channel ? STR.channelPay[lang] : STR.payAtHotel[lang]}</p>
             </div>
           </CardContent>
         </Card>

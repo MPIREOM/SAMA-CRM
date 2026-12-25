@@ -188,7 +188,7 @@ export const SOURCE_LABELS: Record<BkBookingSource, Localized> = {
   staff: { en: "Staff", ar: "الموظفون" },
   phone: { en: "Phone", ar: "هاتف" },
   walk_in: { en: "Walk-in", ar: "حضور مباشر" },
-  ota: { en: "OTA", ar: "منصة حجز" },
+  ota: { en: "Booking channel", ar: "قناة حجز" },
 };
 
 export function sourceLabel(source: string | null | undefined, lang: Lang): string {
@@ -518,6 +518,14 @@ export const ERROR_MESSAGES: Record<string, Localized> = {
   addon_quantity: { en: "Quantity is above the maximum for this add-on.", ar: "الكمية تتجاوز الحد الأقصى لهذه الإضافة." },
   addon_exists: { en: "This add-on is already on the booking — cancel that line first.", ar: "هذه الإضافة موجودة على الحجز بالفعل — ألغِ ذلك السطر أولاً." },
   addon_transition: { en: "That status change isn't allowed.", ar: "تغيير الحالة هذا غير مسموح." },
+  channel_required: { en: "Choose the channel this booking came from.", ar: "اختر القناة التي جاء منها الحجز." },
+  channel_total_required: { en: "Enter the total the channel charged.", ar: "أدخل الإجمالي الذي احتسبته القناة." },
+  channel_ref_exists: {
+    en: "This channel booking number is already saved. If this is another room of the same booking, tick the box and save again.",
+    ar: "رقم حجز القناة هذا محفوظ من قبل. إذا كانت هذه غرفة أخرى من الحجز نفسه، ضع علامة في المربع واحفظ مرة أخرى.",
+  },
+  channel_name_taken: { en: "A channel with that name is already on the list.", ar: "توجد قناة بهذا الاسم في القائمة بالفعل." },
+  channel_limit: { en: "The list is full. Remove a channel first.", ar: "القائمة ممتلئة. احذف قناة أولاً." },
   slug_taken: { en: "An add-on with that slug already exists.", ar: "توجد إضافة بهذا المعرّف بالفعل." },
   invalid_json: { en: "Details must be a valid JSON object.", ar: "يجب أن تكون التفاصيل كائن JSON صالحاً." },
 };

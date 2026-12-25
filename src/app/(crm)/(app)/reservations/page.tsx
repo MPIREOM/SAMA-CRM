@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FRONT_DESK_ROLES } from "@/lib/bk/staff";
+import { channelNames } from "@/lib/bk/bookings";
 import { guardPage, isIsoDateParam, loadErrorMessage, param } from "@/components/admin/server";
 import { NoAccess } from "@/components/admin/no-access";
 import { LoadError } from "@/components/admin/load-error";
@@ -67,7 +68,10 @@ export default async function ReservationsPage({ searchParams }: { searchParams:
     if (filters.type) query = query.eq("room_type_id", filters.type);
     if (filters.q) {
       const term = likeTerm(filters.q);
-      query = query.or(`guest_name.ilike.${term},guest_phone.ilike.${term},ref.ilike.${term}`);
+      // The channel's own booking number, when the database has it (migration 0020).
+      const byChannelRef = await admin.from("bk_bookings").select("id").ilike("channel_ref", term).limit(50);
+      const ids = (byChannelRef.data ?? []).map((b) => b.id);
+      query = query.or(`guest_name.ilike.${term},guest_phone.ilike.${term},ref.ilike.${term}${ids.length > 0 ? `,id.in.(${ids.join(",")})` : ""}`);
     }
     if (filters.transfer) {
       const ids = await bookingIdsWithTransfer(admin);
@@ -82,8 +86,10 @@ export default async function ReservationsPage({ searchParams }: { searchParams:
     if (rows.error) throw new Error(rows.error.message);
     if (types.error) throw new Error(types.error.message);
 
+    const channels = await channelNames((rows.data ?? []).filter((r) => r.source === "ota").map((r) => r.id));
     const data: ReservationRow[] = (rows.data ?? []).map((r) => ({
       ...r,
+      channel: channels.get(r.id) ?? null,
       total_omr: Number(r.total_omr),
       room_type: Array.isArray(r.room_type) ? (r.room_type[0] ?? null) : r.room_type,
       room: Array.isArray(r.room) ? (r.room[0] ?? null) : r.room,

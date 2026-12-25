@@ -229,7 +229,8 @@ async function guests(admin: Admin, p: ReportParams): Promise<Report> {
   const rows = await fetchAll<BookingFull>((a, z) => admin.from("bk_bookings").select(FULL).lte("check_in", p.to).gt("check_out", p.from).in("status", LIVE_STATUSES).order("check_in").order("id").range(a, z));
   const byGuest = new Map<string, { name: string; phone: string; email: string | null; nat: string | null; lang: string; stays: number; nights: number; spent: number; first: string; last: string; refs: string[] }>();
   for (const b of rows) {
-    const k = b.guest_phone;
+    // Channel bookings often come without a phone: those guests are told apart by name and email.
+    const k = b.guest_phone || `${b.guest_name.trim().toLowerCase()}|${b.guest_email ?? ""}`;
     const g = byGuest.get(k) ?? { name: b.guest_name, phone: b.guest_phone, email: b.guest_email, nat: b.nationality, lang: b.preferred_lang, stays: 0, nights: 0, spent: 0, first: b.check_in, last: b.check_in, refs: [] };
     g.stays++;
     g.nights += b.nights;

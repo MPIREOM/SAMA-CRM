@@ -223,6 +223,9 @@ export type Database = {
           bed_preference: string | null
           cancel_reason: string | null
           cancelled_at: string | null
+          channel?: string | null
+          channel_ref?: string | null
+          channel_total_omr?: number | null
           check_in: string
           check_out: string
           checked_in_at: string | null
@@ -261,6 +264,9 @@ export type Database = {
           bed_preference?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
+          channel?: string | null
+          channel_ref?: string | null
+          channel_total_omr?: number | null
           check_in: string
           check_out: string
           checked_in_at?: string | null
@@ -299,6 +305,9 @@ export type Database = {
           bed_preference?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
+          channel?: string | null
+          channel_ref?: string | null
+          channel_total_omr?: number | null
           check_in?: string
           check_out?: string
           checked_in_at?: string | null
@@ -405,6 +414,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      bk_channel_nights: {
+        Row: {
+          channel_id: string
+          night: string
+          price_omr: number | null
+          room_type_id: string
+          rooms: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          channel_id: string
+          night: string
+          price_omr?: number | null
+          room_type_id: string
+          rooms?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          channel_id?: string
+          night?: string
+          price_omr?: number | null
+          room_type_id?: string
+          rooms?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       bk_message_log: {
         Row: {
@@ -1094,6 +1133,7 @@ export type Database = {
         Returns: Json
       }
       bk_create_booking: { Args: { p: Json }; Returns: Json }
+      bk_create_channel_booking: { Args: { p: Json }; Returns: Json }
       bk_effective_rate: {
         Args: { p_date: string; p_room_type_id: string }
         Returns: number

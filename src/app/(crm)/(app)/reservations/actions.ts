@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
-import { cancelBooking, createBooking } from "@/lib/bk/bookings";
+import { cancelBooking, createBooking, createChannelBooking } from "@/lib/bk/bookings";
 import { getQuote } from "@/lib/bk/catalogue";
 import { getSettings } from "@/lib/bk/settings";
 import type { QuoteResult } from "@/lib/bk/types";
@@ -14,10 +14,11 @@ import { notifyStaffNewBooking } from "@/lib/messaging/staff-notify";
 import { normalizePhone } from "@/lib/phone";
 import { logger } from "@/lib/logger";
 import { muscatToday } from "@/lib/booking-engine/dates";
-import { nightsBetween, type NightlyRate } from "@/lib/booking-engine/pricing";
+import { addDays, nightsBetween, roundOmr, type NightlyRate, type TaxSettings } from "@/lib/booking-engine/pricing";
+import { splitChannelTotal } from "@/lib/booking-engine/channels";
 import type { BkBookingAddonStatus, Json } from "@/lib/database.types";
 import { runAction } from "@/components/admin/server";
-import { ADDON_TRANSITIONS, addonLineOmr, bookingMoneyWithAddons, type ActionResult } from "@/components/admin/shared";
+import { ADDON_TRANSITIONS, addonLineOmr, bookingMoneyWithAddons, type ActionResult, type AddonMoneyLine } from "@/components/admin/shared";
 
 // Every mutation: requireStaff → Zod → service-role write → audit → revalidate.
 
@@ -66,6 +67,22 @@ async function roomConflict(
   if (bk.error) throw new Error(bk.error.message);
   if (bl.error) throw new Error(bl.error.message);
   return (bk.count ?? 0) > 0 || (bl.count ?? 0) > 0;
+}
+
+/** The nights of a stay, check-out excluded. */
+function stayNights(checkIn: string, checkOut: string): string[] {
+  return Array.from({ length: nightsBetween(checkIn, checkOut) }, (_, i) => addDays(checkIn, i));
+}
+
+/**
+ * Money columns of a channel booking: the room costs what the channel charged,
+ * never the website's price. With no add-ons the total is that figure to the
+ * baisa; add-ons are paid at the hotel and come on top like on any booking.
+ */
+function channelBookingMoney(total: number, checkIn: string, checkOut: string, lines: AddonMoneyLine[], taxes: TaxSettings) {
+  const { nightly, ...money } = splitChannelTotal(total, stayNights(checkIn, checkOut), taxes);
+  if (!lines.some((l) => l.status !== "cancelled")) return { nightly, money: { ...money, discount_omr: 0, addons_omr: 0 } };
+  return { nightly, money: bookingMoneyWithAddons(nightly, 0, lines, taxes) };
 }
 
 // ---------------------------------------------------------------------------
@@ -200,7 +217,8 @@ const GuestSchema = z.object({
   bookingId: uuid,
   guest_name: z.string().trim().min(1).max(120),
   guest_email: z.string().trim().email().max(200).or(z.literal("")).nullable(),
-  guest_phone: z.string().trim().min(5).max(30),
+  /** May be empty on a channel booking only. */
+  guest_phone: z.string().trim().max(30),
   nationality: z.string().trim().max(80).nullable(),
   preferred_lang: z.enum(["en", "ar"]),
   special_requests: z.string().trim().max(2000).nullable(),
@@ -213,9 +231,9 @@ export async function updateGuest(input: unknown): Promise<ActionResult> {
   return runAction("booking.update_guest", async () => {
     const { actor } = await requireStaff(FRONT_DESK_ROLES);
     const data = GuestSchema.parse(input);
-    const phone = normalizePhone(data.guest_phone);
-    if (!phone) return { ok: false, error: "invalid_phone" };
     const before = await loadBooking(data.bookingId);
+    const phone = !data.guest_phone && before.channel ? "" : normalizePhone(data.guest_phone);
+    if (phone === null) return { ok: false, error: "invalid_phone" };
     const patch = {
       guest_name: data.guest_name,
       guest_email: data.guest_email ? data.guest_email : null,
@@ -284,6 +302,9 @@ export async function changeDates(input: unknown): Promise<ActionResult> {
         return { ok: false, error: "room_unavailable" };
       }
     }
+    // A channel booking keeps the channel's price whatever the dates; staff
+    // change that figure themselves when the channel sends a new one.
+    const channelTotal = before.channel && before.channel_total_omr != null ? Number(before.channel_total_omr) : null;
     // Room-only re-quote; the booked add-on lines keep their stored unit prices
     // and are folded back into the money columns below (per_night lines are
     // re-priced for the new number of nights).
@@ -309,7 +330,12 @@ export async function changeDates(input: unknown): Promise<ActionResult> {
         line.total_omr = total;
       }
     }
-    const money = bookingMoneyWithAddons(nightly, Number(q.discount), lines, (await getSettings()).taxes);
+    const { taxes } = await getSettings();
+    const priced =
+      channelTotal !== null
+        ? channelBookingMoney(channelTotal, data.check_in, data.check_out, lines, taxes)
+        : { nightly, money: bookingMoneyWithAddons(nightly, Number(q.discount), lines, taxes) };
+    const money = priced.money;
     const { error } = await admin
       .from("bk_bookings")
       .update({
@@ -317,7 +343,7 @@ export async function changeDates(input: unknown): Promise<ActionResult> {
         check_out: data.check_out,
         adults: data.adults,
         children: data.children,
-        nightly_rates: nightly as unknown as Json,
+        nightly_rates: priced.nightly as unknown as Json,
         ...money,
         promo_code: q.promo_valid ? q.promo_code : null,
       })
@@ -376,15 +402,50 @@ async function recomputeBookingMoney(bookingId: string): Promise<{ from: number;
   const booking = await loadBooking(bookingId);
   const nightly = (Array.isArray(booking.nightly_rates) ? booking.nightly_rates : []) as unknown as NightlyRate[];
   const lines = await loadAddonLines(bookingId);
-  const money = bookingMoneyWithAddons(
-    nightly.map((n) => ({ date: n.date, rate: Number(n.rate) })),
-    Number(booking.discount_omr),
-    lines,
-    (await getSettings()).taxes
-  );
+  const { taxes } = await getSettings();
+  const money =
+    booking.channel && booking.channel_total_omr != null
+      ? channelBookingMoney(Number(booking.channel_total_omr), booking.check_in, booking.check_out, lines, taxes).money
+      : bookingMoneyWithAddons(
+          nightly.map((n) => ({ date: n.date, rate: Number(n.rate) })),
+          Number(booking.discount_omr),
+          lines,
+          taxes
+        );
   const { error } = await admin.from("bk_bookings").update(money).eq("id", bookingId);
   if (error) throw new Error(error.message);
   return { from: Number(booking.total_omr), to: money.total_omr, addons_omr: money.addons_omr };
+}
+
+const ChannelSchema = z.object({
+  bookingId: uuid,
+  channel: z.string().trim().min(1).max(60),
+  channel_ref: z.string().trim().max(60).nullable(),
+  channel_total_omr: z.number().min(0).max(100000),
+});
+
+/** Correct the channel, its booking number or its price on a channel booking. */
+export async function updateChannelDetails(input: unknown): Promise<ActionResult> {
+  return runAction("booking.channel", async () => {
+    const { actor } = await requireStaff(FRONT_DESK_ROLES);
+    const data = ChannelSchema.parse(input);
+    const before = await loadBooking(data.bookingId);
+    if (!before.channel) return { ok: false, error: "This booking didn't come from a channel." };
+    const total = roundOmr(data.channel_total_omr);
+    const { nightly, money } = channelBookingMoney(total, before.check_in, before.check_out, await loadAddonLines(data.bookingId), (await getSettings()).taxes);
+    const { error } = await createAdminClient()
+      .from("bk_bookings")
+      .update({ channel: data.channel, channel_ref: data.channel_ref || null, channel_total_omr: total, nightly_rates: nightly as unknown as Json, ...money })
+      .eq("id", data.bookingId);
+    if (error) return { ok: false, error: error.message };
+    await audit(actor, "booking.channel", "bk_bookings", data.bookingId, {
+      channel: { from: before.channel, to: data.channel },
+      channel_ref: { from: before.channel_ref ?? null, to: data.channel_ref || null },
+      channel_total_omr: { from: Number(before.channel_total_omr ?? 0), to: total },
+    });
+    revalidateBooking(data.bookingId);
+    return { ok: true };
+  });
 }
 
 const AddonStatusSchema = z.object({
@@ -678,6 +739,88 @@ export async function createStaffBooking(input: unknown): Promise<ActionResult<{
     revalidateBooking(booking.id);
     revalidatePath("/messaging");
     return { ok: true, data: { id: booking.id, ref: booking.ref } };
+  });
+}
+
+const CreateChannelSchema = CreateSchema.omit({ promo_code: true, addons: true, source: true }).extend({
+  guest_phone: z.string().trim().max(30),
+  channel: z.string().trim().min(1).max(60),
+  channel_ref: z.string().trim().max(60).nullable(),
+  channel_total_omr: z.number().min(0).max(100000),
+  /** Staff ticked "another room of the same booking". */
+  same_ref_ok: z.boolean().optional(),
+});
+
+/**
+ * A booking the desk copies from a channel. It is already sold, so it is saved
+ * even when no room is free ("overbooked" tells the desk to act), at the
+ * channel's price, and the guest gets no automatic messages from the hotel.
+ */
+export async function createStaffChannelBooking(input: unknown): Promise<ActionResult<{ id: string; ref: string; overbooked: boolean }>> {
+  return runAction("booking.create_channel", async () => {
+    const { actor } = await requireStaff(FRONT_DESK_ROLES);
+    const data = CreateChannelSchema.parse(input);
+    if (data.check_out <= data.check_in) return { ok: false, error: "invalid_dates" };
+    const phone = data.guest_phone ? normalizePhone(data.guest_phone) : "";
+    if (phone === null) return { ok: false, error: "invalid_phone" };
+    const channelRef = data.channel_ref || null;
+    if (channelRef && !data.same_ref_ok) {
+      const { data: same, error } = await createAdminClient()
+        .from("bk_bookings")
+        .select("id")
+        .eq("channel", data.channel)
+        .eq("channel_ref", channelRef)
+        .not("status", "in", "(cancelled,no_show)")
+        .limit(1);
+      if (error) return { ok: false, error: error.message };
+      if ((same ?? []).length > 0) return { ok: false, error: "channel_ref_exists" };
+    }
+    const total = roundOmr(data.channel_total_omr);
+    const settings = await getSettings();
+    const result = await createChannelBooking({
+      room_type_id: data.room_type_id,
+      check_in: data.check_in,
+      check_out: data.check_out,
+      adults: data.adults,
+      children: data.children,
+      guest_name: data.guest_name,
+      guest_phone: phone,
+      guest_email: data.guest_email || null,
+      nationality: data.nationality || null,
+      preferred_lang: data.preferred_lang,
+      special_requests: data.special_requests || null,
+      internal_notes: data.internal_notes || null,
+      bed_preference: data.bed_preference || null,
+      status: data.status,
+      room_id: data.room_id || null,
+      created_by: actor.userId,
+      channel: data.channel,
+      channel_ref: channelRef,
+      channel_id: settings.channels.list.find((c) => c.name === data.channel)?.id ?? null,
+      channel_total_omr: total,
+      money: splitChannelTotal(total, stayNights(data.check_in, data.check_out), settings.taxes),
+    });
+    if (result.error) return { ok: false, error: result.error === "unknown" ? result.detail : result.error };
+    const booking = result.booking;
+    await audit(actor, "booking.create", "bk_bookings", booking.id, {
+      ref: booking.ref,
+      source: "ota",
+      channel: data.channel,
+      channel_ref: channelRef,
+      status: data.status,
+      check_in: data.check_in,
+      check_out: data.check_out,
+      room_type_id: data.room_type_id,
+      room_id: data.room_id ?? null,
+      total_omr: total,
+      overbooked: booking.overbooked,
+    });
+    await notifyStaffNewBooking(booking.id).catch((e: unknown) => {
+      logger.warn("booking.create_channel", "staff alert failed; the cron will retry", { error: (e as Error).message });
+    });
+    revalidateBooking(booking.id);
+    for (const p of ["/rates", "/blocks"]) revalidatePath(p);
+    return { ok: true, data: { id: booking.id, ref: booking.ref, overbooked: booking.overbooked } };
   });
 }
 

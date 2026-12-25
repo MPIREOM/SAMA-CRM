@@ -119,7 +119,8 @@ export function buildStaffNewBooking(
   const times = ctx.settings.times;
   const name = guestName(ctx);
   const nights = nightsOf(ctx);
-  const source = SOURCE_LABEL[b.source] ?? b.source;
+  const channel = (b.channel ?? "").trim();
+  const source = channel || (SOURCE_LABEL[b.source] ?? b.source);
   const status = STATUS_LABEL[b.status] ?? b.status;
   const made = muscatStamp(b.created_at);
   const bed = bedChoice(ctx, "en");
@@ -133,6 +134,7 @@ export function buildStaffNewBooking(
 
   const stayRows: { label: string; value: string; ltr?: boolean }[] = [
     { label: "Booking ref", value: b.ref, ltr: true },
+    ...(channel && b.channel_ref ? [{ label: `${channel} number`, value: b.channel_ref, ltr: true }] : []),
     { label: "Status", value: status },
     { label: "Room type", value: roomName(ctx, "en") },
     ...(bed ? [{ label: "Beds", value: bed }] : []),
@@ -146,7 +148,7 @@ export function buildStaffNewBooking(
 
   const guestRows: { label: string; value: string; ltr?: boolean }[] = [
     { label: "Name", value: name },
-    { label: "Mobile", value: b.guest_phone, ltr: true },
+    { label: "Mobile", value: b.guest_phone || "—", ltr: true },
     { label: "Email", value: email || "—", ltr: true },
     { label: "Nationality", value: nationality || "—" },
     { label: "Messages in", value: b.preferred_lang === "ar" ? "Arabic" : "English" },
@@ -159,7 +161,11 @@ export function buildStaffNewBooking(
     { type: "heading", text: `New booking ${b.ref}` },
     {
       type: "paragraph",
-      text: `Made from ${source}${made ? ` on ${made} (Muscat time)` : ""}. Status: ${status}. Pay at the hotel — nothing has been charged. The guest's confirmation goes out separately — the send log shows whether it was delivered.`,
+      text: `Made from ${source}${made ? ` on ${made} (Muscat time)` : ""}. Status: ${status}. ${
+        channel
+          ? `The price is the one ${channel} charged; check there whether the guest has already paid. The hotel's own messages are not sent to this guest.`
+          : "Pay at the hotel — nothing has been charged. The guest's confirmation goes out separately — the send log shows whether it was delivered."
+      }`,
     },
     {
       type: "callout",
@@ -194,9 +200,13 @@ export function buildStaffNewBooking(
     type: "buttons",
     buttons: [
       { label: "Open in the back-office", url: backOfficeUrl },
-      { label: "WhatsApp the guest", url: whatsappLink(b.guest_phone), secondary: true },
+      ...(b.guest_phone ? [{ label: "WhatsApp the guest", url: whatsappLink(b.guest_phone), secondary: true }] : []),
     ],
   });
+  const byHand = ctx.settings.channels.list.filter((c) => c.active && c.name !== channel).map((c) => c.name);
+  if (byHand.length > 0 && !options.test) {
+    blocks.push({ type: "small", text: `This took a room. Open Rates in the back-office to see what to change on ${byHand.join(", ")}.` });
+  }
   blocks.push({ type: "divider" });
   blocks.push({
     type: "small",
@@ -207,7 +217,7 @@ export function buildStaffNewBooking(
   const rendered = renderEmail({
     locale: "en",
     title: subject,
-    preheader: `${name} · ${b.guest_phone} · ${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)} · ${guestsLine(b.adults, b.children)}`,
+    preheader: `${name} · ${b.guest_phone ? `${b.guest_phone} · ` : ""}${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)} · ${guestsLine(b.adults, b.children)}`,
     blocks,
     footer: [`${ctx.settings.hotel.name_en} · ${ctx.settings.hotel.name_ar}`, "Internal notification — not sent to the guest."],
   });

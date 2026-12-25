@@ -5,8 +5,12 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
+import { getSettings, updateSetting } from "@/lib/bk/settings";
+import { channelMatchesNow, setTyped } from "@/lib/bk/channel-nights";
+import { MAX_CHANNELS, MAX_PERCENT, MIN_PERCENT, runNights, type BookingChannel } from "@/lib/booking-engine/channels";
 import { runAction } from "@/components/admin/server";
 import type { ActionResult } from "@/components/admin/shared";
+import { addDays } from "@/lib/booking-engine/pricing";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 const uuid = z.string().uuid();
@@ -192,5 +196,99 @@ export async function stopSell(input: unknown): Promise<ActionResult<{ id: strin
     await audit(actor, "block.create", "bk_inventory_blocks", row.id, { ...data, kind: "stop_sell" });
     revalidateAll();
     return { ok: true, data: { id: row.id } };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Booking channels: the rule each one gets on top of the website's price
+// ---------------------------------------------------------------------------
+
+const ChannelSchema = z.object({
+  /** Omitted for a new channel. */
+  id: z.string().max(60).nullable(),
+  name: z.string().trim().min(1).max(40),
+  percent: z.number().min(MIN_PERCENT).max(MAX_PERCENT),
+  /** Rooms kept back every night, by room type. */
+  hold_back: z.record(uuid, z.number().int().min(0).max(200)),
+  with_taxes: z.boolean(),
+  active: z.boolean(),
+});
+
+export async function saveChannel(input: unknown): Promise<ActionResult<{ id: string }>> {
+  return runAction("channel.save", async () => {
+    const { actor } = await requireStaff(FRONT_DESK_ROLES);
+    const { id, ...parsed } = ChannelSchema.parse(input);
+    const rule = { ...parsed, hold_back: Object.fromEntries(Object.entries(parsed.hold_back).filter(([, n]) => n > 0)) };
+    const { list } = (await getSettings()).channels;
+    const before = id ? list.find((c) => c.id === id) : undefined;
+    if (id && !before) return { ok: false, error: "Channel not found." };
+    if (list.some((c) => c.id !== id && c.name.toLowerCase() === rule.name.toLowerCase())) return { ok: false, error: "channel_name_taken" };
+    if (!before && list.length >= MAX_CHANNELS) return { ok: false, error: "channel_limit" };
+    const next: BookingChannel = { id: before?.id ?? crypto.randomUUID(), ...rule };
+    await updateSetting("channels", { list: before ? list.map((c) => (c.id === next.id ? next : c)) : [...list, next] }, actor.userId);
+    await audit(actor, before ? "channel.update" : "channel.create", "bk_settings", null, { from: before ?? null, to: next });
+    revalidatePath("/rates");
+    revalidatePath("/reservations/new");
+    return { ok: true, data: { id: next.id } };
+  });
+}
+
+/** Takes a channel off the list. Bookings that came from it keep its name. */
+export async function removeChannel(input: unknown): Promise<ActionResult> {
+  return runAction("channel.remove", async () => {
+    const { actor } = await requireStaff(FRONT_DESK_ROLES);
+    const { id } = z.object({ id: z.string().max(60) }).parse(input);
+    const { list } = (await getSettings()).channels;
+    const before = list.find((c) => c.id === id);
+    if (!before) return { ok: false, error: "Channel not found." };
+    await updateSetting("channels", { list: list.filter((c) => c.id !== id) }, actor.userId);
+    await audit(actor, "channel.remove", "bk_settings", null, { from: before });
+    revalidatePath("/rates");
+    revalidatePath("/reservations/new");
+    return { ok: true };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The "to change by hand" list
+// ---------------------------------------------------------------------------
+
+const TickSchema = z.object({
+  channel_id: z.string().min(1).max(60),
+  kind: z.enum(["price", "rooms"]),
+  type_id: uuid,
+  start: isoDate,
+  end: isoDate,
+  weekdays: z.array(z.number().int().min(0).max(6)).max(7).nullable(),
+  /** What the channel shows now; null puts a ticked line back that was never typed. */
+  value: z.number().min(0).max(100000).nullable(),
+});
+
+/** The desk typed one line into the channel (or takes the tick back). */
+export async function tickChannelTask(input: unknown): Promise<ActionResult> {
+  return runAction("channel.tick", async () => {
+    const { actor } = await requireStaff(FRONT_DESK_ROLES);
+    const data = TickSchema.parse(input);
+    if (data.end < data.start || data.end > addDays(data.start, 400)) return { ok: false, error: "invalid_dates" };
+    await setTyped(data.channel_id, data.kind, data.type_id, runNights(data), data.value, actor.userId);
+    await audit(actor, "channel.tick", "bk_channel_nights", null, data);
+    revalidatePath("/rates");
+    revalidatePath("/dashboard");
+    return { ok: true };
+  });
+}
+
+/** The desk says the channel already shows everything as it is here now. */
+export async function markChannelMatches(input: unknown): Promise<ActionResult> {
+  return runAction("channel.matches", async () => {
+    const { actor } = await requireStaff(FRONT_DESK_ROLES);
+    const { channel_id } = z.object({ channel_id: z.string().min(1).max(60) }).parse(input);
+    const channel = (await getSettings()).channels.list.find((c) => c.id === channel_id);
+    if (!channel) return { ok: false, error: "Channel not found." };
+    const nights = await channelMatchesNow(channel, actor.userId);
+    await audit(actor, "channel.matches", "bk_channel_nights", null, { channel: channel.name, nights });
+    revalidatePath("/rates");
+    revalidatePath("/dashboard");
+    return { ok: true };
   });
 }
