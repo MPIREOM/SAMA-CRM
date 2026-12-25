@@ -299,6 +299,10 @@
       padding-inline: 1.25rem 62px;
       font-size: 1.3125rem;
     }
+    :is(.g-btn-primary, .g-btn-gold, .g-btn-outline):not(.g-btn-sm):not(:has(> :is(.g-btn-arrow, .g-arrow-ext))) {
+      padding-inline: 1rem;
+      font-size: 1.3125rem;
+    }
   }
 
   /* Second: a line around it, ink spreads. */
@@ -542,6 +546,10 @@
   }
   [dir="rtl"] .g-select {
     background-position: left 1.1rem center;
+  }
+  /* A left-to-right field on an Arabic page (the country code). */
+  [dir="rtl"] [dir="ltr"] .g-select {
+    background-position: right 1.1rem center;
   }
   .g-textarea {
     @apply g-input h-auto min-h-28 resize-y rounded-[26px] py-3.5;

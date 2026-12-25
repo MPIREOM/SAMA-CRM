@@ -3,6 +3,7 @@ import {
   computeSendAt,
   DEFAULT_SCHEDULE,
   formatLongDate,
+  formatShortDate,
   hoursUntilCheckIn,
   muscatDateTime,
   muscatToday,
@@ -89,5 +90,11 @@ describe("guest-facing date formatting", () => {
     expect(formatLongDate("2026-09-17", "en")).toMatch(/Thu.*17 Sept? 2026/);
     expect(formatLongDate("2026-09-17", "ar")).toMatch(/17/);
     expect(formatLongDate("2026-09-17", "ar")).not.toMatch(/[٠-٩]/);
+  });
+
+  it("leaves the year out of the booking box's dates", () => {
+    expect(formatShortDate("2026-09-17", "en")).toMatch(/Thu.*17 Sept?$/);
+    expect(formatShortDate("2026-09-17", "ar")).toMatch(/17/);
+    expect(formatShortDate("2026-09-17", "ar")).not.toMatch(/2026|[٠-٩]/);
   });
 });

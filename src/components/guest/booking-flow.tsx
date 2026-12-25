@@ -248,7 +248,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
           {/* Re-keyed per step so the panel rises in softly on every change (.g-enter); the forms inside are unchanged. */}
           <div key={step} className="g-enter">
             {step === 1 && (
-              <form onSubmit={toReview} noValidate className="g-card p-6 sm:p-10">
+              <form onSubmit={toReview} noValidate className="g-card p-5 sm:p-10">
                 <h2 className="g-h3">{t("guestDetails")}</h2>
                 <p className="g-body mt-3 max-w-xl">{t("guestDetailsHint")}</p>
 
@@ -270,7 +270,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
 
                   <div>
                     <span className="g-label">{t("phone")}</span>
-                    <div className="grid grid-cols-[minmax(8.75rem,2fr)_3fr] gap-3" dir="ltr">
+                    <div className="grid gap-3 min-[360px]:grid-cols-[minmax(8.75rem,2fr)_3fr]" dir="ltr">
                       <div>
                         <label htmlFor={`${uid}-countryCode`} className="sr-only">
                           {t("countryCode")}
@@ -471,7 +471,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
             {step === 2 && (
               <form
                 action={formAction}
-                className="g-card p-6 sm:p-10"
+                className="g-card p-5 sm:p-10"
                 onSubmit={(e) => {
                   if (!consent) {
                     e.preventDefault();

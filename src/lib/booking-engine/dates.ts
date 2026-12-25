@@ -120,3 +120,15 @@ export function formatLongDate(dateStr: string, locale: "en" | "ar"): string {
     numberingSystem: "latn",
   }).format(d);
 }
+
+/** The same without the year, for the booking box: "Fri, 12 Sep". */
+export function formatShortDate(dateStr: string, locale: "en" | "ar"): string {
+  const d = new Date(`${dateStr}T12:00:00Z`);
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-OM" : "en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    numberingSystem: "latn",
+  }).format(d);
+}

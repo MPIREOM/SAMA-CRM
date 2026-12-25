@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
-import { useRouter } from "@/i18n/routing";
+import { useRouter, type Locale } from "@/i18n/routing";
 import { addDays, nightsBetween } from "@/lib/booking-engine/pricing";
-import { muscatToday } from "@/lib/booking-engine/dates";
+import { formatShortDate, muscatToday } from "@/lib/booking-engine/dates";
 import { cn } from "@/lib/utils";
+import { DateCell } from "./date-cell";
 import { GuestCount, type GuestLimit } from "./guest-count";
 import { searchParamsFor, type SearchQuery } from "./schemas";
 import { n } from "./lib";
@@ -48,6 +49,7 @@ export function AvailabilityWidget({
   autoFocus,
 }: AvailabilityWidgetProps) {
   const t = useTranslations("widget");
+  const locale = useLocale() as Locale;
   const router = useRouter();
   const uid = useId();
   const [pending, startTransition] = useTransition();
@@ -107,17 +109,13 @@ export function AvailabilityWidget({
 
   const hero = variant === "hero";
   const stack = variant === "stack";
-  const cell = stack ? "flex min-w-0 flex-col justify-center gap-1 px-5 py-3" : "flex min-w-0 flex-col justify-center gap-1 px-5 py-3 sm:px-6 sm:py-3.5";
-  const fieldLabel = "g-cell-label";
-  // The value is set in the h4 size of the type scale; leading-none keeps the 9px-high controls tidy.
-  const field = "g-h4 h-9 w-full rounded-sm border-0 bg-transparent p-0 leading-none tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500";
 
   return (
     <form
       id={id}
       onSubmit={submit}
       aria-labelledby={`${uid}-title`}
-      className={cn("bg-white text-ink", hero ? "rounded-[30px] shadow-float" : "g-card")}
+      className={cn("overflow-hidden bg-white text-ink", hero ? "rounded-[30px] shadow-float" : "g-card")}
     >
       <h2 id={`${uid}-title`} className="sr-only">
         {roomName ? t("forRoom", { name: roomName }) : t("title")}
@@ -129,37 +127,25 @@ export function AvailabilityWidget({
           !stack && "lg:grid-cols-[1fr_1fr_auto_auto_auto] lg:divide-x rtl:lg:divide-x-reverse"
         )}
       >
-        <div className={cn(cell, "border-b border-ink-line", !stack && "lg:border-b-0")}>
-          <label htmlFor={`${uid}-in`} className={fieldLabel}>
-            {t("checkIn")}
-          </label>
-          <input
-            id={`${uid}-in`}
-            type="date"
-            required
-            autoFocus={autoFocus}
-            value={checkIn}
-            min={today}
-            max={maxCheckIn}
-            onChange={(e) => onCheckInChange(e.target.value)}
-            className={field}
-          />
-        </div>
-        <div className={cn(cell, "border-b border-s border-ink-line", !stack && "lg:border-b-0 lg:border-s-0")}>
-          <label htmlFor={`${uid}-out`} className={fieldLabel}>
-            {t("checkOut")}
-          </label>
-          <input
-            id={`${uid}-out`}
-            type="date"
-            required
-            value={checkOut}
-            min={minCheckOut}
-            max={maxCheckOut}
-            onChange={(e) => onCheckOutChange(e.target.value)}
-            className={field}
-          />
-        </div>
+        <DateCell
+          label={t("checkIn")}
+          text={formatShortDate(checkIn, locale)}
+          value={checkIn}
+          min={today}
+          max={maxCheckIn}
+          onChange={onCheckInChange}
+          autoFocus={autoFocus}
+          className={cn("border-b", !stack && "lg:border-b-0")}
+        />
+        <DateCell
+          label={t("checkOut")}
+          text={formatShortDate(checkOut, locale)}
+          value={checkOut}
+          min={minCheckOut}
+          max={maxCheckOut}
+          onChange={onCheckOutChange}
+          className={cn("border-b border-s", !stack && "lg:border-b-0 lg:border-s-0")}
+        />
         <GuestCount kind="adults" value={adults} onChange={(v) => (setAdults(v), setLimit(null))} onLimit={setLimit} column={!stack} className={cn(!stack && "sm:col-span-1")} />
         <GuestCount kind="children" value={children} onChange={(v) => (setChildren(v), setLimit(null))} onLimit={setLimit} column={!stack} className={cn("border-t border-ink-line", !stack && "sm:col-span-1 sm:border-s sm:border-t-0 lg:border-s-0")} />
         <div className={cn("col-span-2 flex items-center border-t border-ink-line p-2.5", !stack && "lg:col-span-1 lg:border-t-0")}>
