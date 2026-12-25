@@ -438,7 +438,7 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
             <CardContent className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Label htmlFor="n-name">{STR.guestName[lang]}</Label>
-                <Input id="n-name" value={form.guest_name} onChange={(e) => set("guest_name", e.target.value)} required autoFocus />
+                <Input id="n-name" value={form.guest_name} onChange={(e) => set("guest_name", e.target.value)} required />
               </div>
               <div>
                 <Label htmlFor="n-country">{STR.countryCode[lang]}</Label>
