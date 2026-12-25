@@ -74,6 +74,8 @@ export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<
     window.addEventListener("resize", queue);
     document.addEventListener("focusin", queue);
     document.addEventListener("focusout", queue);
+    // Boxes rise into place as they appear.
+    document.addEventListener("transitionend", queue);
     // The pinned bar comes and goes, and the page grows as photos and folds open.
     const bar = new MutationObserver(queue);
     bar.observe(document.body, { attributes: true, attributeFilter: ["data-bottom-bar"] });
@@ -86,6 +88,7 @@ export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<
       window.removeEventListener("resize", queue);
       document.removeEventListener("focusin", queue);
       document.removeEventListener("focusout", queue);
+      document.removeEventListener("transitionend", queue);
       bar.disconnect();
       page?.disconnect();
     };
