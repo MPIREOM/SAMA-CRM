@@ -61,7 +61,7 @@ export async function quotePreview(d: any): Promise<ActionResult<QuoteResult>> {
   const t = s.types.find((x) => x.id === d.roomTypeId)!;
   const dates = Array.from({ length: nightsBetween(d.checkIn, d.checkOut) }, (_, i) => addDays(d.checkIn, i));
   const nightly = dates.map((date) => ({ date, rate: effectiveRate(t.base_rate_omr, s.plans, t.id, date) }));
-  const q = quoteFromNightly(nightly, 0, DEFAULT_TAXES);
+  const q = quoteFromNightly(nightly, DEFAULT_TAXES);
   return { ok: true, data: { ...q, check_in: d.checkIn, check_out: d.checkOut, addons: [], promo_valid: false, promo_code: null, available_count: Math.min(...dates.map((x) => freeOf(s, t, x))) } as any };
 }
 export async function createStaffBooking(_: any): Promise<ActionResult<{ id: string; ref: string }>> {
