@@ -713,6 +713,12 @@
   .g-arch {
     border-radius: 50% 50% 26px 26px / 30% 30% 26px 26px;
   }
+  /* The room page's photo fills a computer screen: a shallower arch, so the corners keep the room. */
+  @media (min-width: 1024px) {
+    .g-arch-wide {
+      border-radius: 50% 50% 26px 26px / 13% 13% 26px 26px;
+    }
+  }
 
   /* ---- Motion primitives ------------------------------------------- */
   /* Timing tokens: 300 (press, colour) · 400 (arrows, dims) · 600 (panels,
@@ -909,8 +915,8 @@
      set by the component when a box it must not cover peeks in. */
   .g-whatsapp {
     --g-sweep: theme("colors.gold.500");
-    @apply fixed isolate z-30 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-gold-500;
-    right: calc(1rem + env(safe-area-inset-right));
+    @apply fixed isolate z-30 flex h-[50px] w-[50px] items-center justify-center rounded-full bg-ink text-gold-500;
+    right: calc(0.75rem + env(safe-area-inset-right));
     bottom: calc(1rem + env(safe-area-inset-bottom));
     box-shadow: 0 0 0 1px rgba(197, 160, 79, 0.45), 0 18px 40px -18px rgba(34, 20, 22, 0.55);
     transform: translateY(var(--g-lift, 0));
@@ -920,8 +926,8 @@
     @apply text-ink;
   }
   .g-whatsapp-mark {
-    width: 30px;
-    height: 30px;
+    width: 27px;
+    height: 27px;
     background: currentColor;
     -webkit-mask: url("/images/brand/whatsapp.svg") center / contain no-repeat;
     mask: url("/images/brand/whatsapp.svg") center / contain no-repeat;
@@ -935,6 +941,12 @@
     .g-whatsapp {
       right: 1.5rem;
       bottom: 1.5rem;
+      width: 56px;
+      height: 56px;
+    }
+    .g-whatsapp-mark {
+      width: 30px;
+      height: 30px;
     }
   }
   @media (max-width: 767.98px) {

@@ -21,6 +21,8 @@ import { searchQuerySchema } from "./schemas";
 const KEEP_CLEAR = "#availability, [data-keep-clear]";
 /** Rides up over a box that only peeks in at the foot of the screen; steps aside for a taller one. */
 const MAX_LIFT = 190;
+/** A room's prices and its Select stand one above the other: enough to rise over all three. */
+const MAX_LIFT_PRICES = 290;
 const GAP = 12;
 const PHONE = "(max-width: 767.98px)";
 const TYPING = "input:not([type=checkbox]):not([type=radio]), textarea";
@@ -53,7 +55,10 @@ export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<
       const right = el.offsetLeft + el.offsetWidth;
       let lift = 0;
       let aside = window.matchMedia(PHONE).matches && !!document.activeElement?.matches(TYPING);
-      const boxes = Array.from(document.querySelectorAll(KEEP_CLEAR), (box) => box.getBoundingClientRect()).filter(
+      const boxes = Array.from(document.querySelectorAll(KEEP_CLEAR), (box) => {
+        const { top, bottom: end, left, right: edge, width } = box.getBoundingClientRect();
+        return { top, bottom: end, left, right: edge, width, max: box.id === "availability" ? MAX_LIFT : MAX_LIFT_PRICES };
+      }).filter(
         (r) => r.width > 0 && r.right > el.offsetLeft && r.left < right,
       );
       // Clearing one box can land the button on the next one up, so look again from there.
@@ -62,7 +67,7 @@ export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<
         const hit = boxes.filter((r) => r.top < foot && r.bottom > foot - size);
         if (hit.length === 0) break;
         lift = Math.max(...hit.map((r) => bottom - r.top + GAP));
-        aside = lift > MAX_LIFT;
+        aside = lift > Math.min(...hit.map((r) => r.max));
       }
       if (!aside) el.style.setProperty("--g-lift", `${-lift}px`);
       el.toggleAttribute("data-aside", aside);

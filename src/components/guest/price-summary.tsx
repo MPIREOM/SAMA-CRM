@@ -158,11 +158,13 @@ export function StayPrice({ quote }: { quote: Pick<Quote, "nightly" | "total"> }
     <div className="text-sm text-ink-soft">
       {night && (
         <div className="mb-5 border-b border-ink-line pb-5" data-testid="price-night">
-          <p dir="ltr" className="g-price text-4xl leading-none rtl:text-right">
-            {tc("omrAmount", { amount: formatTotal(night.amount) })}
-          </p>
-          <p className="mt-2.5 font-semibold text-ink rtl:mt-4">{night.varies ? t("perNightAverage") : t("perNight")}</p>
-          <p className="mt-0.5 text-ink-mute">{t("excludingTaxes")}</p>
+          <div className="w-fit" data-keep-clear="">
+            <p dir="ltr" className="g-price text-4xl leading-none rtl:text-right">
+              {tc("omrAmount", { amount: formatTotal(night.amount) })}
+            </p>
+            <p className="mt-2.5 font-semibold text-ink rtl:mt-4">{night.varies ? t("perNightAverage") : t("perNight")}</p>
+            <p className="mt-0.5 text-ink-mute">{t("excludingTaxes")}</p>
+          </div>
         </div>
       )}
       <div data-keep-clear="">

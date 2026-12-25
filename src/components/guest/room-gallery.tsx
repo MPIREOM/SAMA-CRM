@@ -20,7 +20,7 @@ export function RoomGallery({ images, name }: { images: string[]; name: string }
 
   return (
     <div>
-      <PhotoSwiper images={images} name={name} index={active} onChange={setActive} priority dots={false} sizes="(min-width: 1024px) 1248px, 100vw" className="g-arch aspect-[4/3] sm:aspect-[16/10]">
+      <PhotoSwiper images={images} name={name} index={active} onChange={setActive} priority dots={false} sizes="(min-width: 1024px) 1248px, 100vw" className="g-arch g-arch-wide aspect-[4/3] sm:aspect-[16/10]">
         {/* Only a hint: the whole photo opens the viewer. */}
         <span className="g-tag-dark absolute bottom-4 end-4 gap-2 sm:bottom-5 sm:end-5" aria-hidden="true">
           <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
