@@ -15,12 +15,15 @@ import { searchQuerySchema } from "./schemas";
 //
 // It never sits on something a guest has to press: it rides above the bar
 // pinned to the foot of a phone screen (body[data-bottom-bar], globals.css)
-// and makes way for the booking box and for [data-keep-clear].
+// and makes way for the booking box and for [data-keep-clear], and it steps
+// aside on phones while a guest is typing.
 
 const KEEP_CLEAR = "#availability, [data-keep-clear]";
 /** Rides up over a box that only peeks in at the foot of the screen; steps aside for a taller one. */
 const MAX_LIFT = 190;
 const GAP = 12;
+const PHONE = "(max-width: 767.98px)";
+const TYPING = "input:not([type=checkbox]):not([type=radio]), textarea";
 
 export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<string, string> }) {
   const t = useTranslations("chat");
@@ -49,7 +52,7 @@ export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<
       const bottom = window.innerHeight - parseFloat(getComputedStyle(el).bottom);
       const right = el.offsetLeft + el.offsetWidth;
       let lift = 0;
-      let aside = false;
+      let aside = window.matchMedia(PHONE).matches && !!document.activeElement?.matches(TYPING);
       document.querySelectorAll(KEEP_CLEAR).forEach((box) => {
         const r = box.getBoundingClientRect();
         if (r.width === 0 || r.top >= bottom || r.bottom <= bottom - size || r.right <= el.offsetLeft || r.left >= right) return;
@@ -69,11 +72,22 @@ export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<
     const late = window.setTimeout(queue, 400);
     window.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue);
+    document.addEventListener("focusin", queue);
+    document.addEventListener("focusout", queue);
+    // The pinned bar comes and goes, and the page grows as photos and folds open.
+    const bar = new MutationObserver(queue);
+    bar.observe(document.body, { attributes: true, attributeFilter: ["data-bottom-bar"] });
+    const page = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
+    page?.observe(document.body);
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(late);
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
+      document.removeEventListener("focusin", queue);
+      document.removeEventListener("focusout", queue);
+      bar.disconnect();
+      page?.disconnect();
     };
   }, [pathname, params]);
 
