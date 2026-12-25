@@ -9,11 +9,14 @@ export function pageMetadata(opts: {
   path: string; // without locale prefix, e.g. "/rooms/chalet"
   title: string;
   description: string;
+  /** Wording for shared links (WhatsApp, Facebook, X) where it differs from what search engines show. */
+  share?: { title: string; description: string };
   image?: string;
   noIndex?: boolean;
 }): Metadata {
   const path = opts.path === "/" ? "" : opts.path;
   const image = opts.image ?? "/images/og.jpg";
+  const share = opts.share ?? { title: opts.title, description: opts.description };
   return {
     title: opts.title,
     description: opts.description,
@@ -23,13 +26,13 @@ export function pageMetadata(opts: {
     },
     openGraph: {
       type: "website",
-      title: opts.title,
-      description: opts.description,
+      title: share.title,
+      description: share.description,
       locale: opts.locale === "ar" ? "ar_OM" : "en_GB",
       url: `/${opts.locale}${path}`,
       images: [{ url: image, width: 1200, height: 630 }],
     },
-    twitter: { card: "summary_large_image", title: opts.title, description: opts.description, images: [image] },
+    twitter: { card: "summary_large_image", title: share.title, description: share.description, images: [image] },
     ...(opts.noIndex ? { robots: { index: false, follow: false } } : {}),
   };
 }

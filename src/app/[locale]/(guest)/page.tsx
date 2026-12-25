@@ -24,7 +24,14 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";
   const [t, site] = await Promise.all([getTranslations({ locale, namespace: "meta" }), getSiteContent()]);
-  return pageMetadata({ locale, path: "/", title: t("homeTitle"), description: t("siteDescription"), image: siteImage(site, "og_image") });
+  return pageMetadata({
+    locale,
+    path: "/",
+    title: t("homeTitle"),
+    description: t("siteDescription"),
+    share: { title: t("homeShareTitle"), description: t("homeShareDescription") },
+    image: siteImage(site, "og_image"),
+  });
 }
 
 const FACILITIES = [
