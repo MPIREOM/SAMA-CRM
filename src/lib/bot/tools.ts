@@ -5,6 +5,7 @@
 
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { formatTotal } from "@/lib/booking-engine/pricing";
 import type { AvailabilityRow, QuoteResult } from "@/lib/bk/types";
 import { MAX_PICTURES_PER_REPLY, type HotelPicture } from "./pictures";
 
@@ -172,7 +173,7 @@ async function checkAvailability(raw: unknown, deps: ToolDeps): Promise<ToolOutc
       room_ar: name.ar,
       rooms_left: quote.web_available_count,
       nights: quote.nights,
-      total_omr_including_taxes: quote.total.toFixed(3),
+      total_omr_including_taxes: formatTotal(quote.total),
       room_rate_omr_before_taxes: quote.room_subtotal.toFixed(3),
       booking_link: bookingLink(deps.siteOrigin, q.language, row.slug, q),
     });

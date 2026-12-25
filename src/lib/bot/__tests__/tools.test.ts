@@ -14,7 +14,7 @@ const row = (slug: string, over: Partial<AvailabilityRow> = {}): AvailabilityRow
   ...over,
 });
 
-const quote = (over: Partial<QuoteResult> = {}) => ({ nights: 2, total: 117.936, room_subtotal: 100, web_available_count: 2, ...over }) as QuoteResult;
+const quote = (over: Partial<QuoteResult> = {}) => ({ nights: 2, total: 118, room_subtotal: 100, web_available_count: 2, ...over }) as QuoteResult;
 
 function deps(rows: AvailabilityRow[] | string, quotes: Record<string, QuoteResult | null> = {}): ToolDeps & { handoffs: unknown[] } {
   const handoffs: unknown[] = [];
@@ -76,7 +76,7 @@ describe("check_availability", () => {
         room_ar: "غرفة ديلوكس",
         rooms_left: 2,
         nights: 2,
-        total_omr_including_taxes: "117.936",
+        total_omr_including_taxes: "118",
         room_rate_omr_before_taxes: "100.000",
         booking_link: "https://www.samahotel.net/ar/book/deluxe?checkin=2026-12-10&checkout=2026-12-12&adults=2&children=1",
       },

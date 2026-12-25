@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { formatOmr } from "@/lib/booking-engine/pricing";
+import { bookingRounding, formatOmr } from "@/lib/booking-engine/pricing";
 import { addonsSummary } from "@/components/admin/shared";
 import { fetchAll, loadCatalog, loadStays, muscatStart } from "./load";
 import { addDaysIso, revenueStats } from "./stats";
@@ -94,6 +94,7 @@ function reservationRow(b: BookingFull): Record<string, Cell> {
     "Service charge (OMR)": num(b.service_charge_omr),
     "Tourism fee (OMR)": num(b.tourism_fee_omr),
     "VAT (OMR)": num(b.vat_omr),
+    "Rounding (OMR)": num(bookingRounding(b)),
     "Total (OMR)": num(b.total_omr),
     "Promo code": b.promo_code,
     "Special requests": b.special_requests,

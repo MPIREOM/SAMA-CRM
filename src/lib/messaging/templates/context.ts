@@ -146,7 +146,8 @@ export function sampleBooking(locale: Locale): BookingWithRelations {
     service_charge_omr: 10.56,
     tourism_fee_omr: 5.28,
     vat_omr: 7.392,
-    total_omr: 180.232,
+    // 180.232 exact, rounded to a whole rial.
+    total_omr: 180,
     status: "confirmed",
     source: "website",
     bed_preference: "twin",

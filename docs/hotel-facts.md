@@ -37,7 +37,7 @@ Bed layouts: the two Deluxe types offer **twin beds or a king bed** (`bk_room_ty
 - Payment: **at the hotel** (cash or card). No online payment.
 - Taxes shown as separate lines: tourism fee 4 %, service charge 8 %, VAT 5 % (VAT applied on room + fees). Each toggleable.
 - Weekend nights: Thursday & Friday (+20 % seed rate plan).
-- Currency OMR, 3 decimals (baisa).
+- Currency OMR, 3 decimals (baisa); the final price of a booking is rounded to a whole rial (owner, Dec 25, 2026).
 
 ## Contacts
 - Phone: +968 22507681 (also 82/83/84). Reservations mobile/WhatsApp: +968 99475688. Sales: +968 98524012.

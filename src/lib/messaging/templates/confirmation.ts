@@ -1,5 +1,5 @@
 // Booking confirmation — WhatsApp `sama_booking_confirmation_v2` (8 params) + full email.
-import { formatOmr } from "@/lib/booking-engine/pricing";
+import { bookingRounding, formatOmr, formatTotal } from "@/lib/booking-engine/pricing";
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
 import type { Block } from "./email-shell";
 import { renderGuestEmail } from "./guest-shell";
@@ -39,7 +39,7 @@ export function confirmationParams(ctx: TemplateContext, locale: Locale): string
     longDate(b.check_in, locale),
     longDate(b.check_out, locale),
     String(nightsOf(ctx)),
-    formatOmr(b.total_omr),
+    formatTotal(b.total_omr),
     cleanParam(ctx.links.maps),
   ];
 }
@@ -85,9 +85,17 @@ export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Bloc
   }
   // Untaxed add-ons follow the tax lines with their own subtotal.
   rows.push(...addonItemRows(ctx, locale));
+  // The total is a whole rial; this line keeps the table adding up to it.
+  const rounding = bookingRounding(b);
+  if (rounding !== 0) {
+    rows.push({
+      label: pick(locale, { en: "Rounding", ar: "التقريب" }),
+      value: `${rounding < 0 ? "− " : ""}OMR ${formatOmr(Math.abs(rounding))}`,
+    });
+  }
   rows.push({
     label: pick(locale, { en: "Total", ar: "الإجمالي" }),
-    value: `OMR ${formatOmr(b.total_omr)}`,
+    value: `OMR ${formatTotal(b.total_omr)}`,
     total: true,
   });
   return { type: "items", rows };

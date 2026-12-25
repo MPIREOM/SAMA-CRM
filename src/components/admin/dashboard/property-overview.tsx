@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { errorText, fmtDate, fmtDateShort, fmtMoney, localName, sourceLabel, statusLabel, statusVariant } from "../shared";
+import { errorText, fmtDate, fmtDateShort, fmtTotal, localName, sourceLabel, statusLabel, statusVariant } from "../shared";
 import { isWeekend } from "../calendar/layout";
 
 interface Movement {
@@ -257,7 +257,7 @@ export function PropertyOverview({ name, data, error, isAdmin = false }: { name:
                       </span>
                       <Badge variant="outline">{sourceLabel(b.source, lang)}</Badge>
                       <Badge variant={statusVariant(b.status)}>{statusLabel(b.status, lang)}</Badge>
-                      <span className="w-24 text-end text-sm font-semibold text-maroon-900">{fmtMoney(b.total_omr, lang)}</span>
+                      <span className="w-24 text-end text-sm font-semibold text-maroon-900">{fmtTotal(b.total_omr, lang)}</span>
                     </Link>
                   </li>
                 ))}

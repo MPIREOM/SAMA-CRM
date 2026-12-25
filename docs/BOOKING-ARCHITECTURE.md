@@ -49,7 +49,7 @@ RPCs: `bk_availability(check_in, check_out, adults, children)` (anon) · `bk_quo
 Use `requireStaff(ADMIN_ROLES)` for rates/settings/rooms/room-types/audit/export.
 
 ## Money & dates
-OMR, 3 decimals: `formatOmr()` → "165.110". Nights = check_out − check_in (half-open). All hotel dates are `YYYY-MM-DD` strings.
+OMR, 3 decimals: `formatOmr()` → "165.110". The final price of a booking is a whole rial: `formatTotal()` → "165" (bookings made before 25 Dec 2026 keep their baisa), with a "Rounding" line from `roundingOf()` / `bookingRounding()`. Nights = check_out − check_in (half-open). All hotel dates are `YYYY-MM-DD` strings.
 Weekend nights Thu+Fri (+20 % seed plan). Taxes: service 8 %, tourism 4 %, VAT 5 % on room+fees. Pay at hotel — say it everywhere.
 
 ## Messaging contract (`src/lib/messaging/dispatch.ts`)

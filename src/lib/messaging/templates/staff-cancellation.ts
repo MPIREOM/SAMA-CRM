@@ -1,7 +1,7 @@
 // Internal alert for the reservations desk when a guest cancels on the
 // website: same plain layout as the new-booking alert (staff-new-booking.ts).
 // Pure, like the other templates.
-import { formatOmr } from "@/lib/booking-engine/pricing";
+import { formatTotal } from "@/lib/booking-engine/pricing";
 import type { TemplateContext } from "../types";
 import { cancelledInFreePeriod } from "./cancellation";
 import { whatsappLink } from "./context";
@@ -65,7 +65,7 @@ export function buildStaffCancellation(ctx: TemplateContext, backOfficeUrl: stri
         { label: "Check-out", value: longDate(b.check_out, "en") },
         { label: "Nights", value: String(nightsOf(ctx)) },
         { label: "Guests", value: guestsLine(b.adults, b.children) },
-        { label: "Booking total", value: `OMR ${formatOmr(b.total_omr)}` },
+        { label: "Booking total", value: `OMR ${formatTotal(b.total_omr)}` },
         ...(booked ? [{ label: "Booked on", value: booked }] : []),
       ],
     },

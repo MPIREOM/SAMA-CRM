@@ -81,7 +81,7 @@ describe("notifyStaffNewBooking", () => {
     expect(sendGuestEmail).toHaveBeenCalledTimes(2);
     const [to, subject, html, text] = sendGuestEmail.mock.calls[0] as [string, string, string, string];
     expect(to).toBe(DESK);
-    expect(subject).toBe("New booking SAMA-26-K7P3QX · Deluxe Room — Mountain & Sunset View · 17–19 Sep 2026 · OMR 180.232");
+    expect(subject).toBe("New booking SAMA-26-K7P3QX · Deluxe Room — Mountain & Sunset View · 17–19 Sep 2026 · OMR 180");
     expect(html).toContain("+96899123456");
     expect(html).toContain("APEX Zipline × 2");
     expect(html).toContain(`/reservations/${B1}`);

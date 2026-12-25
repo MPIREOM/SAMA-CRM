@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import type { Locale } from "@/i18n/routing";
 import { formatLongDate } from "@/lib/booking-engine/dates";
-import { formatOmr, type TaxSettings } from "@/lib/booking-engine/pricing";
+import { formatOmr, formatTotal, type TaxSettings } from "@/lib/booking-engine/pricing";
 import { cn } from "@/lib/utils";
 import { n, pct, type AddonPriceLine } from "./lib";
 
@@ -20,6 +20,8 @@ export interface PriceLines {
   service_charge: number;
   tourism_fee: number;
   vat: number;
+  /** Whole-rial rounding of the total (0 or absent = no line). */
+  rounding?: number;
   total: number;
   addons?: AddonPriceLine[];
 }
@@ -62,7 +64,7 @@ export function PriceSummary({
       <dl className={cn("flex items-baseline justify-between gap-4 text-sm tabular-nums", className)}>
         <dt className="font-semibold text-ink">{t("total")}</dt>
         <dd dir="ltr" className="g-price shrink-0 text-xl">
-          {tc("omrAmount", { amount: formatOmr(quote.total) })}
+          {tc("omrAmount", { amount: formatTotal(quote.total) })}
         </dd>
       </dl>
     );
@@ -111,10 +113,11 @@ export function PriceSummary({
           <Row key={a.key} label={addonLabel(a)} value={a.total} className={i === 0 ? "border-t border-ink-line pt-2" : undefined} testId="price-addon" />
         ))}
         {untaxed.length > 0 && <Row label={ta("subtotal")} value={untaxedTotal} muted testId="price-addons-subtotal" />}
+        {!!quote.rounding && <Row label={t("rounding")} value={quote.rounding} muted testId="price-rounding" />}
         <div className={cn("flex items-baseline justify-between gap-4 border-t border-ink-line", compact ? "mt-3 pt-3" : "mt-4 pt-4")}>
           <dt className="font-semibold text-ink">{t("total")}</dt>
           <dd dir="ltr" className={cn("g-price shrink-0 text-xl", !compact && "sm:text-2xl")}>
-            {tc("omrAmount", { amount: formatOmr(quote.total) })}
+            {tc("omrAmount", { amount: formatTotal(quote.total) })}
           </dd>
         </div>
       </dl>

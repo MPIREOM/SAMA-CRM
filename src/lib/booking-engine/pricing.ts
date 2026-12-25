@@ -4,7 +4,9 @@
 // powers instant UI previews and the unit tests that pin the rules down.
 //
 // Money is OMR with 3 decimals (baisa). Every intermediate value is rounded
-// to 3 dp exactly like `round(x, 3)` in Postgres (half away from zero).
+// to 3 dp exactly like `round(x, 3)` in Postgres (half away from zero). The
+// final total is then rounded to a whole rial (owner, 25 Dec 2026); the tax
+// lines stay exact and the difference is shown as its own "Rounding" line.
 
 export interface TaxSettings {
   service_charge_pct: number;
@@ -70,6 +72,9 @@ export interface Quote {
   service_charge: number;
   tourism_fee: number;
   vat: number;
+  /** total − the sum of the lines above it (between −0.5 and 0.5). */
+  rounding: number;
+  /** What the guest pays: a whole rial. */
   total: number;
 }
 
@@ -86,6 +91,60 @@ export function roundOmr(value: number): number {
   const abs = Math.abs(value);
   // Nudge by a tiny epsilon to counter binary float artefacts (e.g. 1.0005 → 1.000499…).
   return (sign * Math.round(abs * factor + 1e-9)) / factor;
+}
+
+/** The final price in whole rials — mirror of `round(x, 0)` in bk_quote. */
+export function roundTotal(value: number): number {
+  const baisa = roundOmr(value);
+  return baisa < 0 ? -Math.round(-baisa) : Math.round(baisa);
+}
+
+/** A final price: "180". Bookings made before totals were rounded keep their baisa ("49.392"). */
+export function formatTotal(value: number): string {
+  const total = roundOmr(value);
+  return Number.isInteger(total) ? String(total) : formatOmr(total);
+}
+
+/** The money columns a total is made of. */
+export interface TotalParts {
+  room_subtotal: number;
+  discount: number;
+  addons_total: number;
+  service_charge: number;
+  tourism_fee: number;
+  vat: number;
+  total: number;
+}
+
+/**
+ * The "Rounding" line of a price breakdown: what was added to (or taken off)
+ * the exact sum to reach the whole-rial total. 0 for bookings made before
+ * totals were rounded, and for anything too large to be rounding.
+ */
+export function roundingOf(p: TotalParts): number {
+  const diff = roundOmr(p.total - (p.room_subtotal - p.discount + p.addons_total + p.service_charge + p.tourism_fee + p.vat));
+  return Math.abs(diff) <= 0.5 ? diff : 0;
+}
+
+/** Same, from the columns of a stored booking. */
+export function bookingRounding(b: {
+  room_subtotal_omr: number;
+  discount_omr: number;
+  addons_omr: number;
+  service_charge_omr: number;
+  tourism_fee_omr: number;
+  vat_omr: number;
+  total_omr: number;
+}): number {
+  return roundingOf({
+    room_subtotal: Number(b.room_subtotal_omr),
+    discount: Number(b.discount_omr),
+    addons_total: Number(b.addons_omr),
+    service_charge: Number(b.service_charge_omr),
+    tourism_fee: Number(b.tourism_fee_omr),
+    vat: Number(b.vat_omr),
+    total: Number(b.total_omr),
+  });
 }
 
 /** Format OMR with 3 decimals, e.g. 165.11 → "165.110". */
@@ -202,7 +261,8 @@ export function quoteFromNightly(
     const base = taxes.vat_on_fees ? taxable + service + tourism : taxable;
     vat = roundOmr((base * taxes.vat_pct) / 100);
   }
-  const total = roundOmr(taxable + service + tourism + vat + addonsUntaxed);
+  const exact = roundOmr(taxable + service + tourism + vat + addonsUntaxed);
+  const total = roundTotal(exact);
   return {
     nights: nightly.length,
     nightly,
@@ -214,6 +274,7 @@ export function quoteFromNightly(
     service_charge: service,
     tourism_fee: tourism,
     vat,
+    rounding: roundOmr(total - exact),
     total,
   };
 }

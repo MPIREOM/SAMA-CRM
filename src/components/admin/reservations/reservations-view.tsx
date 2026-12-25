@@ -20,7 +20,7 @@ import {
   BOOKING_STATUSES,
   RESERVATIONS_PAGE_SIZE as PAGE_SIZE,
   fmtDate,
-  fmtMoney,
+  fmtTotal,
   localName,
   sourceLabel,
   statusLabel,
@@ -289,7 +289,7 @@ export function ReservationsView({
                   <TD>
                     <Badge variant={statusVariant(b.status)}>{statusLabel(b.status, lang)}</Badge>
                   </TD>
-                  <TD className="font-semibold ltr:text-right rtl:text-left">{fmtMoney(b.total_omr, lang)}</TD>
+                  <TD className="font-semibold ltr:text-right rtl:text-left">{fmtTotal(b.total_omr, lang)}</TD>
                 </TR>
               ))}
             </TBody>

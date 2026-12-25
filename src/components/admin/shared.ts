@@ -11,7 +11,7 @@ import type {
   BkMessageKind,
   BkScheduledStatus,
 } from "@/lib/database.types";
-import { formatOmr, roundOmr, type NightlyRate, type TaxSettings } from "@/lib/booking-engine/pricing";
+import { formatOmr, formatTotal, roundOmr, roundTotal, type NightlyRate, type TaxSettings } from "@/lib/booking-engine/pricing";
 
 /** Result contract for every back-office server action. Never throws to the client. */
 export type ActionResult<T = undefined> =
@@ -87,6 +87,18 @@ export function fmtMoney(value: number | string | null | undefined, lang: Lang =
   const n = typeof value === "string" ? Number(value) : (value ?? 0);
   const amount = formatOmr(Number.isFinite(n) ? n : 0);
   return lang === "ar" ? `${amount} ر.ع` : `OMR ${amount}`;
+}
+
+/** A booking's final price: whole rials ("OMR 180"); older bookings keep their baisa. */
+export function fmtTotal(value: number | string | null | undefined, lang: Lang = "en"): string {
+  const n = typeof value === "string" ? Number(value) : (value ?? 0);
+  const amount = formatTotal(Number.isFinite(n) ? n : 0);
+  return lang === "ar" ? `${amount} ر.ع` : `OMR ${amount}`;
+}
+
+/** The "Rounding" line: "− OMR 0.232" / "+ OMR 0.200". */
+export function fmtRounding(value: number, lang: Lang = "en"): string {
+  return `${value < 0 ? "−" : "+"} ${fmtMoney(Math.abs(value), lang)}`;
 }
 
 /** Local name of a bilingual row (name_en / name_ar). */
@@ -372,6 +384,7 @@ export interface BookingMoney {
  * arithmetic as bk_quote / quoteFromNightly, but starting from the stored
  * nightly rates and the stored (absolute) discount. Cancelled lines are
  * ignored; taxable lines join the taxable base, the rest is added after taxes.
+ * The total comes out in whole rials, like every new booking.
  */
 export function bookingMoneyWithAddons(
   nightly: NightlyRate[],
@@ -399,7 +412,7 @@ export function bookingMoneyWithAddons(
     service_charge_omr: service,
     tourism_fee_omr: tourism,
     vat_omr: vat,
-    total_omr: roundOmr(taxable + service + tourism + vat + addonsUntaxed),
+    total_omr: roundTotal(taxable + service + tourism + vat + addonsUntaxed),
   };
 }
 

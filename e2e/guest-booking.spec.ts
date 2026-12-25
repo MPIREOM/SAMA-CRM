@@ -109,7 +109,7 @@ test.describe("guest booking", () => {
     await expect(addonLines.nth(0).locator("dd")).toHaveText("OMR 10.000");
     await expect(addonLines.nth(1).locator("dd")).toHaveText("OMR 15.000");
     await expect(priceBlock.getByTestId("price-addons-subtotal").locator("dd")).toHaveText("OMR 25.000");
-    await expect(total).toHaveText(`OMR ${(roomTotal + 25).toFixed(3)}`);
+    await expect(total).toHaveText(`OMR ${roomTotal + 25}`);
     // Total on the review step must match what the DB will store.
     const reviewTotal = await total.innerText();
     expect(ADDON_RAW_KEY_RE.exec(await page.locator("body").innerText())).toBeNull();
@@ -146,9 +146,9 @@ test.describe("guest booking", () => {
     expect(booking.status).toBe("confirmed");
     expect(booking.source).toBe("website");
     expect(booking.nights).toBe(2);
-    expect(Number(booking.total_omr).toFixed(3)).toBe(reviewTotal.replace(/[^\d.]/g, ""));
+    expect(String(Number(booking.total_omr))).toBe(reviewTotal.replace(/[^\d.]/g, ""));
     expect(Number(booking.addons_omr)).toBe(25);
-    await expect(page.locator("dd[dir=ltr].text-xl").first()).toHaveText(`OMR ${Number(booking.total_omr).toFixed(3)}`);
+    await expect(page.locator("dd[dir=ltr].text-xl").first()).toHaveText(`OMR ${Number(booking.total_omr)}`);
 
     // bk_booking_addons: two rows priced from the catalogue. Falls back to
     // addons_omr (asserted above) while the emulator does not expose the table.

@@ -22,7 +22,7 @@ import {
   type FreeRoom,
 } from "@/app/(crm)/(app)/reservations/actions";
 import { InlineAlert } from "../load-error";
-import { fmtDate, fmtMoney, localName, sourceLabel, statusLabel, statusVariant, nightsLabel } from "../shared";
+import { fmtDate, fmtTotal, localName, sourceLabel, statusLabel, statusVariant, nightsLabel } from "../shared";
 import type { CalendarBooking, CalendarRoom, CalendarRoomType } from "./layout";
 import { asBedType, bedLabel, sortRoomsForBed } from "@/lib/booking-engine/beds";
 
@@ -152,7 +152,7 @@ export function BookingDrawer({ booking, rooms, types, today, onClose }: Props) 
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={statusVariant(booking.status)}>{statusLabel(booking.status, lang)}</Badge>
           <Badge variant="outline">{sourceLabel(booking.source, lang)}</Badge>
-          <span className="ms-auto text-sm font-bold text-maroon-900">{fmtMoney(booking.total_omr, lang)}</span>
+          <span className="ms-auto text-sm font-bold text-maroon-900">{fmtTotal(booking.total_omr, lang)}</span>
         </div>
 
         <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">

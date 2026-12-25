@@ -1,7 +1,7 @@
 // Pure statistics for the back-office Analytics page and Reports exports.
 // Inputs are plain rows (already fetched); no server imports, unit-tested.
 
-import { roundOmr } from "@/lib/booking-engine/pricing";
+import { bookingRounding, roundOmr } from "@/lib/booking-engine/pricing";
 
 const DAY = 86_400_000;
 const LIVE = (status: string) => status !== "cancelled" && status !== "no_show";
@@ -212,6 +212,7 @@ export interface RevenueStats {
   tourismFee: number;
   vat: number;
   addons: number;
+  /** What guests pay: the lines above plus the whole-rial rounding of each booking. */
   totalRevenue: number;
   guests: number; // guest-nights / nights → average guests in house per night is derived in UI
   daily: RevenueDay[];
@@ -253,6 +254,7 @@ export function revenueStats(bookings: BookingRow[], roomsByType: Map<string, nu
     tourism = 0,
     vat = 0,
     addons = 0,
+    rounding = 0,
     guestNights = 0;
   for (const b of bookings) {
     if (!LIVE(b.status) || b.nights <= 0) continue;
@@ -275,6 +277,7 @@ export function revenueStats(bookings: BookingRow[], roomsByType: Map<string, nu
       tourism += Number(b.tourism_fee_omr) * share;
       vat += Number(b.vat_omr) * share;
       addons += Number(b.addons_omr) * share;
+      rounding += bookingRounding(b) * share;
     }
   }
   const daily: RevenueDay[] = dates.map((date) => ({ date, ...agg(totalRooms, soldByDay.get(date) ?? 0, revByDay.get(date) ?? 0) }));
@@ -302,7 +305,7 @@ export function revenueStats(bookings: BookingRow[], roomsByType: Map<string, nu
     tourismFee: roundOmr(tourism),
     vat: roundOmr(vat),
     addons: roundOmr(addons),
-    totalRevenue: roundOmr(roomRevenue + service + tourism + vat + addons),
+    totalRevenue: roundOmr(roomRevenue + service + tourism + vat + addons + rounding),
     guests: guestNights,
     daily,
     monthly: Array.from(months.entries()).map(([month, v]) => ({ month, ...agg(v.a, v.s, v.r) })),

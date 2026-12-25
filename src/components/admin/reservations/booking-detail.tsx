@@ -17,7 +17,7 @@ import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import type { BkAuditLog, BkMessageLog, BkScheduledMessage, Role } from "@/lib/database.types";
 import type { BookingWithRelations } from "@/lib/bk/bookings";
-import { nightsBetween } from "@/lib/booking-engine/pricing";
+import { bookingRounding, nightsBetween } from "@/lib/booking-engine/pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,6 +47,8 @@ import {
   fmtDate,
   fmtDateTime,
   fmtMoney,
+  fmtRounding,
+  fmtTotal,
   kindLabel,
   localName,
   scheduledStatusLabel,
@@ -91,6 +93,7 @@ const STR = {
   service: { en: "Service charge", ar: "رسوم الخدمة" },
   tourism: { en: "Tourism fee", ar: "رسوم السياحة" },
   vat: { en: "VAT", ar: "ضريبة القيمة المضافة" },
+  rounding: { en: "Rounding", ar: "التقريب" },
   payAtHotel: { en: "Pay at the hotel", ar: "الدفع في الفندق" },
   resendEmail: { en: "Resend confirmation (email)", ar: "إعادة إرسال التأكيد (بريد)" },
   resendWa: { en: "Resend confirmation (WhatsApp)", ar: "إعادة إرسال التأكيد (واتساب)" },
@@ -230,6 +233,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
   }
 
   const nights = nightsBetween(booking.check_in, booking.check_out);
+  const rounding = bookingRounding(booking);
   const nightly = Array.isArray(booking.nightly_rates)
     ? (booking.nightly_rates as { date?: string; rate?: number | string }[])
     : [];
@@ -498,9 +502,15 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
                     <dd data-testid="money-addons">{fmtMoney(booking.addons_omr, lang)}</dd>
                   </div>
                 )}
+                {rounding !== 0 && (
+                  <div className="flex justify-between" data-testid="money-rounding">
+                    <dt className="text-maroon-500">{STR.rounding[lang]}</dt>
+                    <dd>{fmtRounding(rounding, lang)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-maroon-200 pt-1 text-base font-extrabold text-maroon-900">
                   <dt>{COMMON.total[lang]}</dt>
-                  <dd>{fmtMoney(booking.total_omr, lang)}</dd>
+                  <dd>{fmtTotal(booking.total_omr, lang)}</dd>
                 </div>
               </dl>
               <p className="mt-1 text-[11px] text-maroon-400">{STR.payAtHotel[lang]}</p>

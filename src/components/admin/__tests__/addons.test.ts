@@ -9,7 +9,7 @@ const NIGHTLY = [
 ];
 
 describe("bookingMoneyWithAddons", () => {
-  it("matches bk_quote for untaxed add-ons: zipline ×2 + both transfers → 208.168", () => {
+  it("matches bk_quote for untaxed add-ons: zipline ×2 + both transfers → 208 (exact 208.168)", () => {
     const money = bookingMoneyWithAddons(
       NIGHTLY,
       0,
@@ -27,7 +27,7 @@ describe("bookingMoneyWithAddons", () => {
       service_charge_omr: 11.44,
       tourism_fee_omr: 5.72,
       vat_omr: 8.008,
-      total_omr: 208.168,
+      total_omr: 208,
     });
   });
 
@@ -46,7 +46,7 @@ describe("bookingMoneyWithAddons", () => {
     expect(money.service_charge_omr).toBe(12.08);
     expect(money.tourism_fee_omr).toBe(6.04);
     expect(money.vat_omr).toBe(8.456);
-    expect(money.total_omr).toBe(177.576);
+    expect(money.total_omr).toBe(178); // 177.576
   });
 
   it("agrees with quoteFromNightly when the discount is the stored absolute amount", () => {

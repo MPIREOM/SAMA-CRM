@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/routing";
 import type { BookingWithRelations } from "@/lib/bk/bookings";
 import type { PublicSettings } from "@/lib/bk/types";
 import { formatLongDate } from "@/lib/booking-engine/dates";
+import { bookingRounding } from "@/lib/booking-engine/pricing";
 import { PriceSummary } from "./price-summary";
 import { bookingAddonLines, localizeRoom, n } from "./lib";
 
@@ -71,6 +72,7 @@ export async function BookingDetails({ booking, settings, locale }: { booking: B
                 service_charge: Number(booking.service_charge_omr),
                 tourism_fee: Number(booking.tourism_fee_omr),
                 vat: Number(booking.vat_omr),
+                rounding: bookingRounding(booking),
                 total: Number(booking.total_omr),
                 addons: bookingAddonLines(booking.addons, locale, Number(booking.nights)),
               }}

@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
+import { roundingOf } from "@/lib/booking-engine/pricing";
 import type { BkAddon, BkRoomType, Json } from "@/lib/database.types";
 import type { AddonSelection, AvailabilityRow, QuoteResult } from "./types";
 
@@ -101,9 +102,19 @@ export async function getQuote(params: {
   });
   if (error) return { quote: null, error: error.message };
   const q = data as unknown as QuoteResult;
+  const rounding = roundingOf({
+    room_subtotal: Number(q.room_subtotal),
+    discount: Number(q.discount),
+    addons_total: Number(q.addons_total ?? 0),
+    service_charge: Number(q.service_charge),
+    tourism_fee: Number(q.tourism_fee),
+    vat: Number(q.vat),
+    total: Number(q.total),
+  });
   return {
     quote: {
       ...q,
+      rounding,
       room_subtotal: Number(q.room_subtotal),
       discount: Number(q.discount),
       discount_pct: Number(q.discount_pct),

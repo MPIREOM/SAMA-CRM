@@ -18,7 +18,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { createStaffBooking, freeRooms, quotePreview, type FreeRoom } from "@/app/(crm)/(app)/reservations/actions";
 import { InlineAlert } from "../load-error";
-import { STAFF_SOURCES, addonUnitLabel, fmtDate, fmtMoney, localName, sourceLabel, nightsLabel } from "../shared";
+import { STAFF_SOURCES, addonUnitLabel, fmtDate, fmtMoney, fmtRounding, fmtTotal, localName, sourceLabel, nightsLabel } from "../shared";
 import type { AddonOption } from "./booking-addons";
 import { asBedType, bedLabel, cleanBedOptions, sortRoomsForBed, type BedType } from "@/lib/booking-engine/beds";
 
@@ -51,6 +51,7 @@ const STR = {
   service: { en: "Service charge", ar: "رسوم الخدمة" },
   tourism: { en: "Tourism fee", ar: "رسوم السياحة" },
   vat: { en: "VAT", ar: "ضريبة القيمة المضافة" },
+  rounding: { en: "Rounding", ar: "التقريب" },
   payAtHotel: { en: "Pay at the hotel", ar: "الدفع في الفندق" },
   create: { en: "Create booking", ar: "إنشاء الحجز" },
   errGuest: { en: "Please enter the guest name.", ar: "يرجى إدخال اسم النزيل." },
@@ -553,9 +554,15 @@ export function NewBookingForm({ types, addons, initial }: Props) {
                         </div>
                       </div>
                     )}
+                    {!!quote.rounding && (
+                      <div className="flex justify-between">
+                        <dt className="text-maroon-500">{STR.rounding[lang]}</dt>
+                        <dd>{fmtRounding(quote.rounding, lang)}</dd>
+                      </div>
+                    )}
                     <div className="flex justify-between border-t border-maroon-200 pt-1 text-lg font-extrabold text-maroon-900">
                       <dt>{COMMON.total[lang]}</dt>
-                      <dd>{fmtMoney(quote.total, lang)}</dd>
+                      <dd>{fmtTotal(quote.total, lang)}</dd>
                     </div>
                   </dl>
                   <p className="text-[11px] text-maroon-400">{STR.payAtHotel[lang]}</p>

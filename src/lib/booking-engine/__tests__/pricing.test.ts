@@ -4,7 +4,9 @@ import {
   addDays,
   dayOfWeek,
   effectiveRate,
+  bookingRounding,
   formatOmr,
+  formatTotal,
   minStay,
   nightlyRates,
   nightsBetween,
@@ -12,6 +14,8 @@ import {
   quote,
   quoteFromNightly,
   roundOmr,
+  roundTotal,
+  roundingOf,
   type RatePlanLike,
 } from "../pricing";
 
@@ -37,6 +41,35 @@ describe("rounding (OMR, 3 dp, half away from zero like Postgres)", () => {
     expect(roundOmr(7.8625)).toBe(7.863);
     expect(roundOmr(1.0005)).toBe(1.001);
     expect(formatOmr(165.11)).toBe("165.110");
+  });
+
+  it("the final price is a whole rial, half up, and older totals keep their baisa", () => {
+    expect(roundTotal(180.232)).toBe(180);
+    expect(roundTotal(58.8)).toBe(59);
+    expect(roundTotal(70.5)).toBe(71);
+    expect(roundTotal(70.499)).toBe(70);
+    expect(formatTotal(180)).toBe("180");
+    expect(formatTotal(49.392)).toBe("49.392");
+  });
+
+  it("the rounding line is the gap between the exact sum and the total; none on older bookings", () => {
+    const parts = { room_subtotal: 132, discount: 0, addons_total: 25, service_charge: 10.56, tourism_fee: 5.28, vat: 7.392 };
+    expect(roundingOf({ ...parts, total: 180 })).toBe(-0.232);
+    expect(roundingOf({ ...parts, total: 180.232 })).toBe(0);
+    expect(roundingOf({ ...parts, total: 155.232 })).toBe(0); // not a rounding: something else is off
+    expect(bookingRounding({ room_subtotal_omr: 50, discount_omr: 0, addons_omr: 0, service_charge_omr: 4, tourism_fee_omr: 2, vat_omr: 2.8, total_omr: 59 })).toBe(0.2);
+  });
+
+  it("every quote adds up: lines + rounding = total", () => {
+    for (let rate = 20; rate < 140; rate += 0.731) {
+      for (const pct of [0, 10, 15]) {
+        const q = quoteFromNightly([{ date: "2026-09-19", rate: roundOmr(rate) }, { date: "2026-09-20", rate: 65 }], DEFAULT_TAXES, pct, [{ quantity: 1, unit_price: 7, unit: "per_night", taxable: true }]);
+        expect(Number.isInteger(q.total)).toBe(true);
+        expect(Math.abs(q.rounding)).toBeLessThanOrEqual(0.5);
+        expect(roundOmr(q.room_subtotal - q.discount + q.addons_total + q.service_charge + q.tourism_fee + q.vat + q.rounding)).toBe(q.total);
+        expect(roundingOf(q)).toBe(q.rounding);
+      }
+    }
   });
 });
 
@@ -112,7 +145,7 @@ describe("rate plans", () => {
 describe("quote", () => {
   it("matches the database for the reference booking (2 chalet nights Thu+Fri, SAMA10)", () => {
     // Verified against bk_create_booking on 2026-09-07: subtotal 156, discount 15.6,
-    // service 11.232, tourism 5.616, VAT 7.862, total 165.110.
+    // service 11.232, tourism 5.616, VAT 7.862, exact 165.110 → total 165.
     const q = quote(65, [weekend], CHALET, "2026-09-17", "2026-09-19", DEFAULT_TAXES, 10);
     expect(q.nights).toBe(2);
     expect(q.room_subtotal).toBe(156);
@@ -120,7 +153,8 @@ describe("quote", () => {
     expect(q.service_charge).toBe(11.232);
     expect(q.tourism_fee).toBe(5.616);
     expect(q.vat).toBe(7.862);
-    expect(q.total).toBe(165.11);
+    expect(q.rounding).toBe(-0.11);
+    expect(q.total).toBe(165);
   });
 
   it("taxes can be toggled individually and VAT can exclude fees", () => {
@@ -130,7 +164,7 @@ describe("quote", () => {
     expect(noVatOnFees.total).toBe(117);
     const all = quoteFromNightly(nightly, DEFAULT_TAXES);
     expect(all.vat).toBe(5.6);
-    expect(all.total).toBe(117.6);
+    expect(all.total).toBe(118); // 117.6
     const none = quoteFromNightly(nightly, {
       ...DEFAULT_TAXES,
       service_charge_enabled: false,
@@ -140,12 +174,12 @@ describe("quote", () => {
     expect(none.total).toBe(100);
   });
 
-  it("rounds each line to baisa and sums the rounded lines", () => {
+  it("rounds each line to baisa, sums the rounded lines, then rounds the total", () => {
     const q = quoteFromNightly([{ date: "2026-09-19", rate: 33.333 }], DEFAULT_TAXES);
     expect(q.service_charge).toBe(2.667);
     expect(q.tourism_fee).toBe(1.333);
     expect(q.vat).toBe(1.867); // (33.333+2.667+1.333)=37.333 × 5% = 1.86665 → 1.867
-    expect(q.total).toBe(39.2);
+    expect(q.total).toBe(39); // 39.2
   });
 
   it("empty stay quotes zero", () => {
@@ -158,7 +192,7 @@ describe("quote", () => {
 describe("add-ons (APEX Zipline, 4WD transfers)", () => {
   // Verified against bk_quote on the live DB on 2026-09-08: Fri 18 + Sat 19 Sep chalet
   // (78 + 65 = 143), zipline ×2 (5 each), transfer up + down (15 each):
-  // service 11.440, tourism 5.720, VAT 8.008, add-ons 40, total 208.168.
+  // service 11.440, tourism 5.720, VAT 8.008, add-ons 40, exact 208.168 → total 208.
   const nightly = [
     { date: "2026-09-18", rate: 78 },
     { date: "2026-09-19", rate: 65 },
@@ -174,7 +208,7 @@ describe("add-ons (APEX Zipline, 4WD transfers)", () => {
     expect(q.service_charge).toBe(11.44);
     expect(q.tourism_fee).toBe(5.72);
     expect(q.vat).toBe(8.008);
-    expect(q.total).toBe(208.168);
+    expect(q.total).toBe(208);
     expect(q.addons.map((a) => a.total)).toEqual([10, 15, 15]);
   });
 
@@ -190,14 +224,14 @@ describe("add-ons (APEX Zipline, 4WD transfers)", () => {
     expect(q.service_charge).toBe(13.04);
     expect(q.tourism_fee).toBe(6.52);
     expect(q.vat).toBe(9.128);
-    expect(q.total).toBe(191.688);
+    expect(q.total).toBe(192); // 191.688
   });
 
   it("a stay without add-ons is unchanged", () => {
     const q = quoteFromNightly(nightly, DEFAULT_TAXES);
     expect(q.addons).toEqual([]);
     expect(q.addons_total).toBe(0);
-    expect(q.total).toBe(168.168);
+    expect(q.total).toBe(168); // 168.168
   });
 });
 
@@ -212,6 +246,7 @@ describe("meals (OMR 5 / 7 / 7 per room, per night, before taxes)", () => {
     const without = quoteFromNightly(nightly, DEFAULT_TAXES);
     const q = quoteFromNightly(nightly, DEFAULT_TAXES, 0, [meal(5), meal(7), meal(7)]);
     expect(q.addons_total).toBe(before);
-    expect(roundOmr(q.total - without.total)).toBeCloseTo(after, 3);
+    // Compared before the whole-rial rounding of each total.
+    expect(roundOmr(q.total - q.rounding - (without.total - without.rounding))).toBeCloseTo(after, 3);
   });
 });

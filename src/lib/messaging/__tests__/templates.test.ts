@@ -58,11 +58,11 @@ describe("WhatsApp template parameters", () => {
       "Thu, 17 Sep 2026",
       "Sat, 19 Sep 2026",
       "2",
-      "180.232",
+      "180",
       SAMPLE_SETTINGS.contact.maps_link,
     ]);
-    // 155.232 for the room + 25.000 of add-ons: the WhatsApp total already includes them.
-    expect(whatsapp.body).toContain("Total: *OMR 180.232*\nYou pay at the hotel.");
+    // 155.232 for the room + 25.000 of add-ons, rounded to a whole rial: the WhatsApp total already includes them.
+    expect(whatsapp.body).toContain("Total: *OMR 180*\nYou pay at the hotel.");
   });
 
   it("confirmation (ar) uses the Arabic room name and an Arabic long date with Latin digits", () => {
@@ -71,7 +71,7 @@ describe("WhatsApp template parameters", () => {
     expect(whatsapp.params[2]).toBe("غرفة ديلوكس بإطلالة على الجبل، سريران منفصلان");
     expect(whatsapp.params[3]).toMatch(/2026/);
     expect(whatsapp.params[3]).toMatch(/سبتمبر/);
-    expect(whatsapp.params[6]).toBe("180.232");
+    expect(whatsapp.params[6]).toBe("180");
   });
 
   it("the room parameter carries the bed layout only when the guest chose one", () => {
@@ -129,7 +129,8 @@ describe("Emails", () => {
       const email = mail("confirmation", ctx, locale);
       expect(email.subject).toContain("SAMA-26-K7P3QX");
       expect(email.html).toContain("SAMA-26-K7P3QX");
-      expect(email.html).toContain("180.232");
+      expect(email.html).toContain("OMR 180<");
+      expect(email.html).toContain("− OMR 0.232");
       expect(email.html).toContain(`lang="${locale}"`);
       expect(email.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
       expect(email.html).toContain("#3b171b");
@@ -138,7 +139,8 @@ describe("Emails", () => {
       expect(email.html).toContain("/manage?token=");
       expect(email.html).toContain(SAMPLE_SETTINGS.contact.maps_link);
       expect(email.text).toContain("SAMA-26-K7P3QX");
-      expect(email.text).toContain("180.232");
+      expect(email.text).toContain("OMR 180\n");
+      expect(email.text).toContain(`${locale === "ar" ? "التقريب" : "Rounding"}: − OMR 0.232`);
       if (locale === "en") {
         expect(email.html).toContain("Pay at the hotel");
         expect(email.text).toContain("Pay at the hotel");
@@ -175,12 +177,13 @@ describe("Emails", () => {
     const ctx = sampleContext("en");
     ctx.booking.addons = [];
     ctx.booking.addons_omr = 0;
-    ctx.booking.total_omr = 155.232;
+    ctx.booking.total_omr = 155.232; // made before totals were rounded
     const email = mail("confirmation", ctx, "en");
     expect(email.html).not.toContain("Add-ons (paid at the hotel)");
     expect(email.html).not.toContain("pickup at the Birkat Al Mouz checkpoint is booked");
     expect(email.html).toContain("You need a 4WD for the climb");
     expect(email.html).toContain("155.232");
+    expect(email.html).not.toContain("Rounding");
   });
 
   it("cancelled add-on rows disappear from the emails", () => {

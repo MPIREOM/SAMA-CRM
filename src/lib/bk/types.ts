@@ -171,6 +171,8 @@ export interface QuoteResult {
   service_charge: number;
   tourism_fee: number;
   vat: number;
+  /** Whole-rial rounding of the total; worked out in getQuote, not sent by bk_quote. */
+  rounding?: number;
   total: number;
   taxes: TaxSettings;
   /** Rooms physically free (what staff can sell). */

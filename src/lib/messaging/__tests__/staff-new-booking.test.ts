@@ -43,7 +43,7 @@ describe("compactRange", () => {
 
 describe("staff new-booking email", () => {
   it("subject carries ref, room, dates and total", () => {
-    expect(staffNewBookingSubject(ctxWith())).toBe("New booking SAMA-26-K7P3QX · Deluxe Room — Mountain & Sunset View · 17–19 Sep 2026 · OMR 180.232");
+    expect(staffNewBookingSubject(ctxWith())).toBe("New booking SAMA-26-K7P3QX · Deluxe Room — Mountain & Sunset View · 17–19 Sep 2026 · OMR 180");
   });
 
   it("has every detail the desk needs, in HTML and in plain text", () => {
@@ -81,7 +81,8 @@ describe("staff new-booking email", () => {
       expect(body).toContain("Service charge 8 %");
       expect(body).toContain("VAT 5 %");
       expect(body).toContain("Add-ons (paid at the hotel)");
-      expect(body).toContain("OMR 180.232");
+      expect(body).toContain("Rounding");
+      expect(body).toContain("OMR 0.232");
       expect(body).toContain("Nightly rates: 17 Sep 66.000 · 18 Sep 66.000");
       expect(body).toContain("Pay at the hotel — nothing has been charged");
       // links
@@ -112,7 +113,7 @@ describe("staff new-booking email", () => {
 
   it("marks a test send in the subject and the body", () => {
     const email = buildStaffNewBooking(ctxWith(), "https://x.test/reservations/1", { test: true });
-    expect(email.subject).toBe("TEST · New booking SAMA-26-K7P3QX · Deluxe Room — Mountain & Sunset View · 17–19 Sep 2026 · OMR 180.232");
+    expect(email.subject).toBe("TEST · New booking SAMA-26-K7P3QX · Deluxe Room — Mountain & Sunset View · 17–19 Sep 2026 · OMR 180");
     expect(email.html).toContain("Test message — not a real booking");
     expect(email.text).toContain("Nothing needs to be done.");
   });

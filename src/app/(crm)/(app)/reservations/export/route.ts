@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireSuperAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/bk/audit";
-import { formatOmr } from "@/lib/booking-engine/pricing";
+import { bookingRounding, formatOmr } from "@/lib/booking-engine/pricing";
 import { logger } from "@/lib/logger";
 import { addonsSummary } from "@/components/admin/shared";
 
@@ -33,6 +33,7 @@ const COLUMNS = [
   "service_charge_omr",
   "tourism_fee_omr",
   "vat_omr",
+  "rounding_omr",
   "total_omr",
   "promo_code",
   "special_requests",
@@ -101,6 +102,7 @@ export async function GET(request: NextRequest) {
         service_charge_omr: formatOmr(Number(b.service_charge_omr)),
         tourism_fee_omr: formatOmr(Number(b.tourism_fee_omr)),
         vat_omr: formatOmr(Number(b.vat_omr)),
+        rounding_omr: formatOmr(bookingRounding(b)),
         total_omr: formatOmr(Number(b.total_omr)),
         promo_code: b.promo_code,
         special_requests: b.special_requests,

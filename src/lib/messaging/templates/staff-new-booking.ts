@@ -3,7 +3,7 @@
 // back-office: who, when, which room, what they asked for, what they will
 // pay. Pure — no database, no providers — like the guest templates.
 import { appOrigin } from "@/lib/app-url";
-import { formatOmr } from "@/lib/booking-engine/pricing";
+import { formatOmr, formatTotal } from "@/lib/booking-engine/pricing";
 import type { TemplateContext } from "../types";
 import { itemisedRows } from "./confirmation";
 import { whatsappLink } from "./context";
@@ -102,7 +102,7 @@ export function guestsLine(adults: number, children: number): string {
 
 export function staffNewBookingSubject(ctx: TemplateContext): string {
   const b = ctx.booking;
-  return `New booking ${b.ref} · ${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)} · OMR ${formatOmr(b.total_omr)}`;
+  return `New booking ${b.ref} · ${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)} · OMR ${formatTotal(b.total_omr)}`;
 }
 
 export interface StaffEmailOptions {
@@ -163,7 +163,7 @@ export function buildStaffNewBooking(
     },
     {
       type: "callout",
-      title: `${name} · ${nights} ${nights === 1 ? "night" : "nights"} · OMR ${formatOmr(b.total_omr)}`,
+      title: `${name} · ${nights} ${nights === 1 ? "night" : "nights"} · OMR ${formatTotal(b.total_omr)}`,
       text: `${roomName(ctx, "en")}${bed ? ` (${bed})` : ""} · ${compactRange(b.check_in, b.check_out)} · ${guestsLine(b.adults, b.children)}`,
     },
     { type: "paragraph", text: "**Guest**" },
