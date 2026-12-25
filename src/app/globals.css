@@ -250,10 +250,16 @@
   .g-btn-primary,
   .g-btn-gold {
     background-color: theme("colors.gold.500");
-    max-width: 420px;
   }
   :is(.g-btn-primary, .g-btn-gold).w-full {
+    display: flex;
     margin-inline: auto;
+  }
+  @media (min-width: 1024px) {
+    .g-btn-primary,
+    .g-btn-gold {
+      max-width: 420px;
+    }
   }
   :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm):has(> :is(.g-btn-arrow, .g-arrow-ext)) {
     padding-inline: 62px;
@@ -348,7 +354,7 @@
   }
 
   /* Loading: the button closes to a circle with a turning ring. */
-  :is(.g-btn-primary, .g-btn-gold, .g-btn-danger)[aria-busy="true"] {
+  :is(.g-btn-primary, .g-btn-gold, .g-btn-danger)[aria-busy="true"][aria-busy="true"][aria-busy="true"] {
     width: 62px;
     min-width: 62px;
     padding-inline: 0;
@@ -1053,8 +1059,9 @@
     [dir="rtl"] :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm)[data-dn] > .g-btn-arrow {
       transform: rotate(180deg);
     }
-    :is(.g-btn-primary, .g-btn-gold)[aria-busy="true"] {
+    :is(.g-btn-primary, .g-btn-gold)[aria-busy="true"][aria-busy="true"][aria-busy="true"] {
       width: 100%;
+      padding-inline: 62px;
       color: theme("colors.ink.DEFAULT");
     }
     :is(.g-btn-primary, .g-btn-gold)[aria-busy="true"] > * {

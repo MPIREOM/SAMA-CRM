@@ -179,7 +179,7 @@ export default async function BookPage({ params, searchParams }: Props) {
 
                         <div className="flex flex-col px-1 md:col-span-2 md:px-0 lg:col-span-1 lg:border-s lg:border-ink-line lg:py-4 lg:ps-10">
                           {quote ? <StayPrice quote={quote} /> : null}
-                          <div className="mt-auto pt-6">
+                          <div className="mt-auto pt-6" data-keep-clear="">
                             <SelectLink href={{ pathname: `/book/${room.slug}`, query: searchParamsFor(query) }} label={t("select")} />
                           </div>
                         </div>
