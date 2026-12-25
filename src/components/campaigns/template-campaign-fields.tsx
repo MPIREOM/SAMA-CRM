@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { uploadCampaignMedia } from "@/app/(crm)/(app)/templates/actions";
-import { marketingPackHeaderUrl } from "@/lib/messaging/templates/marketing-pack";
+import { currentTemplateNames, marketingPackHeaderUrl } from "@/lib/messaging/templates/marketing-pack";
 import { TemplatePreview } from "@/components/admin/templates/template-preview";
 import {
   PARAM_FIELDS,
@@ -96,7 +96,7 @@ export function TemplateCampaignFields({
   const [uploading, setUploading] = useState(false);
 
   const approved = useMemo(() => templates.filter((t) => t.status === "APPROVED"), [templates]);
-  const names = useMemo(() => Array.from(new Set(approved.map((t) => t.name))).sort(), [approved]);
+  const names = useMemo(() => currentTemplateNames(approved), [approved]);
   const variants = useMemo(() => (value ? approved.filter((t) => t.name === value.name) : []), [approved, value]);
   const primary = variants.find((v) => v.language.startsWith("en")) ?? variants[0] ?? null;
   const shape = primary ? templateShape(primary) : null;

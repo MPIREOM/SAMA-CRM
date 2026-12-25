@@ -10,7 +10,7 @@
 //
 // Pure module — unit-tested against the builders' parameter counts.
 import { MESSAGE_KINDS, MESSAGE_KIND_CATEGORY, type Locale, type MessageCategory, type MessageKind } from "../types";
-import { DEFAULT_TEMPLATE_NAMES, TEMPLATE_PARAM_COUNT, WHATSAPP_BODIES } from "./whatsapp-bodies";
+import { TEMPLATE_PARAM_COUNT, templateNameFor, WHATSAPP_BODIES } from "./whatsapp-bodies";
 
 export const META_TEMPLATE_LOCALES: readonly Locale[] = ["en", "ar"];
 
@@ -58,7 +58,7 @@ export interface MetaTemplateDefinition {
 export function metaTemplateDefinitions(names: Partial<Record<MessageKind, string>> = {}): MetaTemplateDefinition[] {
   const out: MetaTemplateDefinition[] = [];
   for (const kind of MESSAGE_KINDS) {
-    const name = (names[kind] || DEFAULT_TEMPLATE_NAMES[kind]).trim();
+    const name = templateNameFor(kind, names[kind]);
     for (const locale of META_TEMPLATE_LOCALES) {
       out.push({
         kind,

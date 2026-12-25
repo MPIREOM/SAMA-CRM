@@ -40,3 +40,9 @@ export async function recordMarketingConsent(
   if (updErr) throw updErr;
   return true;
 }
+
+/** The guest asked on WhatsApp to stop: no marketing from now on, and no form tick reverses it. */
+export async function stopOffers(admin: ReturnType<typeof createAdminClient>, contactId: string, at = new Date().toISOString()): Promise<void> {
+  const { error } = await admin.from("contacts").update({ consent: false, consent_at: at, consent_source: "whatsapp_stop" }).eq("id", contactId);
+  if (error) throw error;
+}

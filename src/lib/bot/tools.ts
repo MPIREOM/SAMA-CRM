@@ -1,5 +1,5 @@
-// The three things the assistant can DO: look up live availability and prices,
-// send pictures of the hotel, and hand the conversation to the reservations
+// The things the assistant can DO: look up live availability and prices, send
+// pictures of the hotel, take a guest off offers, and hand the conversation to the reservations
 // team. The definitions are what the model sees; `runTool` executes a call against injected functions
 // so the logic is tested without a database.
 
@@ -41,6 +41,13 @@ export const BOT_TOOLS: Anthropic.Beta.Messages.BetaTool[] = [
       required: ["pictures", "language"],
       additionalProperties: false,
     },
+  },
+  {
+    name: "stop_offers",
+    description:
+      "Take this guest off the hotel's offers and other marketing messages. Use it whenever the guest says, in any words or language, that they do not want offers, promotions or messages from the hotel. Messages about their own booking still reach them. Then confirm it in one short line.",
+    strict: true,
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
   },
   {
     name: "hand_off_to_staff",
@@ -103,6 +110,8 @@ export interface ToolDeps {
   /** Public origin of the guest site, no trailing slash. */
   siteOrigin: string;
   onHandoff: (handoff: Handoff) => Promise<void> | void;
+  /** Record that the guest wants no more offers. */
+  onStopOffers: () => Promise<void>;
   /** Every picture the assistant may send. */
   pictures: HotelPicture[];
   /** WhatsApp will accept this file (it exists, right format, not too large). */
@@ -219,6 +228,10 @@ export async function runTool(name: string, input: unknown, deps: ToolDeps): Pro
   try {
     if (name === "check_availability") return await checkAvailability(input, deps);
     if (name === "send_pictures") return await sendPictures(input, deps);
+    if (name === "stop_offers") {
+      await deps.onStopOffers();
+      return { content: "Done: this guest gets no more offers. Messages about their own booking still reach them. Confirm it in one short line, then answer anything else they asked.", isError: false };
+    }
     if (name === "hand_off_to_staff") {
       const parsed = HandoffInput.safeParse(input);
       const handoff: Handoff = parsed.success ? parsed.data : { reason: "other", summary: "" };

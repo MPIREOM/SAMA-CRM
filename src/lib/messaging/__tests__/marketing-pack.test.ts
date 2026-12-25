@@ -1,7 +1,7 @@
 import { appOrigin } from "@/lib/app-url";
 import { describe, expect, it } from "vitest";
 import { draftToComponents, validateDraft } from "../meta-template-model";
-import { MARKETING_PACK, MARKETING_PACK_NAMES, marketingPackDraft, marketingPackHeaderUrl } from "../templates/marketing-pack";
+import { currentTemplateNames, MARKETING_PACK, MARKETING_PACK_NAMES, marketingPackDraft, marketingPackHeaderUrl } from "../templates/marketing-pack";
 
 describe("marketing template pack", () => {
   it("has four templates, each in en + ar, with unique lowercase names", () => {
@@ -20,7 +20,8 @@ describe("marketing template pack", () => {
         const d = marketingPackDraft(t, v, "4::handle", `${appOrigin()}${t.headerImage}`);
         expect(validateDraft(d), `${t.name}/${v.language}`).toEqual([]);
         expect(d.category).toBe("MARKETING");
-        expect(d.footer.length).toBeLessThanOrEqual(60);
+        expect(d.footer).toBe("");
+        expect(v.body).not.toMatch(/\bSTOP\b|unsubscribe|إيقاف/i);
         expect(d.buttons).toEqual([{ type: "URL", text: v.buttonText, url: `${appOrigin()}/${v.language}` }]);
       }
     }
@@ -38,25 +39,34 @@ describe("marketing template pack", () => {
     }
   });
 
-  it("builds Meta components with an IMAGE header sample, footer and one URL button", () => {
+  it("builds Meta components with an IMAGE header sample and one URL button, no footer", () => {
     const t = MARKETING_PACK[0];
     const c = draftToComponents(marketingPackDraft(t, t.variants[0], "4::abc", "https://x/img.jpg"));
-    expect(c.map((x) => x.type)).toEqual(["HEADER", "BODY", "FOOTER", "BUTTONS"]);
+    expect(c.map((x) => x.type)).toEqual(["HEADER", "BODY", "BUTTONS"]);
     expect(c[0]).toEqual({ type: "HEADER", format: "IMAGE", example: { header_handle: ["4::abc"] } });
     expect(c[1].example?.body_text).toEqual([["Ahmed"]]);
-    expect(c[3].buttons).toEqual([{ type: "URL", text: "Book now", url: `${appOrigin()}/en` }]);
+    expect(c[2].buttons).toEqual([{ type: "URL", text: "Book now", url: `${appOrigin()}/en` }]);
   });
 
   it("hotel_news takes the announcement as {{2}}", () => {
-    const news = MARKETING_PACK.find((t) => t.name === "sama_hotel_news")!;
+    const news = MARKETING_PACK.find((t) => t.name === "sama_hotel_news_v2")!;
     for (const v of news.variants) {
       expect(v.body).toContain("{{2}}");
       expect(v.examples).toHaveLength(2);
     }
   });
 
+  it("offers a replaced version only until the new one is approved in the same languages", () => {
+    const both = (name: string) => [{ name, language: "en" }, { name, language: "ar" }];
+    const old = both("sama_welcome_back");
+    expect(currentTemplateNames(old)).toEqual(["sama_welcome_back"]);
+    expect(currentTemplateNames([...old, { name: "sama_welcome_back_v2", language: "en" }])).toEqual(["sama_welcome_back", "sama_welcome_back_v2"]);
+    expect(currentTemplateNames([...old, ...both("sama_welcome_back_v2"), ...both("own_template")])).toEqual(["own_template", "sama_welcome_back_v2"]);
+  });
+
   it("resolves the header photo URL on the deployment for the composer", () => {
     expect(marketingPackHeaderUrl("sama_escape_the_heat", "https://sama-crm.vercel.app/")).toBe("https://sama-crm.vercel.app/images/marketing/escape-the-heat.jpg");
+    expect(marketingPackHeaderUrl("sama_escape_the_heat_v2", "https://sama-crm.vercel.app")).toBe("https://sama-crm.vercel.app/images/marketing/escape-the-heat.jpg");
     expect(marketingPackHeaderUrl("something_else", "https://sama-crm.vercel.app")).toBeNull();
   });
 });

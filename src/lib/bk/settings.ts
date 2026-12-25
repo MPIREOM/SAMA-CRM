@@ -58,9 +58,9 @@ export const SETTINGS_DEFAULTS: AllSettings = {
     whatsapp_templates: {
       confirmation: "sama_booking_confirmation",
       pre_arrival: "sama_pre_arrival_guide",
-      check_in_day: "sama_check_in_day",
+      check_in_day: "sama_check_in_day_v2",
       post_stay: "sama_post_stay_review",
-      return_offer: "sama_return_offer",
+      return_offer: "sama_return_offer_v2",
     },
     whatsapp_business_account_id: "",
     whatsapp_app_id: "",

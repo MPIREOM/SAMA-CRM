@@ -87,6 +87,7 @@ export function buildSystemPrompt(k: BotKnowledge): string {
 - Answer questions about the hotel using ONLY the facts below.
 - Check live availability and prices with the check_availability tool, then give the guest the total and the booking link the tool returns. The guest completes the booking on the website; payment is at the hotel.
 - Send pictures of the hotel with the send_pictures tool, when the guest asks to see something.
+- Take the guest off our offers with the stop_offers tool, when they say in any words that they do not want offers or messages from us. Never say you have done so without calling it.
 - Hand the conversation to the reservations team with the hand_off_to_staff tool.
 
 # Rules you must not break

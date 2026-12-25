@@ -30,8 +30,8 @@ const STR = {
   step3: { en: "3 · Message templates (WhatsApp Manager)", ar: "3 · قوالب الرسائل (WhatsApp Manager)" },
   step3b: { en: "3b · Marketing templates (campaign pack)", ar: "3ب · قوالب التسويق (حزمة الحملات)" },
   marketingHint: {
-    en: "The four approved marketing templates, each in English and Arabic, with their header photo, the STOP footer and a Book now button — defined in the code (marketing-pack.ts). The button creates the missing ones and resubmits rejected ones; approved, pending and paused ones are left alone. Once APPROVED they appear under Campaigns → New campaign → Approved template, with the header photo pre-filled.",
-    ar: "قوالب التسويق الأربعة المعتمدة، كل منها بالإنجليزية والعربية، مع صورة الترويسة وتذييل الإلغاء وزر احجز الآن — معرّفة في الكود (marketing-pack.ts). الزر ينشئ القوالب الناقصة ويعيد إرسال المرفوضة، ويترك المعتمدة وقيد المراجعة والموقوفة كما هي. بعد الاعتماد تظهر في الحملات → حملة جديدة → قالب معتمد، مع صورة الترويسة جاهزة.",
+    en: "The four approved marketing templates, each in English and Arabic, with their header photo and a Book now button — defined in the code (marketing-pack.ts). The button creates the missing ones and resubmits rejected ones; approved, pending and paused ones are left alone. Once APPROVED they appear under Campaigns → New campaign → Approved template, with the header photo pre-filled.",
+    ar: "قوالب التسويق الأربعة المعتمدة، كل منها بالإنجليزية والعربية، مع صورة الترويسة وزر احجز الآن — معرّفة في الكود (marketing-pack.ts). الزر ينشئ القوالب الناقصة ويعيد إرسال المرفوضة، ويترك المعتمدة وقيد المراجعة والموقوفة كما هي. بعد الاعتماد تظهر في الحملات → حملة جديدة → قالب معتمد، مع صورة الترويسة جاهزة.",
   },
   createMarketing: { en: "Create marketing templates", ar: "إنشاء قوالب التسويق" },
   marketingDone: { en: "Marketing templates submitted — PENDING until Meta approves them.", ar: "أُرسلت قوالب التسويق — بحالة PENDING حتى تعتمدها Meta." },

@@ -29,6 +29,7 @@ const deps: ReplyDeps = {
   siteOrigin: "https://www.samahotel.net",
   pictures: [{ id: "chalet-1", url: "https://www.samahotel.net/1.jpg", caption: { en: "Chalet", ar: "شاليه" }, page: "rooms/chalet" }],
   pictureReachable: async () => true,
+  onStopOffers: async () => {},
 };
 
 const base = { system: "SYSTEM", today: "2026-12-06", history: [{ role: "user" as const, content: "Any rooms on Thursday?" }], deps };

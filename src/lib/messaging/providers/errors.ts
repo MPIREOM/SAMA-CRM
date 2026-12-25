@@ -14,8 +14,17 @@ export interface Classification {
 
 /** Template missing / not approved / paused / parameter mismatch → fix in Meta, never retry. */
 export const META_TEMPLATE_ERRORS = new Set([132000, 132001, 132005, 132007, 132012, 132015, 132016]);
-/** Recipient-side, permanent for this message: re-engagement window, undeliverable, invalid recipient. */
-export const META_RECIPIENT_ERRORS = new Set([131047, 131026, 131021, 131030, 131051, 131052, 131053]);
+/** The template cannot be sent at all: unknown or not approved, paused, disabled. */
+const TEMPLATE_UNAVAILABLE_CODES = new Set([132001, 132015, 132016]);
+
+/** Did the send fail only because this template is not (or no longer) approved? Nothing went out then. */
+export function isTemplateUnavailable(message: string): boolean {
+  const code = parseMetaCode(message);
+  return code !== null ? TEMPLATE_UNAVAILABLE_CODES.has(code) : /^YCloud WHATSAPP_TEMPLATE_UNAVAILABLE:/.test(message);
+}
+
+/** Recipient-side, permanent for this message: re-engagement window, undeliverable, invalid recipient, stopped marketing in WhatsApp (131050). */
+export const META_RECIPIENT_ERRORS = new Set([131047, 131026, 131021, 131030, 131050, 131051, 131052, 131053]);
 /** Throttling — try again later. */
 export const META_RATE_LIMIT_ERRORS = new Set([130429, 80007, 4, 131048, 131056, 133016]);
 /** Meta-side transient failures. */

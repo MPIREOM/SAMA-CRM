@@ -3,9 +3,10 @@
 // from the WhatsApp setup page. Pure module: no server imports, unit-tested.
 //
 // Each entry becomes one Meta template per language (same name, `en` + `ar`),
-// category MARKETING, with an image header from public/images/marketing, the
-// opt-out footer the webhook understands (STOP / إيقاف) and a "Book now"
-// button to the guest site. {{1}} is always the guest's first name; the
+// category MARKETING, with an image header from public/images/marketing and a
+// "Book now" button to the guest site. No opt-out line (owner's decision,
+// 25 Dec 2026); a guest who writes stop in any words is still taken off
+// offers — see lib/opt-out.ts and the assistant's stop_offers tool. {{1}} is always the guest's first name; the
 // campaign composer maps it (and {{2}} for hotel_news) per campaign.
 import { appOrigin } from "@/lib/app-url";
 import type { Localized } from "@/lib/i18n";
@@ -16,29 +17,30 @@ export interface MarketingPackVariant {
   body: string;
   /** One sample per {{n}}, shown to Meta's reviewers. */
   examples: string[];
-  footer: string;
   buttonText: string;
   buttonUrl: string;
 }
 
 export interface MarketingPackTemplate {
   name: string;
+  /** The approved version this one replaces: usable in campaigns until this one is approved. */
+  replaces: string;
   title: Localized;
   /** Path under public/ — served by this deployment and used as the send-time header media. */
   headerImage: string;
   variants: MarketingPackVariant[];
 }
 
-const FOOTER: Record<"en" | "ar", string> = { en: "Reply STOP to unsubscribe", ar: "للإلغاء أرسل إيقاف" };
 const BUTTON: Record<"en" | "ar", string> = { en: "Book now", ar: "احجز الآن" };
 
 function variant(language: "en" | "ar", body: string[], examples: string[]): MarketingPackVariant {
-  return { language, body: body.join("\n\n"), examples, footer: FOOTER[language], buttonText: BUTTON[language], buttonUrl: `${appOrigin()}/${language}` };
+  return { language, body: body.join("\n\n"), examples, buttonText: BUTTON[language], buttonUrl: `${appOrigin()}/${language}` };
 }
 
 export const MARKETING_PACK: MarketingPackTemplate[] = [
   {
-    name: "sama_escape_the_heat",
+    name: "sama_escape_the_heat_v2",
+    replaces: "sama_escape_the_heat",
     title: { en: "Escape the heat", ar: "اهرب من الحر" },
     headerImage: "/images/marketing/escape-the-heat.jpg",
     variants: [
@@ -65,7 +67,8 @@ export const MARKETING_PACK: MarketingPackTemplate[] = [
     ],
   },
   {
-    name: "sama_weekend_getaway",
+    name: "sama_weekend_getaway_v2",
+    replaces: "sama_weekend_getaway",
     title: { en: "Weekend getaway", ar: "عطلة نهاية الأسبوع" },
     headerImage: "/images/marketing/weekend-getaway.jpg",
     variants: [
@@ -92,7 +95,8 @@ export const MARKETING_PACK: MarketingPackTemplate[] = [
     ],
   },
   {
-    name: "sama_welcome_back",
+    name: "sama_welcome_back_v2",
+    replaces: "sama_welcome_back",
     title: { en: "Welcome back", ar: "أهلاً بعودتك" },
     headerImage: "/images/marketing/welcome-back.jpg",
     variants: [
@@ -117,7 +121,8 @@ export const MARKETING_PACK: MarketingPackTemplate[] = [
     ],
   },
   {
-    name: "sama_hotel_news",
+    name: "sama_hotel_news_v2",
+    replaces: "sama_hotel_news",
     title: { en: "Hotel news", ar: "جديد الفندق" },
     headerImage: "/images/marketing/hotel-news.jpg",
     variants: [
@@ -137,9 +142,18 @@ export const MARKETING_PACK: MarketingPackTemplate[] = [
 
 export const MARKETING_PACK_NAMES: readonly string[] = MARKETING_PACK.map((t) => t.name);
 
+/** Template names a campaign may offer: a replaced version drops out once its new one is approved in the same languages. */
+export function currentTemplateNames(approved: { name: string; language: string }[]): string[] {
+  const has = (name: string, language: string) => approved.some((t) => t.name === name && t.language === language);
+  const outdated = new Set(
+    MARKETING_PACK.filter((p) => p.variants.every((v) => !has(p.replaces, v.language) || has(p.name, v.language))).map((p) => p.replaces)
+  );
+  return Array.from(new Set(approved.map((t) => t.name))).filter((n) => !outdated.has(n)).sort();
+}
+
 /** Public URL of a pack template's header image on this deployment — the campaign composer's default header media. */
 export function marketingPackHeaderUrl(name: string, baseUrl: string): string | null {
-  const t = MARKETING_PACK.find((p) => p.name === name);
+  const t = MARKETING_PACK.find((p) => p.name === name || p.replaces === name);
   return t ? `${baseUrl.replace(/\/+$/, "")}${t.headerImage}` : null;
 }
 
@@ -153,7 +167,6 @@ export function marketingPackDraft(t: MarketingPackTemplate, v: MarketingPackVar
     header: { format: "IMAGE", text: "", textExample: "", mediaHandle, mediaUrl },
     body: v.body,
     bodyExamples: v.examples,
-    footer: v.footer,
     buttons: [{ type: "URL", text: v.buttonText, url: v.buttonUrl }],
   };
 }

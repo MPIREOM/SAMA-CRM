@@ -8,9 +8,9 @@ the category is in each heading). Code lives in `src/lib/messaging/`:
 |---|---|---|---|
 | `confirmation` | `sama_booking_confirmation` | `templates/confirmation.ts` | immediately after `bk_create_booking` (inline `dispatchForBooking`), cron as safety net |
 | `pre_arrival` | `sama_pre_arrival_guide` | `templates/pre-arrival.ts` | `messaging.pre_arrival_days_before` days before check-in at `pre_arrival_time` (default 3 days, 10:00 Muscat) |
-| `check_in_day` | `sama_check_in_day` | `templates/check-in-day.ts` | check-in day at `messaging.check_in_day_time` (default 16:00 Muscat), WhatsApp only |
+| `check_in_day` | `sama_check_in_day_v2` | `templates/check-in-day.ts` | check-in day at `messaging.check_in_day_time` (default 16:00 Muscat), WhatsApp only |
 | `post_stay` | `sama_post_stay_review` | `templates/post-stay.ts` | `messaging.post_stay_days_after` days after check-out at `post_stay_time` (default 1 day, 11:00 Muscat) |
-| `return_offer` | `sama_return_offer` | `templates/return-offer.ts` | one month after check-out at `messaging.return_offer_time` (default 11:00 Muscat), WhatsApp only |
+| `return_offer` | `sama_return_offer_v2` | `templates/return-offer.ts` | one month after check-out at `messaging.return_offer_time` (default 11:00 Muscat), WhatsApp only |
 
 Template names are configurable in `bk_settings.messaging.whatsapp_templates`
 (defaults above). The guest's `preferred_lang` (`en` | `ar`) picks the language
@@ -36,6 +36,17 @@ code sent to Meta and the email language.
   `templates/shared.ts`); rows with status `cancelled` never appear.
 - Every send writes `bk_message_log` and (real sends only) a CRM `messages` row
   so the inbox shows the message under the guest.
+
+## Offers and stopping them
+
+Marketing texts carry no opt-out button or line (owner's decision, 25 Dec 2026). Guests can still stop them:
+
+- `src/lib/opt-out.ts` reads every inbound WhatsApp message. A stop word in a short message (STOP, إيقاف …) or a clear sentence in either language sets `contacts.consent = false`, `consent_source = "whatsapp_stop"`. Cancelling a booking is not a stop.
+- The assistant's `stop_offers` tool does the same for anything worded differently.
+- The dispatcher and campaigns read `contacts.consent` when they send, so later offers skip the guest; no form tick reverses it.
+- The offers box on the booking page and `/terms` still tell guests they can reply STOP.
+
+**Replacing an approved text:** give the reworded template a new name (`…_v2`) and keep the old one in `PREVIOUS_TEMPLATES` (guest messages) or `replaces` (marketing pack). Until Meta approves the new one, the dispatcher sends the old one and campaigns keep offering it. A body may not end with a variable.
 
 ---
 
@@ -116,7 +127,7 @@ See you soon at Sama Hotel ☕
 
 ---
 
-## 3. `sama_check_in_day` — Marketing (WhatsApp only)
+## 3. `sama_check_in_day_v2` — Marketing (WhatsApp only)
 
 What to do during the stay: APEX Zipline, The Peak, the walk through the three villages. It recommends paid activities, so Meta counts it as marketing: it goes only to guests with marketing consent (`contacts.consent`) and an Oman or GCC number, on the check-in day at 16:00 Muscat (booked later that day: 30 minutes after booking), never after 22:00 or on another day. The three links are part of the approved text (`ACTIVITY_LINKS` in `whatsapp-bodies.ts`); changing one means a new review by Meta. "Second longest zipline in Oman" is the owner's claim and stands on the zipline's own site.
 
@@ -127,21 +138,19 @@ What to do during the stay: APEX Zipline, The Peak, the walk through the three v
 ### en
 ```
 Hello {{1}}, your stay at Sama Hotel starts today! Three things to enjoy during your visit:
-🚡 APEX Zipline, the second longest zipline in Oman, right next to the hotel: https://www.apexzipline.com
+🚡 APEX Zipline, the second longest zipline in Oman, inside the hotel: https://www.apexzipline.com
 ☕ The Peak, our specialty coffee shop: https://www.instagram.com/thepeak.oman
 🥾 A walk through the three villages. The trail starts close to the hotel: https://maps.app.goo.gl/6VdHMhSt5ygPsWBFA
 Need anything during your stay? Just reply to this message.
-Reply STOP to stop promotional messages.
 ```
 
 ### ar
 ```
 أهلاً {{1}}، تبدأ إقامتكم في فندق سما اليوم! ثلاث تجارب تستمتعون بها خلال زيارتكم:
-🚡 أبكس زيبلاين، ثاني أطول زيبلاين في عُمان، بجوار الفندق: https://www.apexzipline.com
+🚡 أبكس زيبلاين، ثاني أطول زيبلاين في عُمان، داخل الفندق: https://www.apexzipline.com
 ☕ ذا بيك، مقهانا للقهوة المختصة: https://www.instagram.com/thepeak.oman
 🥾 المشي بين القرى الثلاث، ويبدأ المسار بالقرب من الفندق: https://maps.app.goo.gl/6VdHMhSt5ygPsWBFA
 لأي طلب خلال إقامتكم، يُرجى الرد على هذه الرسالة.
-لإيقاف الرسائل الترويجية أرسلوا: إيقاف
 ```
 
 ---
@@ -173,7 +182,7 @@ Is there anything we could have done better? Just reply to this message.
 
 ---
 
-## 5. `sama_return_offer` — Marketing (WhatsApp only)
+## 5. `sama_return_offer_v2` — Marketing (WhatsApp only)
 
 One month after check-out at 11:00 Muscat, with the SAMA10 code. Only with marketing consent and an Oman or GCC number.
 
@@ -185,15 +194,13 @@ One month after check-out at 11:00 Muscat, with the SAMA10 code. Only with marke
 ### en
 ```
 Hello {{1}}, it's been a month since your stay at Sama Hotel, and we'd love to welcome you back 🌿
-Use code SAMA10 for 10% off your next direct booking: {{2}}
-Reply STOP to stop promotional messages.
+Book your next stay at {{2}} with code SAMA10 and get 10% off your direct booking.
 ```
 
 ### ar
 ```
 مرحباً {{1}}، مرّ شهر على إقامتكم في فندق سما، ويسعدنا أن نستقبلكم من جديد 🌿
-استخدموا الرمز SAMA10 للحصول على خصم 10٪ على حجزكم المباشر القادم: {{2}}
-لإيقاف الرسائل الترويجية أرسلوا: إيقاف
+احجزوا إقامتكم القادمة عبر {{2}} بالرمز SAMA10 واحصلوا على خصم 10٪ على حجزكم المباشر.
 ```
 
 ---
@@ -257,6 +264,6 @@ Retry backoff on retryable errors: +5 min, +30 min, +3 h, then `failed` (`nextRe
 
 ## Marketing template pack (campaigns)
 
-`src/lib/messaging/templates/marketing-pack.ts` holds the four bilingual marketing templates the owner approved on 10 Sep 2026 — `sama_escape_the_heat`, `sama_weekend_getaway`, `sama_welcome_back`, `sama_hotel_news` — each with an image header from `public/images/marketing/`, the STOP / إيقاف footer and a "Book now" URL button. `{{1}}` is the guest's first name; `sama_hotel_news` takes the announcement as `{{2}}`. No offers or discount codes.
+`src/lib/messaging/templates/marketing-pack.ts` holds the four bilingual marketing templates the owner approved on 10 Sep 2026 — `sama_escape_the_heat_v2`, `sama_weekend_getaway_v2`, `sama_welcome_back_v2`, `sama_hotel_news_v2` (the first versions, without `_v2`, had a STOP footer) — each with an image header from `public/images/marketing/` and a "Book now" URL button. `{{1}}` is the guest's first name; `sama_hotel_news_v2` takes the announcement as `{{2}}`. No offers or discount codes.
 
 **Submitting:** `/messaging/whatsapp` → section 3b → **Create marketing templates**. The action uploads each header photo to Meta as the sample, creates missing variants and resubmits rejected ones; approved / pending / paused variants are untouched. Approved ones appear in the campaign composer with the header photo pre-filled from this deployment's URL. To change a text, edit the pack, deploy, delete the variant on `/templates` (only that language) and press the button again.

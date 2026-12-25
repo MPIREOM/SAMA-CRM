@@ -68,6 +68,17 @@ describe("respondToInbound", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
+  it("takes the guest off offers when the assistant understood a request to stop", async () => {
+    seed([{ direction: "inbound", body: "These promos every week are too much for me", provider_msg_id: "wamid.new", sent_at: minutesAgo(0) }], { consent: true, consent_source: "import" });
+    const create = vi
+      .fn()
+      .mockResolvedValueOnce(reply([{ type: "tool_use", id: "t1", name: "stop_offers", input: {} }], "tool_use"))
+      .mockResolvedValueOnce(reply([{ type: "text", text: "Understood, we won't send you offers." }]));
+    expect(await run(create as unknown as CreateMessage)).toBe("replied");
+    expect(admin.tables.contacts[0]).toMatchObject({ consent: false, consent_source: "whatsapp_stop" });
+    expect(sendWhatsAppText).toHaveBeenCalledWith("+96899123456", "Understood, we won't send you offers.");
+  });
+
   it("does nothing while switched off", async () => {
     settings.bot.enabled = false;
     const create = says("x");

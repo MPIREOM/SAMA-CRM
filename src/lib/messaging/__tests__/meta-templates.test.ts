@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MESSAGE_KINDS } from "../types";
+import { MESSAGE_KINDS, type MessageKind } from "../types";
 import { metaTemplateDefinitions, placeholderNumbers, templateBodyIssues, META_LANGUAGE_CODES } from "../templates/meta-templates";
-import { DEFAULT_TEMPLATE_NAMES, TEMPLATE_PARAM_COUNT, WHATSAPP_BODIES } from "../templates/whatsapp-bodies";
+import { DEFAULT_TEMPLATE_NAMES, PREVIOUS_TEMPLATES, TEMPLATE_PARAM_COUNT, templateNameFor, WHATSAPP_BODIES } from "../templates/whatsapp-bodies";
 
 describe("meta template definitions", () => {
   const defs = metaTemplateDefinitions();
@@ -33,11 +33,20 @@ describe("meta template definitions", () => {
     for (const d of defs) expect(d.body).toBe(WHATSAPP_BODIES[d.kind][d.locale]);
   });
 
-  it("keeps the offer out of every message but the one-month one, and gives marketing ones an opt-out line", () => {
+  it("keeps the offer out of every message but the one-month one, and an opt-out line out of all of them", () => {
     for (const d of defs) {
       expect(/SAMA10|%|٪/.test(d.body)).toBe(d.kind === "return_offer");
-      expect(/STOP|إيقاف/.test(d.body)).toBe(d.category === "MARKETING");
+      expect(d.body).not.toMatch(/\bSTOP\b|unsubscribe|إيقاف/i);
       expect(d.body).not.toMatch(/utm_|g_st=/);
+    }
+  });
+
+  it("replaced versions keep the variables, so either one can be sent with the same values", () => {
+    for (const [kind, previous] of Object.entries(PREVIOUS_TEMPLATES) as [MessageKind, NonNullable<(typeof PREVIOUS_TEMPLATES)[MessageKind]>][]) {
+      for (const locale of ["en", "ar"] as const) expect(placeholderNumbers(previous.bodies[locale]).sort()).toEqual(placeholderNumbers(WHATSAPP_BODIES[kind][locale]).sort());
+      expect(templateNameFor(kind, previous.name)).toBe(DEFAULT_TEMPLATE_NAMES[kind]);
+      expect(templateNameFor(kind, undefined)).toBe(DEFAULT_TEMPLATE_NAMES[kind]);
+      expect(templateNameFor(kind, "sama_custom")).toBe("sama_custom");
     }
   });
 

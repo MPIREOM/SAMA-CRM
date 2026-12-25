@@ -10,6 +10,7 @@ import { appOrigin } from "@/lib/app-url";
 import { sendWhatsAppImage, sendWhatsAppText } from "@/lib/whatsapp";
 import { sendEmail } from "@/lib/email";
 import { parseRecipients } from "@/lib/messaging/recipients";
+import { stopOffers } from "@/lib/marketing-consent";
 import { logger } from "@/lib/logger";
 import { buildHistory, buildSystemPrompt, phoneAllowed, type ChatTurn } from "./prompt";
 import { parsePictureRecord, pictureRecord } from "./picture-record";
@@ -53,7 +54,7 @@ function createMessage(): CreateMessage {
   return (params) => client.beta.messages.create(params);
 }
 
-async function loadKnowledge(settings: AllSettings): Promise<{ system: string; deps: ReplyDeps }> {
+async function loadKnowledge(settings: AllSettings, onStopOffers: () => Promise<void>): Promise<{ system: string; deps: ReplyDeps }> {
   const [roomTypes, addons] = await Promise.all([getRoomTypes(), getAddons()]);
   const siteOrigin = appOrigin();
   const pictures = buildPictures(roomTypes, settings.site, siteOrigin);
@@ -64,6 +65,7 @@ async function loadKnowledge(settings: AllSettings): Promise<{ system: string; d
       getQuote,
       roomNames: new Map(roomTypes.map((r) => [r.slug, { en: r.name_en, ar: r.name_ar }])),
       siteOrigin,
+      onStopOffers,
       pictures,
       pictureReachable,
     },
@@ -73,7 +75,7 @@ async function loadKnowledge(settings: AllSettings): Promise<{ system: string; d
 /** Generate a reply without sending anything — the "Try the assistant" box in the back-office. */
 export async function previewReply(history: ChatTurn[]): Promise<ReplyResult> {
   const settings = await getSettings();
-  const { system, deps } = await loadKnowledge(settings);
+  const { system, deps } = await loadKnowledge(settings, async () => {}); // a preview changes nothing
   return generateReply({ system, today: muscatToday(), history, deps, create: createMessage() });
 }
 
@@ -216,7 +218,7 @@ export async function respondToInbound(
       return await handOver({ reason: "other", summary: "The assistant reached its daily reply limit for this guest." }, HANDOFF_FALLBACK_TEXT);
     }
 
-    const { system, deps } = await loadKnowledge(settings);
+    const { system, deps } = await loadKnowledge(settings, () => stopOffers(admin, ref.contactId));
     const result = await generateReply({ system, today: muscatToday(), history, deps, create: opts.create ?? createMessage() });
     logger.info("bot", "reply generated", { outcome: result.outcome, handoff: result.handoff?.reason ?? null, pictures: result.chosen.pictures.map((p) => p.id), model: result.model, ...result.usage });
 

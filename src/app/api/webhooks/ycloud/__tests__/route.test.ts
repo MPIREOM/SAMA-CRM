@@ -112,6 +112,38 @@ describe("POST /api/webhooks/ycloud", () => {
     expect(db.messages).toHaveLength(1);
   });
 
+  it.each(["STOP", "إيقاف", "stop"])("takes a guest who types %s off offers at once, without a reply", async (body) => {
+    db.contacts = [{ id: "c1", phone: GUEST, consent: true, consent_source: "import", market: "Oman" }];
+    expect((await post(inbound({ text: { body } }))).status).toBe(200);
+    expect(db.contacts[0]).toMatchObject({ consent: false, consent_source: "whatsapp_stop", consent_at: expect.any(String) });
+    expect(db.messages).toHaveLength(1);
+    expect(respondToInbound).not.toHaveBeenCalled();
+  });
+
+  it("takes a guest who asks in a sentence off offers, and still lets the assistant answer", async () => {
+    db.contacts = [{ id: "c1", phone: GUEST, consent: true, consent_source: "import" }];
+    await post(inbound({ text: { body: "Please don't send me offers again. Is my room ready for Friday?" } }));
+    expect(db.contacts[0]).toMatchObject({ consent: false, consent_source: "whatsapp_stop" });
+    expect(respondToInbound).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not mistake cancelling a booking for stopping offers", async () => {
+    db.contacts = [{ id: "c1", phone: GUEST, consent: true, consent_source: "website_booking" }];
+    await post(inbound({ text: { body: "Cancel my booking" } }));
+    expect(db.contacts[0]).toMatchObject({ consent: true, consent_source: "website_booking" });
+    expect(respondToInbound).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the stop when storing the message fails and YCloud sends it again", async () => {
+    db.contacts = [{ id: "c1", phone: GUEST, consent: true, consent_source: "import" }];
+    failInsert = true;
+    expect((await post(inbound({ text: { body: "STOP" } }))).status).toBe(500);
+    failInsert = false;
+    expect((await post(inbound({ text: { body: "STOP" } }))).status).toBe(200);
+    expect(db.contacts[0]).toMatchObject({ consent: false, consent_source: "whatsapp_stop" });
+    expect(db.messages).toHaveLength(1);
+  });
+
   it("moves statuses forward only, and logs why a message failed", async () => {
     db.messages = [{ id: "m1", provider_msg_id: "wamid.1", status: "sent" }];
     db.bk_message_log = [{ id: "l1", provider_message_id: "wamid.1", status: "sent" }];

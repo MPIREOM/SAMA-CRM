@@ -17,9 +17,9 @@ export const ACTIVITY_LINKS = {
 export const DEFAULT_TEMPLATE_NAMES: Record<MessageKind, string> = {
   confirmation: "sama_booking_confirmation",
   pre_arrival: "sama_pre_arrival_guide",
-  check_in_day: "sama_check_in_day",
+  check_in_day: "sama_check_in_day_v2",
   post_stay: "sama_post_stay_review",
-  return_offer: "sama_return_offer",
+  return_offer: "sama_return_offer_v2",
 };
 
 /** Number of {{n}} body parameters each template takes — contractual. */
@@ -79,19 +79,17 @@ export const WHATSAPP_BODIES: Record<MessageKind, Record<Locale, string>> = {
   check_in_day: {
     en: [
       "Hello {{1}}, your stay at Sama Hotel starts today! Three things to enjoy during your visit:",
-      `🚡 APEX Zipline, the second longest zipline in Oman, right next to the hotel: ${ACTIVITY_LINKS.zipline}`,
+      `🚡 APEX Zipline, the second longest zipline in Oman, inside the hotel: ${ACTIVITY_LINKS.zipline}`,
       `☕ The Peak, our specialty coffee shop: ${ACTIVITY_LINKS.coffee}`,
       `🥾 A walk through the three villages. The trail starts close to the hotel: ${ACTIVITY_LINKS.villages}`,
       "Need anything during your stay? Just reply to this message.",
-      "Reply STOP to stop promotional messages.",
     ].join("\n"),
     ar: [
       "أهلاً {{1}}، تبدأ إقامتكم في فندق سما اليوم! ثلاث تجارب تستمتعون بها خلال زيارتكم:",
-      `🚡 أبكس زيبلاين، ثاني أطول زيبلاين في عُمان، بجوار الفندق: ${ACTIVITY_LINKS.zipline}`,
+      `🚡 أبكس زيبلاين، ثاني أطول زيبلاين في عُمان، داخل الفندق: ${ACTIVITY_LINKS.zipline}`,
       `☕ ذا بيك، مقهانا للقهوة المختصة: ${ACTIVITY_LINKS.coffee}`,
       `🥾 المشي بين القرى الثلاث، ويبدأ المسار بالقرب من الفندق: ${ACTIVITY_LINKS.villages}`,
       "لأي طلب خلال إقامتكم، يُرجى الرد على هذه الرسالة.",
-      "لإيقاف الرسائل الترويجية أرسلوا: إيقاف",
     ].join("\n"),
   },
   post_stay: {
@@ -109,16 +107,64 @@ export const WHATSAPP_BODIES: Record<MessageKind, Record<Locale, string>> = {
   return_offer: {
     en: [
       "Hello {{1}}, it's been a month since your stay at Sama Hotel, and we'd love to welcome you back 🌿",
-      "Use code SAMA10 for 10% off your next direct booking: {{2}}",
-      "Reply STOP to stop promotional messages.",
+      "Book your next stay at {{2}} with code SAMA10 and get 10% off your direct booking.",
     ].join("\n"),
     ar: [
       "مرحباً {{1}}، مرّ شهر على إقامتكم في فندق سما، ويسعدنا أن نستقبلكم من جديد 🌿",
-      "استخدموا الرمز SAMA10 للحصول على خصم 10٪ على حجزكم المباشر القادم: {{2}}",
-      "لإيقاف الرسائل الترويجية أرسلوا: إيقاف",
+      "احجزوا إقامتكم القادمة عبر {{2}} بالرمز SAMA10 واحصلوا على خصم 10٪ على حجزكم المباشر.",
     ].join("\n"),
   },
 };
+
+/**
+ * The approved version each reworded template replaces. Guests keep getting it
+ * until Meta approves the new one: when a send comes back "template not
+ * approved", the dispatcher sends this one instead. The variables are the same.
+ */
+export const PREVIOUS_TEMPLATES: Partial<Record<MessageKind, { name: string; bodies: Record<Locale, string> }>> = {
+  check_in_day: {
+    name: "sama_check_in_day",
+    bodies: {
+      en: [
+        "Hello {{1}}, your stay at Sama Hotel starts today! Three things to enjoy during your visit:",
+        `🚡 APEX Zipline, the second longest zipline in Oman, right next to the hotel: ${ACTIVITY_LINKS.zipline}`,
+        `☕ The Peak, our specialty coffee shop: ${ACTIVITY_LINKS.coffee}`,
+        `🥾 A walk through the three villages. The trail starts close to the hotel: ${ACTIVITY_LINKS.villages}`,
+        "Need anything during your stay? Just reply to this message.",
+        "Reply STOP to stop promotional messages.",
+        ].join("\n"),
+      ar: [
+        "أهلاً {{1}}، تبدأ إقامتكم في فندق سما اليوم! ثلاث تجارب تستمتعون بها خلال زيارتكم:",
+        `🚡 أبكس زيبلاين، ثاني أطول زيبلاين في عُمان، بجوار الفندق: ${ACTIVITY_LINKS.zipline}`,
+        `☕ ذا بيك، مقهانا للقهوة المختصة: ${ACTIVITY_LINKS.coffee}`,
+        `🥾 المشي بين القرى الثلاث، ويبدأ المسار بالقرب من الفندق: ${ACTIVITY_LINKS.villages}`,
+        "لأي طلب خلال إقامتكم، يُرجى الرد على هذه الرسالة.",
+        "لإيقاف الرسائل الترويجية أرسلوا: إيقاف",
+        ].join("\n"),
+    },
+  },
+  return_offer: {
+    name: "sama_return_offer",
+    bodies: {
+      en: [
+        "Hello {{1}}, it's been a month since your stay at Sama Hotel, and we'd love to welcome you back 🌿",
+        "Use code SAMA10 for 10% off your next direct booking: {{2}}",
+        "Reply STOP to stop promotional messages.",
+        ].join("\n"),
+      ar: [
+        "مرحباً {{1}}، مرّ شهر على إقامتكم في فندق سما، ويسعدنا أن نستقبلكم من جديد 🌿",
+        "استخدموا الرمز SAMA10 للحصول على خصم 10٪ على حجزكم المباشر القادم: {{2}}",
+        "لإيقاف الرسائل الترويجية أرسلوا: إيقاف",
+        ].join("\n"),
+    },
+  },
+};
+
+/** Template name to use for a kind. A saved name of a replaced version means the current one. */
+export function templateNameFor(kind: MessageKind, saved?: string | null): string {
+  const name = (saved ?? "").trim();
+  return !name || name === PREVIOUS_TEMPLATES[kind]?.name ? DEFAULT_TEMPLATE_NAMES[kind] : name;
+}
 
 /** Meta rejects parameters with newlines/tabs or 4+ spaces — same collapse as sendWhatsAppTemplate. */
 export function cleanParam(value: string | number | null | undefined): string {
@@ -129,5 +175,16 @@ export function cleanParam(value: string | number | null | undefined): string {
 
 /** Substitute {{n}} in a template body with the params (1-based). */
 export function renderWhatsAppBody(kind: MessageKind, locale: Locale, params: string[]): string {
-  return WHATSAPP_BODIES[kind][locale].replace(/\{\{(\d+)\}\}/g, (_m, n: string) => params[Number(n) - 1] ?? "");
+  return fill(WHATSAPP_BODIES[kind][locale], params);
+}
+
+/** The replaced version of a message, while the current one is the default template. */
+export function previousVersion(kind: MessageKind, templateName: string, locale: Locale, params: string[]): { templateName: string; body: string } | undefined {
+  const previous = PREVIOUS_TEMPLATES[kind];
+  if (!previous || templateName !== DEFAULT_TEMPLATE_NAMES[kind]) return undefined;
+  return { templateName: previous.name, body: fill(previous.bodies[locale], params) };
+}
+
+function fill(body: string, params: string[]): string {
+  return body.replace(/\{\{(\d+)\}\}/g, (_m, n: string) => params[Number(n) - 1] ?? "");
 }

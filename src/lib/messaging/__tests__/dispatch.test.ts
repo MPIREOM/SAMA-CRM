@@ -261,12 +261,38 @@ describe("dispatchDueMessages", () => {
     tables.bk_scheduled_messages.push(scheduled("s1", B1, "whatsapp", "return_offer"));
     await dispatchDueMessages(50);
     expect(row("s1")).toMatchObject({ status: "sent" });
-    expect((sendWhatsApp.mock.calls[0] as string[])[1]).toBe("sama_return_offer");
+    expect((sendWhatsApp.mock.calls[0] as string[])[1]).toBe("sama_return_offer_v2");
     tables.contacts = [{ id: CONTACT, consent: true, market: "International" }];
     tables.bk_scheduled_messages.push(scheduled("s3", B2, "whatsapp", "return_offer"));
     await dispatchDueMessages(50);
     expect(row("s3")).toMatchObject({ status: "skipped", last_error: "market_not_allowed" });
   });
+
+  it.each([
+    "(#132001) Template name does not exist in the translation — template name (sama_return_offer_v2) does not exist in en",
+    "YCloud WHATSAPP_TEMPLATE_UNAVAILABLE: The template is not approved (HTTP 403)",
+  ])("sends the approved version while Meta has not approved the new one: %s", async (error) => {
+    tables.contacts = [{ id: CONTACT, consent: true, market: "Oman" }];
+    tables.bk_scheduled_messages.push(scheduled("s1", B1, "whatsapp", "return_offer"));
+    sendWhatsApp.mockResolvedValueOnce({ ...okWa, ok: false, messageId: null, error, reason: "not approved" });
+    await dispatchDueMessages(50);
+    expect(sendWhatsApp.mock.calls.map((c) => (c as string[])[1])).toEqual(["sama_return_offer_v2", "sama_return_offer"]);
+    expect(row("s1")).toMatchObject({ status: "sent", attempts: 1 });
+    // The log and the inbox name what the guest really got.
+    expect(tables.bk_message_log).toEqual([expect.objectContaining({ status: "sent", payload: expect.objectContaining({ template: "sama_return_offer" }) })]);
+    expect(tables.messages[0].body).toContain("Reply STOP");
+  });
+
+  it.each(["(#131026) Message undeliverable", "YCloud gave no answer in time — the message may have gone out", "(#132000) Number of parameters does not match"])(
+    "never sends a second message after any other failure: %s",
+    async (error) => {
+      tables.contacts = [{ id: CONTACT, consent: true, market: "Oman" }];
+      tables.bk_scheduled_messages.push(scheduled("s1", B1, "whatsapp", "return_offer"));
+      sendWhatsApp.mockResolvedValue({ ...okWa, ok: false, messageId: null, error, reason: error });
+      await dispatchDueMessages(50);
+      expect(sendWhatsApp).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("a test email of a WhatsApp-only message fails with the reason", async () => {
     const s = await sendTest("return_offer", "email", "me@example.com");

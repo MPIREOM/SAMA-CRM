@@ -2,6 +2,8 @@ import "server-only";
 
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { InboundRef } from "@/lib/bot/respond";
+import { stopOffers } from "@/lib/marketing-consent";
+import { readOptOut } from "@/lib/opt-out";
 import { fromWaId } from "@/lib/phone";
 
 // What happens to a WhatsApp webhook event once its signature is verified —
@@ -47,33 +49,6 @@ export interface WaValue {
   contacts?: { profile?: { name?: string } }[];
   messages?: WaMessage[];
   statuses?: WaStatus[];
-}
-
-// Keywords that revoke marketing consent. Matching is tolerant: the inbound
-// text is lowercased, stripped of punctuation/quotes and Arabic hamza
-// variants normalized, then short messages (≤ 5 words) match if they CONTAIN
-// a keyword as a standalone word — so "Stop.", "\"إلغاء\"" and
-// "الغاء الرسائل" all opt out, per the instructions in our own templates.
-const OPT_OUT_KEYWORDS = [
-  "stop",
-  "unsubscribe",
-  "cancel",
-  "الغاء",
-  "ايقاف",
-  "توقف",
-];
-
-function isOptOut(body: string): boolean {
-  const normalized = body
-    .toLowerCase()
-    .replace(/[أإآ]/g, "ا") // unify alef/hamza forms (إلغاء -> الغاء)
-    .replace(/[.,!?؟،؛;:'"«»()\[\]_\-*]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!normalized) return false;
-  const words = normalized.split(" ");
-  if (words.length > 5) return false; // only short, deliberate messages
-  return OPT_OUT_KEYWORDS.some((k) => words.includes(k));
 }
 
 const ANSWERABLE_TYPES = new Set(["text", "button", "interactive", "image", "audio", "video", "document", "location", "contacts"]);
@@ -264,6 +239,12 @@ async function handleInboundMessage(
   const sentAt =
     Number.isFinite(ts) && ts > 0 ? new Date(ts * 1000).toISOString() : now;
 
+  // A request to stop offers revokes marketing consent. Written before the
+  // message itself: if either write fails the provider delivers the event again,
+  // and a stored message would make that second try end early.
+  const { optOut, only } = readOptOut(body);
+  if (optOut) await stopOffers(admin, contactId, now);
+
   const { error: storeErr } = await admin.from("messages").insert({
     contact_id: contactId,
     direction: "inbound",
@@ -275,21 +256,8 @@ async function handleInboundMessage(
   });
   if (storeErr) throw storeErr;
 
-  // Opt-out keywords revoke marketing consent immediately.
-  const optOut = isOptOut(body);
-  if (optOut) {
-    await admin
-      .from("contacts")
-      .update({
-        consent: false,
-        consent_at: now,
-        consent_source: "whatsapp_stop",
-      })
-      .eq("id", contactId);
-  }
-
-  // What the assistant may answer: things a guest wrote or sent. Not opt-outs
-  // (a reply to "STOP" would be unwelcome), reactions, stickers or system events.
-  if (optOut || !ANSWERABLE_TYPES.has(msg.type ?? "")) return null;
+  // What the assistant may answer: things a guest wrote or sent. Not bare
+  // opt-outs (a reply to "STOP" would be unwelcome), reactions, stickers or system events.
+  if (only || !ANSWERABLE_TYPES.has(msg.type ?? "")) return null;
   return { contactId, providerMsgId: msg.id ?? null };
 }

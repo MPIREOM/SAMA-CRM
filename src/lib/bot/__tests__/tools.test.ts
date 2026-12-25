@@ -33,6 +33,7 @@ function deps(rows: AvailabilityRow[] | string, quotes: Record<string, QuoteResu
     pictures: [1, 2, 3, 4].map((n) => ({ id: `chalet-${n}`, url: `https://www.samahotel.net/${n}.jpg`, caption: { en: `Chalet ${n}`, ar: `شاليه ${n}` }, page: "rooms/chalet" })),
     pictureReachable: async () => true,
     chosen: { pictures: [], language: "en" },
+    onStopOffers: vi.fn(async () => {}),
     onHandoff: (h) => {
       handoffs.push(h);
     },
@@ -43,11 +44,23 @@ const INPUT = { check_in: "2026-12-10", check_out: "2026-12-12", adults: 2, chil
 
 describe("tool definitions", () => {
   it("are strict schemas the model cannot stray from", () => {
-    expect(BOT_TOOLS.map((t) => t.name)).toEqual(["check_availability", "send_pictures", "hand_off_to_staff"]);
+    expect(BOT_TOOLS.map((t) => t.name)).toEqual(["check_availability", "send_pictures", "stop_offers", "hand_off_to_staff"]);
     for (const t of BOT_TOOLS) {
       expect(t.strict).toBe(true);
       expect(t.input_schema.additionalProperties).toBe(false);
     }
+  });
+});
+
+describe("stop_offers", () => {
+  it("records the request, and says so only when it was recorded", async () => {
+    const d = deps([]);
+    expect(await runTool("stop_offers", {}, d)).toMatchObject({ isError: false, content: expect.stringContaining("no more offers") });
+    expect(d.onStopOffers).toHaveBeenCalledTimes(1);
+    d.onStopOffers = async () => {
+      throw new Error("db down");
+    };
+    expect(await runTool("stop_offers", {}, d)).toMatchObject({ isError: true, content: expect.not.stringContaining("Done") });
   });
 });
 

@@ -25,6 +25,7 @@ import type { BkScheduledMessage, Json } from "@/lib/database.types";
 import { logger } from "@/lib/logger";
 import { decideRetry, shouldSkip, staleLockCutoff, type SkipConsent } from "./decisions";
 import { sendGuestEmail } from "./providers/email";
+import { isTemplateUnavailable } from "./providers/errors";
 import { sendWhatsApp } from "./providers/whatsapp";
 import { buildContext, buildMessage, sampleContext } from "./templates";
 import { isMarketingMessage, isChannel, isMessageKind, toLocale } from "./types";
@@ -115,8 +116,14 @@ interface SendOutcome {
 
 async function sendBuilt(channel: Channel, recipient: string, built: BuiltMessage): Promise<SendOutcome> {
   if (channel === "whatsapp") {
-    const w = built.whatsapp;
-    const r = await sendWhatsApp(recipient, w.templateName, w.langCode, w.params);
+    let w = built.whatsapp;
+    let r = await sendWhatsApp(recipient, w.templateName, w.langCode, w.params);
+    if (!r.ok && w.previous && isTemplateUnavailable(r.error ?? "")) {
+      // The reworded template is still with Meta: send the approved version it replaces.
+      logger.info(SCOPE, "template not approved yet, sending the previous version", { template: w.templateName, previous: w.previous.templateName });
+      w = { ...w, ...w.previous, previous: undefined };
+      r = await sendWhatsApp(recipient, w.templateName, w.langCode, w.params);
+    }
     return {
       ok: r.ok,
       stubbed: r.stubbed,

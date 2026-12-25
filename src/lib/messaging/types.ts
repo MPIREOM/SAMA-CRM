@@ -82,6 +82,8 @@ export interface WhatsAppMessage {
   params: string[];
   /** The Meta template body with {{n}} substituted — what the guest reads. Used for logs / CRM inbox. */
   body: string;
+  /** The approved version this one replaces: sent while Meta has not approved `templateName` yet. */
+  previous?: { templateName: string; body: string };
 }
 
 export interface EmailMessage {
