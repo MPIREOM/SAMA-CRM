@@ -51,40 +51,76 @@ function read(): Draft | null {
   }
 }
 
+type RoomChoices = z.infer<typeof roomSchema>;
+
+/**
+ * What was chosen for each room, moved to a changed list of rooms: beds and
+ * meals stay with their room, not with its number. `from` names the old place
+ * of each room now on the list, or -1 for a room nothing is known about.
+ */
+export function moveChoices(old: RoomChoices, from: number[]): RoomChoices {
+  return {
+    ...old,
+    beds: from.map((at) => old.beds[at] ?? ""),
+    addons: Object.fromEntries(
+      Object.entries(old.addons).map(([slug, a]) => [slug, { ...a, without: from.flatMap((at, i) => (a.without?.includes(at) ? [i] : [])) }]),
+    ),
+  };
+}
+
+/** Where each room was in the booking this one grew out of. Of two alike with different choices it can't be told which one left, so neither is guessed. */
+export function matchRooms(before: string[], now: string[], old: RoomChoices): number[] {
+  const choices = (at: number) => JSON.stringify([old.beds[at] ?? "", ...Object.values(old.addons).map((a) => a.without?.includes(at) ?? false)]);
+  return now.map((slug, i) => {
+    const places = before.flatMap((s, at) => (s === slug ? [at] : []));
+    const count = now.filter((s) => s === slug).length;
+    if (places.length > count && new Set(places.map(choices)).size > 1) return -1;
+    return places[now.slice(0, i).filter((s) => s === slug).length] ?? -1;
+  });
+}
+
 /**
  * The contact details typed on any room, with the beds, requests and extras
  * chosen for these rooms. When a room was just added or taken out, the rest
- * comes from the booking it grew out of (the one saved last).
+ * comes from the booking it grew out of (the one saved last), which is newer
+ * than anything kept for the same rooms before it.
  */
 export function loadBookingDraft(slugs: string[]): RoomDraft | null {
   const draft = read();
   if (!draft) return null;
-  const own = draft.rooms[slugs.join("~")];
-  if (own) return { ...draft.contact, ...own };
+  const key = slugs.join("~");
   const last = draft.last ? draft.rooms[draft.last] : undefined;
-  const lastSlugs = draft.last?.split("~") ?? [];
-  if (!last || !lastSlugs.some((s) => slugs.includes(s))) return { ...draft.contact, beds: [], specialRequests: "", addons: {} };
-  // Beds follow their room type, each used once.
-  const pool = lastSlugs.map((slug, i) => ({ slug, bed: last.beds[i] ?? ("" as const) }));
-  const beds = slugs.map((slug) => {
-    const at = pool.findIndex((p) => p.slug === slug);
-    return at === -1 ? ("" as const) : pool.splice(at, 1)[0].bed;
-  });
-  const addons = Object.fromEntries(Object.entries(last.addons).map(([k, a]) => [k, { ...a, without: [] }]));
-  return { ...draft.contact, beds, specialRequests: last.specialRequests, addons };
+  const before = draft.last?.split("~") ?? [];
+  if (last && draft.last !== key && (before.length > 1 || slugs.length > 1) && before.some((s) => slugs.includes(s))) {
+    return { ...draft.contact, ...moveChoices(last, matchRooms(before, slugs, last)) };
+  }
+  return { ...draft.contact, ...(draft.rooms[key] ?? { beds: [], specialRequests: "", addons: {} }) };
 }
 
-export function saveBookingDraft(slugs: string[], d: Omit<RoomDraft, "addons">, addons: AddonSelectionMap): void {
+/** The guest takes out room `index`: the others keep exactly what was chosen for them, also when two are alike. */
+export function takeOutOfDraft(slugs: string[], index: number): void {
+  const draft = read();
+  const old = draft?.rooms[slugs.join("~")];
+  if (!draft || !old) return;
+  const stay = slugs.map((_, i) => i).filter((i) => i !== index);
+  const key = stay.map((i) => slugs[i]).join("~");
+  write({ ...draft, last: key, rooms: { ...draft.rooms, [key]: moveChoices(old, stay) } });
+}
+
+function write(draft: Draft): void {
   try {
-    const { fullName, email, countryCode, phone, promoCode, beds, specialRequests } = d;
-    const key = slugs.join("~");
-    const draft: Draft = {
-      contact: { fullName, email, countryCode, phone, promoCode },
-      last: key,
-      rooms: { ...read()?.rooms, [key]: { beds, specialRequests, addons } },
-    };
     sessionStorage.setItem(KEY, JSON.stringify(draft));
   } catch {
     /* storage blocked (private mode, embedded): the form still works, it just forgets */
   }
+}
+
+export function saveBookingDraft(slugs: string[], d: Omit<RoomDraft, "addons">, addons: AddonSelectionMap): void {
+  const { fullName, email, countryCode, phone, promoCode, beds, specialRequests } = d;
+  const key = slugs.join("~");
+  write({
+    contact: { fullName, email, countryCode, phone, promoCode },
+    last: key,
+    rooms: { ...read()?.rooms, [key]: { beds, specialRequests, addons } },
+  });
 }

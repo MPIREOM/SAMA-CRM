@@ -18,7 +18,7 @@ import { AddonPicker, roomsWith, type AddonChoice, type AddonSelectionMap } from
 import { PriceSummary, type PriceLines } from "./price-summary";
 import { useTryAgain } from "./use-try-again";
 import { trackEvent } from "./analytics-tracker";
-import { loadBookingDraft, saveBookingDraft } from "./booking-draft";
+import { loadBookingDraft, saveBookingDraft, takeOutOfDraft } from "./booking-draft";
 import { formatRate, groupAddonLines, n, waLink, type LocalizedAddon, type LocalizedRoom } from "./lib";
 import { ADDON_NOTE_MAX, bookingFormHref, fieldErrors, guestDetailsSchema, searchParamsFor, splitPhone, type AddonSelectionInput } from "./schemas";
 
@@ -346,6 +346,10 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
           </div>
           <Link
             href={bookingFormHref({ checkin, checkout }, picks.filter((_, at) => at !== i))}
+            onClick={(e) => {
+              // A click that opens another tab leaves this form as it is.
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey) takeOutOfDraft(picks.map((p) => p.slug), i);
+            }}
             aria-label={t("removeRoom", { n: n(i + 1), name: room.name })}
             className="g-icon g-icon-quiet shrink-0"
           >
