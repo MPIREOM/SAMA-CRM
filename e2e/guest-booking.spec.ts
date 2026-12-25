@@ -325,6 +325,8 @@ test.describe("guest booking", () => {
     await expect(chalet.getByText("Sold out").first()).toBeVisible();
     await expect(chalet.getByRole("link", { name: "Select" })).toHaveCount(0);
     await expect(chalet.locator('[aria-disabled="true"]')).toBeVisible();
+    // Sold out shows no price at all.
+    await expect(chalet.getByText(/OMR/)).toHaveCount(0);
 
     const family = page.locator("li.g-card").filter({ has: page.getByRole("heading", { name: "Family Deluxe Room" }) });
     await expect(family.getByText("Minimum 3 nights on these dates")).toBeVisible();

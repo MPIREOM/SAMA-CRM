@@ -133,7 +133,8 @@ export default async function BookPage({ params, searchParams }: Props) {
                 const minStayFail = !!avail && !avail.min_stay_ok;
                 const capacityFail = !!avail && !avail.fits_capacity;
                 const ok = !soldOut && !minStayFail && !capacityFail;
-                const quote = avail ? quoteFromNightly(avail.nightly, settings.taxes) : null;
+                // A sold-out room shows no price at all (owner, 25 Dec): there is nothing to pay for.
+                const quote = avail && !soldOut ? quoteFromNightly(avail.nightly, settings.taxes) : null;
                 const fewLeft = ok && avail && avail.available_count <= 3;
                 // One quiet line of facts under the tagline: who it sleeps, then size, beds and view.
                 const facts = [

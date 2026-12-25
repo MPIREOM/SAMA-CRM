@@ -191,6 +191,8 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
   }, [step, quoteKey, quotedKey, actions, room.slug, query.checkin, query.checkout, query.adults, query.children]);
 
   const quoteStale = quoting || quotedKey !== quoteKey;
+  // The last room went while the guest was booking: the note above says so, and the prices go (owner, 25 Dec).
+  const soldOut = state.error === "sold_out";
   const priceLines: PriceLines = { ...quote, addons: quoteAddonLines(quote.addons ?? [], locale, nights) };
 
   return (
@@ -520,34 +522,36 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                   </div>
                 )}
 
-                <section className="mt-12" aria-labelledby={`${uid}-price`}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                    <h3 id={`${uid}-price`} className="g-h4">
-                      {t("priceDetails")}
-                    </h3>
-                    <p className="g-small flex min-h-5 items-center gap-2" aria-live="polite">
-                      {quoteStale && (
-                        <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                          {t("loadingQuote")}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <div className="mt-5 min-h-[12rem]" aria-busy={quoteStale}>
-                    {/* While a re-quote is pending the last figures stay visible but dimmed, so a stepper click never blanks the table. */}
-                    <div className={cn("transition-opacity duration-400", quoteStale && "opacity-40")}>
-                      {quoteError && !quoteStale && (
-                        <p role="alert" className="g-error mb-4 mt-0">
-                          {t(`errors.${quoteError === "unknown" ? "unknown" : "quote_failed"}`)}
-                        </p>
-                      )}
-                      {cleanPromo && quote.promo_valid && <p className="g-note-green mb-4">{t("promoApplied", { code: cleanPromo, pct: n(quote.discount_pct) })}</p>}
-                      {cleanPromo && !quote.promo_valid && !quoteError && !quoteStale && <p className="g-note mb-4">{t("promoInvalid", { code: cleanPromo })}</p>}
-                      <PriceSummary quote={priceLines} taxes={taxes} locale={locale} breakdownOpen />
+                {!soldOut && (
+                  <section className="mt-12" aria-labelledby={`${uid}-price`}>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                      <h3 id={`${uid}-price`} className="g-h4">
+                        {t("priceDetails")}
+                      </h3>
+                      <p className="g-small flex min-h-5 items-center gap-2" aria-live="polite">
+                        {quoteStale && (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            {t("loadingQuote")}
+                          </>
+                        )}
+                      </p>
                     </div>
-                  </div>
-                </section>
+                    <div className="mt-5 min-h-[12rem]" aria-busy={quoteStale}>
+                      {/* While a re-quote is pending the last figures stay visible but dimmed, so a stepper click never blanks the table. */}
+                      <div className={cn("transition-opacity duration-400", quoteStale && "opacity-40")}>
+                        {quoteError && !quoteStale && (
+                          <p role="alert" className="g-error mb-4 mt-0">
+                            {t(`errors.${quoteError === "unknown" ? "unknown" : "quote_failed"}`)}
+                          </p>
+                        )}
+                        {cleanPromo && quote.promo_valid && <p className="g-note-green mb-4">{t("promoApplied", { code: cleanPromo, pct: n(quote.discount_pct) })}</p>}
+                        {cleanPromo && !quote.promo_valid && !quoteError && !quoteStale && <p className="g-note mb-4">{t("promoInvalid", { code: cleanPromo })}</p>}
+                        <PriceSummary quote={priceLines} taxes={taxes} locale={locale} breakdownOpen />
+                      </div>
+                    </div>
+                  </section>
+                )}
 
                 <section className="mt-12" aria-labelledby={`${uid}-policy`}>
                   <h3 id={`${uid}-policy`} className="g-h4">
@@ -652,9 +656,11 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                 </AsideRow>
               </dl>
               {/* On the review step the form carries the full breakdown, so the aside keeps only the total in view. */}
-              <div className="mt-5 border-t border-ink-line pt-5">
-                <PriceSummary quote={priceLines} taxes={taxes} locale={locale} compact totalOnly={step === 2} />
-              </div>
+              {!soldOut && (
+                <div className="mt-5 border-t border-ink-line pt-5">
+                  <PriceSummary quote={priceLines} taxes={taxes} locale={locale} compact totalOnly={step === 2} />
+                </div>
+              )}
               <Link href={{ pathname: "/book", query: searchParamsFor(query) }} className="g-link mt-6">
                 {t("changeDates")}
               </Link>
