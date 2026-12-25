@@ -136,31 +136,33 @@ export interface GuestDetails {
   fullName: string;
   email?: string;
   phone?: string; // national number for +968
-  nationality?: string;
   promoCode?: string;
   specialRequests?: string;
   /** Bed layout for room types that offer a choice; "skip" leaves the radio untouched. */
   bedPreference?: "twin" | "king" | "skip";
 }
 
-/** Fill step 1 of the booking form and continue to the review step. */
+/** Fill in the booking form; confirmBooking() sends it. */
 export async function fillGuestDetails(page: Page, d: GuestDetails): Promise<void> {
   await page.getByLabel(/^(Full name|الاسم الكامل)/).fill(d.fullName);
-  if (d.email) await page.locator('input[name="email"]').fill(d.email);
   await page.locator('input[name="phone"]').fill(d.phone ?? "91234567");
-  await page.locator('select[name="nationality"]').selectOption(d.nationality ?? "OM");
   // Room types with a bed choice show a radio group; pick the requested layout (default: the first).
   const beds = page.locator('input[name="bedPreference"]');
   if (d.bedPreference !== "skip" && (await beds.count()) > 0) {
     const target = d.bedPreference ? page.locator(`input[name="bedPreference"][value="${d.bedPreference}"]`) : beds.first();
     await target.check({ force: true });
   }
+  // Everything optional waits in one closed line.
+  if (d.email || d.specialRequests || d.promoCode) {
+    const email = page.locator('input[name="email"]');
+    if (!(await email.isVisible())) await page.locator("summary").filter({ hasText: /^(Email, requests|البريد الإلكتروني أو)/ }).click();
+    if (d.email) await email.fill(d.email);
+  }
   if (d.specialRequests) await page.locator('textarea[name="specialRequests"]').fill(d.specialRequests);
   if (d.promoCode) await page.locator('input[name="promoCode"]').fill(d.promoCode);
-  await page.locator('form button[type="submit"]').click();
 }
 
-/** On the review step: tick consent and confirm; resolves once the confirmation page is shown. */
+/** Tick consent and confirm; resolves once the confirmation page is shown. */
 export async function confirmBooking(page: Page): Promise<string> {
   await expect(page.locator('input[name="consent"]')).toBeVisible();
   // Wait for the (re)quote to finish so the button is enabled.

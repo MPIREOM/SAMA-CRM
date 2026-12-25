@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isValidPhoneNumber, parsePhoneNumberFromString } from "libphonenumber-js";
 import { addDays, nightsBetween } from "@/lib/booking-engine/pricing";
 import { muscatToday } from "@/lib/booking-engine/dates";
+import { COUNTRY_CODES } from "@/lib/phone";
 
 // Zod schemas shared by the guest site (client validation + server actions).
 // Nothing here is server-only so the booking form can reuse the same rules.
@@ -99,43 +100,8 @@ export function searchParamsFor(q: SearchQuery): Record<string, string> {
 }
 
 // ---------------------------------------------------------------------------
-// Guest details (step 1 of the booking flow)
+// Guest details (nationality is asked at check-in, on the kiosk)
 // ---------------------------------------------------------------------------
-
-export const NATIONALITY_CODES = [
-  "OM",
-  "SA",
-  "AE",
-  "KW",
-  "QA",
-  "BH",
-  "EG",
-  "IN",
-  "PK",
-  "GB",
-  "DE",
-  "FR",
-  "US",
-  "OTHER",
-] as const;
-export type NationalityCode = (typeof NATIONALITY_CODES)[number];
-
-/** English demonyms stored in bk_bookings.nationality (the CRM is English-keyed). */
-export const NATIONALITY_STORED: Record<Exclude<NationalityCode, "OTHER">, string> = {
-  OM: "Omani",
-  SA: "Saudi",
-  AE: "Emirati",
-  KW: "Kuwaiti",
-  QA: "Qatari",
-  BH: "Bahraini",
-  EG: "Egyptian",
-  IN: "Indian",
-  PK: "Pakistani",
-  GB: "British",
-  DE: "German",
-  FR: "French",
-  US: "American",
-};
 
 /** Combine a dialling code and a national number into E.164, or null. */
 export function toE164(countryCode: string, national: string): string | null {
@@ -151,6 +117,19 @@ export function toE164(countryCode: string, national: string): string | null {
   return parsed?.format("E.164") ?? null;
 }
 
+/**
+ * A number typed or filled in whole ("+966 50 123 4567", "00966…") carries its
+ * country: move the code to its own field. Anything else stays as typed.
+ */
+export function splitPhone(phone: string, countryCode: string): { countryCode: string; phone: string } {
+  const compact = phone.trim().replace(/^00/, "+").replace(/[^\d+]/g, "");
+  if (!compact.startsWith("+")) return { countryCode, phone };
+  const code = COUNTRY_CODES.map((c) => c.code)
+    .sort((a, b) => b.length - a.length)
+    .find((c) => compact.startsWith(c));
+  return code ? { countryCode: code, phone: compact.slice(code.length) } : { countryCode, phone };
+}
+
 export const guestDetailsSchema = z
   .object({
     fullName: z.string().trim().min(2, "name").max(120, "name"),
@@ -162,8 +141,6 @@ export const guestDetailsSchema = z
       .refine((v) => v === "" || z.string().email().safeParse(v).success, { message: "email" }),
     countryCode: z.string().regex(/^\+\d{1,4}$/, "phone"),
     phone: z.string().trim().min(4, "phone").max(20, "phone"),
-    nationality: z.enum(NATIONALITY_CODES, { errorMap: () => ({ message: "nationality" }) }),
-    otherNationality: z.string().trim().max(60, "otherNationality").default(""),
     preferredLang: z.enum(["en", "ar"]),
     /** Bed layout; required (checked by the action) when the room type offers a choice. */
     bedPreference: z.enum(["twin", "king"]).or(z.literal("")).default(""),
@@ -179,20 +156,13 @@ export const guestDetailsSchema = z
     if (!toE164(v.countryCode, v.phone)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "phone", path: ["phone"] });
     }
-    if (v.nationality === "OTHER" && v.otherNationality.length < 2) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "otherNationality", path: ["otherNationality"] });
-    }
   });
 
 export type GuestDetails = z.infer<typeof guestDetailsSchema>;
 export type GuestDetailsInput = z.input<typeof guestDetailsSchema>;
 
-export function storedNationality(d: Pick<GuestDetails, "nationality" | "otherNationality">): string {
-  return d.nationality === "OTHER" ? d.otherNationality : NATIONALITY_STORED[d.nationality];
-}
-
 // ---------------------------------------------------------------------------
-// Add-ons (APEX Zipline, transfers) chosen on the review step
+// Add-ons (meals, transfers, APEX Zipline) chosen in the booking form
 // ---------------------------------------------------------------------------
 
 export const ADDON_NOTE_MAX = 200;
@@ -255,7 +225,7 @@ export function addonSelectionsSchema(limits: AddonLimit[]) {
     });
 }
 
-/** Hidden-field names used by the review form: addon.<slug>.quantity / addon.<slug>.note. */
+/** Hidden-field names used by the booking form: addon.<slug>.quantity / addon.<slug>.note. */
 export function addonFieldName(slug: string, field: "quantity" | "note"): string {
   return `addon.${slug}.${field}`;
 }

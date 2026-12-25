@@ -65,16 +65,15 @@ export default async function BookRoomPage({ params, searchParams }: Props) {
   const soldOut = quote.web_available_count <= 0;
   const minStayFail = quote.nights < quote.min_stay;
   const capacityFail = !quote.fits_capacity;
+  const bookable = !soldOut && !minStayFail && !capacityFail;
 
   return (
-    <div className="g-page pb-24 sm:pb-32">
+    <div className={bookable ? "g-page pb-24 max-lg:pt-[calc(var(--g-header)+1.25rem)] sm:pb-32" : "g-page pb-24 sm:pb-32"}>
       <div className="g-container">
-        <Reveal>
-          <p className="g-eyebrow-gold">{t("eyebrow")}</p>
-          <h1 className="g-h1 mt-5">{t("title")}</h1>
-        </Reveal>
+        {/* On a phone the stay itself is the headline: the form starts at the top of the screen. */}
+        <h1 className={bookable ? "g-h2 max-lg:sr-only" : "g-h2"}>{t("title")}</h1>
 
-        {soldOut || minStayFail || capacityFail ? (
+        {!bookable ? (
           <Reveal delay={120} className="g-card mt-10 max-w-2xl p-6 sm:p-10">
             <h2 className="g-h3">{soldOut ? t("soldOutTitle") : t("notAvailableTitle")}</h2>
             <p className="g-body mt-4">
@@ -90,7 +89,7 @@ export default async function BookRoomPage({ params, searchParams }: Props) {
             </Link>
           </Reveal>
         ) : (
-          <div className="mt-10 sm:mt-12">
+          <div className="lg:mt-9">
             <BookingFlow
               locale={locale}
               room={room}

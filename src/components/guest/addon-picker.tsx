@@ -9,7 +9,7 @@ import { addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
 import { Stepper } from "./stepper";
 import { ADDON_NOTE_MAX, addonFieldName } from "./schemas";
 
-// "Add to your stay" — one hairline row per active add-on with a − / +
+// Inside the booking form's "Meals and extras" line: one hairline row per active add-on with a − / +
 // quantity stepper and, once something is selected, a short note field
 // (preferred day, arrival time …). The parent owns the state and re-quotes on
 // change; hidden inputs carry the selection into the server action.
@@ -41,12 +41,9 @@ export function AddonPicker({
   if (addons.length === 0) return null;
 
   return (
-    <section aria-labelledby={`${uid}-title`}>
-      <h3 id={`${uid}-title`} className="g-h4">
-        {t("pickerTitle")}
-      </h3>
-      <p className="g-body mt-2">{t("pickerHint")}</p>
-      <ul className="mt-6 border-b border-ink-line">
+    <section aria-label={t("pickerTitle")}>
+      <p className="g-small">{t("pickerHint")}</p>
+      <ul className="mt-5 border-b border-ink-line">
         {addons.map((addon) => {
           const choice = selection[addon.slug] ?? { quantity: 0, note: "" };
           const selected = choice.quantity > 0;

@@ -26,12 +26,11 @@ import {
   createBookingSchema,
   fieldErrors,
   isoDate,
-  storedNationality,
   toE164,
   type AddonSelectionValue,
 } from "@/components/guest/schemas";
 
-// Server actions for the 3-step booking flow. Every input is re-validated
+// Server actions for the booking form. Every input is re-validated
 // here; the database RPC is the final authority on availability and price.
 
 const quoteInputSchema = z.object({
@@ -100,8 +99,6 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
     email: formValue(formData, "email"),
     countryCode: formValue(formData, "countryCode"),
     phone: formValue(formData, "phone"),
-    nationality: formValue(formData, "nationality"),
-    otherNationality: formValue(formData, "otherNationality"),
     preferredLang: formValue(formData, "preferredLang"),
     bedPreference: formValue(formData, "bedPreference"),
     specialRequests: formValue(formData, "specialRequests"),
@@ -196,7 +193,7 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
       guest_name: data.fullName,
       guest_phone: phone,
       guest_email: data.email || null,
-      nationality: storedNationality(data) || null,
+      nationality: null, // asked at check-in
       preferred_lang: data.preferredLang,
       special_requests: data.specialRequests || null,
       bed_preference: bedOptions.length > 0 ? data.bedPreference || null : null,

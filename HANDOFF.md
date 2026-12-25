@@ -16,7 +16,7 @@ _Built 7–8 September 2026 on top of the existing SAMA CRM. Read this first, th
 
 ## 2. What works end-to-end
 
-- **Guest journey** (EN + AR, phone-first): home → availability → results with itemised taxes → 3-step booking (details, review with promo code + cancellation policy + "pay at the hotel", confirm) → confirmation page with add-to-calendar (.ics), WhatsApp/phone links → manage page with self-service cancellation inside the 48-hour policy.
+- **Guest journey** (EN + AR, phone-first): home → availability → results with itemised taxes → one-screen booking form (name, WhatsApp number, bed; meals, email, requests and promo code folded; cancellation policy, total and "pay at the hotel" in view) → confirmation page with add-to-calendar (.ics), WhatsApp/phone links → manage page with self-service cancellation inside the 48-hour policy.
 - **Booking engine (Postgres):** per-night availability across 60 rooms, rate plans (seasonal / weekend / min-stay / priority), stop-sell, blocks, itemised OMR pricing (service 8 %, tourism 4 %, VAT 5 %, 3-decimal rounding), promo codes (`SAMA10`), double-booking protection with a per-room-type lock, booking references `SAMA-YY-XXXXXX`.
 - **CRM integration:** every booking creates/updates the guest in CRM `contacts` and mirrors into CRM `bookings` (same reference), so the WhatsApp inbox, birthday and win-back automations keep working. Guest messages appear in the inbox thread.
 - **Messaging:** confirmation (immediately), pre-arrival guide (3 days before, 10:00), post-stay review (1 day after check-out, 11:00) — by **email (Resend)** and **WhatsApp (Meta templates)** in the guest's language; retries with back-off; delivery receipts from Meta update the log; global on/off per channel; "send me a test" in `/messaging`.

@@ -35,7 +35,7 @@ test.describe("guest booking", () => {
     await db.cleanupInventory();
   });
 
-  test("EN: home → widget → results → room → 3 steps → confirmation, .ics and DB rows", async ({ page }) => {
+  test("EN: home → widget → results → room → one form → confirmation, .ics and DB rows", async ({ page }) => {
     const checkin = muscatDate(10);
     const checkout = muscatDate(12);
     const guestName = `E2E-Guest ${Date.now()}`;
@@ -64,30 +64,41 @@ test.describe("guest booking", () => {
     await chaletCard.getByRole("link", { name: "Select" }).click();
     await page.waitForURL(/\/en\/book\/chalet\?/);
 
-    // Step 1
-    await expect(page.getByRole("heading", { name: "Complete your booking" })).toBeVisible();
-    await expect(page.locator('[aria-current="step"]')).toHaveText("1");
+    // The whole booking is one form.
+    await expect(page.getByRole("heading", { name: "Who is staying?" })).toBeVisible();
     await fillGuestDetails(page, { fullName: guestName, email: "e2e@example.com", phone: "91234567", specialRequests: "E2E test — please ignore" });
 
-    // Step 2 (review)
-    await expect(page.getByRole("heading", { name: "Review your booking" })).toBeVisible();
-    await expect(page.locator('[aria-current="step"]')).toHaveText("2");
-    await expect(page.getByText("Pay at the hotel — no payment is taken now")).toBeVisible();
-    await expect(page.getByText(guestName)).toBeVisible();
-    const total = page.getByTestId("price-total").first();
+    await expect(page.getByText("Pay at the hotel, nothing now")).toBeVisible();
+    const total = page.getByTestId("confirm-total");
+    // The full price sits beside the form on a computer and in a closed line of it on a phone.
+    const priceFold = page.locator("form summary").filter({ hasText: /^Price details/ });
+    const onPhone = await priceFold.isVisible();
+    if (onPhone) await priceFold.click();
+    const priceBlock = onPhone ? page.locator("form") : page.locator("aside");
+
+    // What was typed survives a reload; the policy tick does not.
+    await page.reload();
+    await expect(page.locator('input[name="fullName"]')).toHaveValue(guestName);
+    await expect(page.locator('input[name="email"]')).toHaveValue("e2e@example.com");
+    await expect(page.locator('input[name="consent"]')).not.toBeChecked();
+    if (onPhone) await priceFold.click();
+
+    // Confirm without the tick: the form says what is missing.
     const confirm = page.locator('form button[type="submit"].g-btn-gold');
     await expect(confirm).toBeEnabled({ timeout: 20_000 });
+    await confirm.click();
+    await expect(page.getByText("Please accept the policies to continue.")).toBeVisible();
     const roomTotal = omr(await total.innerText());
-    await expect(page.getByTestId("price-addon")).toHaveCount(0);
+    await expect(priceBlock.getByTestId("price-addon")).toHaveCount(0);
     // The taxes are one line; a tap on it opens the exact ones.
-    const taxLine = page.locator("form").getByTestId("price-taxes");
+    const taxLine = priceBlock.getByTestId("price-taxes");
     await expect(taxLine.getByText("Taxes and fees")).toBeVisible();
     await expect(taxLine.getByText(/^VAT \(/)).toBeHidden();
     await taxLine.locator("summary").click();
     await expect(taxLine.getByText(/^VAT \(/)).toBeVisible();
 
     // Add-ons: APEX Zipline × 2 (+ note) and 4WD transfer up × 1 (+ note).
-    await expect(page.getByRole("heading", { name: "Add to your stay" })).toBeVisible();
+    await page.locator("form summary").filter({ hasText: /^Meals and extras/ }).click();
     const apexCard = page.locator("li").filter({ has: page.getByRole("group", { name: "APEX Zipline" }) });
     await expect(apexCard.getByText(/OMR 5 per rider/)).toBeVisible();
     const apexPlus = page.getByRole("button", { name: "Add one — APEX Zipline" });
@@ -106,8 +117,6 @@ test.describe("guest booking", () => {
 
     // The quote re-runs with the add-ons: one line each, a subtotal and the grand total = room + 25.
     await expect(confirm).toBeEnabled({ timeout: 20_000 });
-    // Scoped to the form: the sticky "Your stay" aside repeats the same lines.
-    const priceBlock = page.locator("form").filter({ has: page.locator('button[type="submit"].g-btn-gold') });
     await expect(priceBlock.getByTestId("price-addon")).toHaveCount(2);
     await expect(priceBlock.getByText("APEX Zipline × 2", { exact: true })).toBeVisible();
     await expect(priceBlock.getByText(/4WD transfer up — Birkat Al Mouz to the hotel × 1/)).toBeVisible();
@@ -116,11 +125,10 @@ test.describe("guest booking", () => {
     await expect(addonLines.nth(1).locator("[data-amount]")).toHaveText("OMR 15");
     await expect(priceBlock.getByTestId("price-addons-subtotal").locator("[data-amount]")).toHaveText("OMR 25");
     await expect(total).toHaveText(`OMR ${roomTotal + 25}`);
-    // Total on the review step must match what the DB will store.
+    // The total beside the button must match what the DB will store.
     const reviewTotal = await total.innerText();
     expect(ADDON_RAW_KEY_RE.exec(await page.locator("body").innerText())).toBeNull();
 
-    // Step 3 (confirm) → confirmation page
     const ref = await confirmBooking(page);
     expect(ref).toMatch(/^SAMA-\d{2}-[A-Z0-9]{6}$/);
     await expect(page.getByRole("heading", { name: "We look forward to welcoming you" })).toBeVisible();
@@ -234,11 +242,10 @@ test.describe("guest booking", () => {
     await card.getByRole("link", { name: "اختيار" }).click();
     await page.waitForURL(/\/ar\/book\/chalet\?/);
 
-    await expect(page.getByRole("heading", { name: "إتمام حجزكم" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "من سيقيم معنا؟" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expectNoRawKeys(page);
-    await fillGuestDetails(page, { fullName: guestName, phone: "92345678", nationality: "SA" });
-    await expect(page.getByRole("heading", { name: "مراجعة حجزكم" })).toBeVisible();
+    await fillGuestDetails(page, { fullName: guestName, phone: "92345678" });
     await expectNoRawKeys(page);
     const ref = await confirmBooking(page);
     expect(page.url()).toContain("/ar/booking/");
@@ -247,9 +254,9 @@ test.describe("guest booking", () => {
     await expect(page.getByText(ref, { exact: true })).toBeVisible();
     await expectNoRawKeys(page);
 
-    const [booking] = await db.rows<{ preferred_lang: string; nationality: string }>("bk_bookings", `select=preferred_lang,nationality&ref=eq.${ref}`);
+    const [booking] = await db.rows<{ preferred_lang: string; nationality: string | null }>("bk_bookings", `select=preferred_lang,nationality&ref=eq.${ref}`);
     expect(booking.preferred_lang).toBe("ar");
-    expect(booking.nationality).toBe("Saudi");
+    expect(booking.nationality).toBeNull(); // asked at check-in
   });
 
   test("APEX Zipline page, home add-on cards and the transfers policy render from the catalogue", async ({ page }) => {
@@ -459,24 +466,20 @@ test.describe("guest booking", () => {
     }
   });
 
-  test("Deluxe room: the guest must choose twin or king; the choice shows on review and confirmation", async ({ page }) => {
+  test("Deluxe room: the guest must choose twin or king; the choice shows on the confirmation", async ({ page }) => {
     const checkin = muscatDate(20);
     const checkout = muscatDate(21);
     const guestName = `E2E-Beds ${Date.now()}`;
     await page.goto(`/en/book/deluxe-mountain-view?checkin=${checkin}&checkout=${checkout}&adults=2&children=0`);
-    await expect(page.getByRole("heading", { name: "Complete your booking" })).toBeVisible();
     await expect(page.getByText("Bed layout")).toBeVisible();
 
-    // No choice → the form stays on step 1 with the bed error.
+    // No choice → the form stays with the bed error.
     await fillGuestDetails(page, { fullName: guestName, phone: "91234567", bedPreference: "skip" });
+    await page.locator('form button[type="submit"].g-btn-gold').click();
     await expect(page.getByText("Please choose the bed layout.")).toBeVisible();
-    await expect(page.locator('[aria-current="step"]')).toHaveText("1");
 
-    // Choose King and continue.
+    // Choose King and confirm.
     await page.locator('input[name="bedPreference"][value="king"]').check({ force: true });
-    await page.locator('form button[type="submit"]').click();
-    await expect(page.getByRole("heading", { name: "Review your booking" })).toBeVisible();
-    await expect(page.locator("dl").filter({ hasText: "Bed layout" }).first()).toContainText("King bed");
 
     const ref = await confirmBooking(page);
     expect(ref).toMatch(/^SAMA-/);

@@ -135,7 +135,7 @@ ${
     .map((a) => `- ${a.name_en} / ${a.name_ar}: OMR ${Number(a.price_omr).toFixed(3)} ${unitLabel(a)}${a.taxable ? ", before taxes and fees" : ""}.${a.description_en ? ` ${a.description_en.replace(/\s+/g, " ").trim()}` : ""}`)
     .join("\n") || "- (none)"
 }
-Extras are chosen on the review step of the online booking.
+Extras are chosen in the online booking form, under "Meals and extras".
 ${extra ? `\n# More facts from the hotel team\n${extra}\n` : ""}`;
 }
 
