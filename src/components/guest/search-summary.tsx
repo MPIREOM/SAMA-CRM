@@ -104,7 +104,7 @@ const CELL = "relative flex min-w-0 flex-col justify-center gap-1.5 border-ink-l
 /** The native control lies over the whole cell: the cell shows the value, the control takes the tap, the keys and the screen reader. */
 const CONTROL = "peer absolute inset-0 h-full w-full min-w-0 cursor-pointer appearance-none text-base opacity-0";
 
-function Cell({ id, label, text, className, children }: { id: string; label: string; text: string; className?: string; children: ReactNode }) {
+function Cell({ id, label, text, textClassName, className, children }: { id: string; label: string; text: string; textClassName?: string; className?: string; children: ReactNode }) {
   return (
     <div className={cn(CELL, className)}>
       <span className="flex items-center justify-between gap-2">
@@ -114,7 +114,7 @@ function Cell({ id, label, text, className, children }: { id: string; label: str
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-mute" aria-hidden="true" />
       </span>
       {/* A size down on narrow phones, so a full date keeps to one line. */}
-      <span className="g-h4 text-[1.25rem] leading-none tabular-nums min-[420px]:text-[1.375rem]" aria-hidden="true">
+      <span className={cn("g-h4 text-[1.25rem] leading-none tabular-nums min-[420px]:text-[1.375rem]", textClassName)} aria-hidden="true">
         {text}
       </span>
       {children}
@@ -176,7 +176,7 @@ function DateCell({
 function CountCell({ label, value, from, to, onChange, className }: { label: string; value: number; from: number; to: number; onChange: (value: number) => void; className?: string }) {
   const id = useId();
   return (
-    <Cell id={id} label={label} text={n(value)} className={className}>
+    <Cell id={id} label={label} text={n(value)} textClassName="lining-nums" className={className}>
       <select id={id} value={value} onChange={(e) => onChange(parseInt(e.target.value, 10))} className={CONTROL}>
         {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((v) => (
           <option key={v} value={v}>
