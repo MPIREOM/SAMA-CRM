@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 type Search = Record<string, string | string[] | undefined>;
 
 const ROW_SELECT =
-  "id, ref, guest_name, guest_phone, guest_email, room_type_id, room_id, check_in, check_out, nights, adults, children, status, source, total_omr, created_at, room_type:bk_room_types(name_en, name_ar), room:bk_rooms(room_number), addons:bk_booking_addons(status, addon:bk_addons(kind, slug))";
+  "id, ref, guest_name, guest_phone, guest_email, room_type_id, room_id, check_in, check_out, nights, adults, children, status, source, total_omr, created_at, group_id, group_no, room_type:bk_room_types(name_en, name_ar), room:bk_rooms(room_number), addons:bk_booking_addons(status, addon:bk_addons(kind, slug))";
 
 /**
  * Booking ids with a live (non-cancelled) transfer add-on. PostgREST can't
@@ -71,7 +71,12 @@ export default async function ReservationsPage({ searchParams }: { searchParams:
       // The channel's own booking number, when the database has it (migration 0020).
       const byChannelRef = await admin.from("bk_bookings").select("id").ilike("channel_ref", term).limit(50);
       const ids = (byChannelRef.data ?? []).map((b) => b.id);
-      query = query.or(`guest_name.ilike.${term},guest_phone.ilike.${term},ref.ilike.${term}${ids.length > 0 ? `,id.in.(${ids.join(",")})` : ""}`);
+      // A guest with several rooms gives the first room's reference: find the others with it.
+      const byGroupRef = await admin.from("bk_bookings").select("group_id").ilike("ref", term).not("group_id", "is", null).limit(50);
+      const groups = Array.from(new Set((byGroupRef.data ?? []).map((b) => b.group_id)));
+      query = query.or(
+        `guest_name.ilike.${term},guest_phone.ilike.${term},ref.ilike.${term}${ids.length > 0 ? `,id.in.(${ids.join(",")})` : ""}${groups.length > 0 ? `,group_id.in.(${groups.join(",")})` : ""}`
+      );
     }
     if (filters.transfer) {
       const ids = await bookingIdsWithTransfer(admin);
@@ -87,9 +92,17 @@ export default async function ReservationsPage({ searchParams }: { searchParams:
     if (types.error) throw new Error(types.error.message);
 
     const channels = await channelNames((rows.data ?? []).filter((r) => r.source === "ota").map((r) => r.id));
+    const groupIds = Array.from(new Set((rows.data ?? []).flatMap((r) => (r.group_id ? [r.group_id] : []))));
+    const groupSizes = new Map<string, number>();
+    if (groupIds.length > 0) {
+      const members = await admin.from("bk_bookings").select("group_id").in("group_id", groupIds);
+      if (members.error) throw new Error(members.error.message);
+      for (const m of members.data ?? []) if (m.group_id) groupSizes.set(m.group_id, (groupSizes.get(m.group_id) ?? 0) + 1);
+    }
     const data: ReservationRow[] = (rows.data ?? []).map((r) => ({
       ...r,
       channel: channels.get(r.id) ?? null,
+      group: r.group_id ? { no: Number(r.group_no ?? 1), of: groupSizes.get(r.group_id) ?? 1 } : null,
       total_omr: Number(r.total_omr),
       room_type: Array.isArray(r.room_type) ? (r.room_type[0] ?? null) : r.room_type,
       room: Array.isArray(r.room) ? (r.room[0] ?? null) : r.room,

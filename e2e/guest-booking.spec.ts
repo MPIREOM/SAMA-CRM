@@ -480,7 +480,7 @@ test.describe("guest booking", () => {
     await expect(page.getByText("Please choose the bed layout.")).toBeVisible();
 
     // Choose King and confirm.
-    await page.locator('input[name="bedPreference"][value="king"]').check({ force: true });
+    await page.locator('input[name="bed.0"][value="king"]').check({ force: true });
 
     const ref = await confirmBooking(page);
     expect(ref).toMatch(/^SAMA-/);
@@ -544,5 +544,35 @@ test.describe("guest booking", () => {
     await expect(page.getByRole("link", { name: "Contact us" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Request cancellation" })).toHaveCount(0);
     await expectNoRawKeys(page);
+  });
+});
+
+test.describe("Several rooms in one booking", () => {
+  test("choose two rooms, book them on one form, cancel one and keep the other", async ({ page, request }) => {
+    const db = new MockDb(request);
+    await page.goto(`/en/book?${searchQuery(40, 2)}`);
+    const card = (name: string) => page.getByTestId("room-result").filter({ hasText: name }).first();
+    await card("Chalet").getByRole("link", { name: "Select" }).click();
+    await page.getByTestId("add-room").first().click();
+    await expect(page.getByRole("heading", { name: "Choose room 2" })).toBeVisible();
+    await expect(page.getByTestId("chosen-rooms")).toContainText("Chalet");
+    await card("Deluxe Room").getByRole("link", { name: "Select" }).click();
+    await page.waitForURL(/\/book\/rooms\?/);
+    await expectNoRawKeys(page);
+
+    const guestName = `E2E-Two rooms ${Date.now()}`;
+    await fillGuestDetails(page, { fullName: guestName });
+    const ref = await confirmBooking(page);
+    const rows = await db.rows<{ ref: string; status: string; group_no: number; total_omr: number }>("bk_bookings", `select=ref,status,group_no,total_omr&guest_name=eq.${encodeURIComponent(guestName)}&order=group_no.asc`);
+    expect(rows).toHaveLength(2);
+    expect(rows[0].ref).toBe(ref);
+    await expect(page.getByTestId("price-total")).toContainText(String(rows.reduce((s, r) => s + Number(r.total_omr), 0)));
+
+    await page.getByRole("link", { name: "Manage or cancel" }).click();
+    await page.getByRole("button", { name: /^Cancel room 2/ }).click();
+    await page.getByRole("button", { name: "Yes, cancel this room" }).click();
+    await expect(page.getByText("The rest of your booking stays as it is.")).toBeVisible();
+    const after = await db.rows<{ status: string }>("bk_bookings", `select=status&guest_name=eq.${encodeURIComponent(guestName)}&order=group_no.asc`);
+    expect(after.map((r) => r.status)).toEqual(["confirmed", "cancelled"]);
   });
 });

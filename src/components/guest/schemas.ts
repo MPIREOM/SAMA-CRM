@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isValidPhoneNumber, parsePhoneNumberFromString } from "libphonenumber-js";
 import { addDays, nightsBetween } from "@/lib/booking-engine/pricing";
 import { muscatToday } from "@/lib/booking-engine/dates";
+import { encodeParties, encodePicks, parseParties, parsePicks, type Party, type RoomPick } from "@/lib/booking-engine/groups";
 import { COUNTRY_CODES } from "@/lib/phone";
 
 // Zod schemas shared by the guest site (client validation + server actions).
@@ -89,14 +90,33 @@ function clampInt(value: string | undefined, min: number, max: number): { value:
   return { value: clamped, changed: clamped !== n };
 }
 
-/** Query string for /book and /book/[slug] links. */
-export function searchParamsFor(q: SearchQuery): Record<string, string> {
+/** Query string for /book and /book/[slug] links; with `rooms`, the rooms picked so far travel along. */
+export function searchParamsFor(q: SearchQuery, rooms: RoomPick[] = [], next: Party[] = []): Record<string, string> {
   return {
     checkin: q.checkin,
     checkout: q.checkout,
     adults: String(q.adults),
     children: String(q.children),
+    ...(rooms.length > 0 ? { rooms: encodePicks(rooms) } : {}),
+    ...(next.length > 0 ? { next: encodeParties(next) } : {}),
   };
+}
+
+/** The rooms picked so far, and the guests who still need one. An unreadable list counts as empty. */
+export function parseRoomPicks(raw: Record<string, string | string[] | undefined>): { rooms: RoomPick[]; next: Party[]; unreadable: boolean } {
+  const one = (k: string) => (Array.isArray(raw[k]) ? raw[k]?.[0] : raw[k]) as string | undefined;
+  const limits = { adults: MAX_ADULTS, children: MAX_CHILDREN };
+  const rooms = parsePicks(one("rooms"), limits);
+  return { rooms: rooms ?? [], next: parseParties(one("next"), limits), unreadable: rooms === null };
+}
+
+/** The booking form for these rooms: a page of its own for one room, one form for several. */
+export function bookingFormHref(q: Pick<SearchQuery, "checkin" | "checkout">, rooms: RoomPick[]): { pathname: string; query: Record<string, string> } {
+  const [first] = rooms;
+  if (rooms.length === 1) {
+    return { pathname: `/book/${first.slug}`, query: searchParamsFor({ ...q, adults: first.adults, children: first.children }) };
+  }
+  return { pathname: "/book/rooms", query: { checkin: q.checkin, checkout: q.checkout, rooms: encodePicks(rooms) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -142,8 +162,6 @@ export const guestDetailsSchema = z
     countryCode: z.string().regex(/^\+\d{1,4}$/, "phone"),
     phone: z.string().trim().min(4, "phone").max(20, "phone"),
     preferredLang: z.enum(["en", "ar"]),
-    /** Bed layout; required (checked by the action) when the room type offers a choice. */
-    bedPreference: z.enum(["twin", "king"]).or(z.literal("")).default(""),
     specialRequests: z.string().trim().max(500, "requests").default(""),
     promoCode: z
       .string()
@@ -225,35 +243,31 @@ export function addonSelectionsSchema(limits: AddonLimit[]) {
     });
 }
 
-/** Hidden-field names used by the booking form: addon.<slug>.quantity / addon.<slug>.note. */
-export function addonFieldName(slug: string, field: "quantity" | "note"): string {
-  return `addon.${slug}.${field}`;
-}
-
-const ADDON_FIELD_RE = /^addon\.([a-z0-9-]{1,60})\.quantity$/;
-
-/** Read the add-on hidden fields back out of a FormData (raw strings; validate with addonSelectionsSchema). */
-export function addonsFromFormData(fd: Pick<FormData, "get" | "keys">): AddonSelectionInput[] {
-  const out: AddonSelectionInput[] = [];
-  for (const key of Array.from(fd.keys())) {
-    const m = ADDON_FIELD_RE.exec(key);
-    if (!m) continue;
-    const slug = m[1];
-    const qty = fd.get(key);
-    const note = fd.get(addonFieldName(slug, "note"));
-    out.push({ slug, quantity: typeof qty === "string" ? qty : "0", note: typeof note === "string" ? note : "" });
+/** Extras of one room of a group: a JSON list in the hidden field `extras.<i>`. */
+export function extrasFromJson(raw: string): AddonSelectionInput[] {
+  try {
+    const parsed = z
+      .array(z.object({ slug: z.string().max(60), quantity: z.union([z.number(), z.string()]), note: z.string().max(1000).optional() }))
+      .max(20)
+      .safeParse(JSON.parse(raw || "[]"));
+    return parsed.success ? parsed.data : [{ slug: "?", quantity: 1 }];
+  } catch {
+    return [{ slug: "?", quantity: 1 }]; // refused below as an unknown extra
   }
-  return out;
 }
 
 /** Everything the confirm action needs: guest details + stay + consent. */
 export const createBookingSchema = guestDetailsSchema.and(
   z.object({
-    slug: z.string().regex(/^[a-z0-9-]{1,60}$/),
+    /** One room as "slug.adults.children", several joined by "~". */
+    rooms: z.string().transform((v, ctx) => {
+      const picks = parsePicks(v, { adults: MAX_ADULTS, children: MAX_CHILDREN });
+      if (picks && picks.length > 0) return picks;
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "form" });
+      return z.NEVER;
+    }),
     checkin: isoDate,
     checkout: isoDate,
-    adults: z.coerce.number().int().min(1).max(MAX_ADULTS),
-    children: z.coerce.number().int().min(0).max(MAX_CHILDREN),
     consent: z.literal("on", { errorMap: () => ({ message: "consent" }) }),
     locale: z.enum(["en", "ar"]),
   })

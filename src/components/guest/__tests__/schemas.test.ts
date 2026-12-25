@@ -107,12 +107,21 @@ describe("guestDetailsSchema", () => {
   });
 
   it("createBookingSchema insists on consent and a locale", () => {
-    const base = { ...valid, slug: "chalet", checkin: "2026-10-01", checkout: "2026-10-03", adults: "2", children: "0", locale: "en" };
+    const base = { ...valid, rooms: "chalet.2.0", checkin: "2026-10-01", checkout: "2026-10-03", locale: "en" };
     const noConsent = createBookingSchema.safeParse({ ...base, consent: "" });
     expect(noConsent.success).toBe(false);
     if (!noConsent.success) expect(fieldErrors(noConsent.error).consent).toBe("consent");
     const ok = createBookingSchema.safeParse({ ...base, consent: "on" });
     expect(ok.success).toBe(true);
-    if (ok.success) expect(ok.data.adults).toBe(2);
+    if (ok.success) expect(ok.data.rooms).toEqual([{ slug: "chalet", adults: 2, children: 0 }]);
+  });
+
+  it("createBookingSchema takes several rooms and refuses a list it cannot read", () => {
+    const base = { ...valid, checkin: "2026-10-01", checkout: "2026-10-03", locale: "en", consent: "on" };
+    const two = createBookingSchema.safeParse({ ...base, rooms: "chalet.2.0~deluxe-city-view.1.1" });
+    expect(two.success && two.data.rooms).toHaveLength(2);
+    for (const rooms of ["", "chalet", "chalet.0.0", "chalet.9.0", "chalet.2.0~", "../x.2.0"]) {
+      expect(createBookingSchema.safeParse({ ...base, rooms }).success, rooms).toBe(false);
+    }
   });
 });

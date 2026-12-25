@@ -5,12 +5,13 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { redirect } from "@/i18n/routing";
 import { getAddons, getQuote, getRoomTypeBySlug } from "@/lib/bk/catalogue";
-import { createBooking, type CreateBookingError } from "@/lib/bk/bookings";
+import { createBooking, createGroupBooking, type CreateBookingError, type GroupRoomInput } from "@/lib/bk/bookings";
 import { getPublicSettings } from "@/lib/bk/settings";
 import { checkRateLimit, clientIp } from "@/lib/bk/rate-limit";
 import type { AddonSelection, QuoteResult } from "@/lib/bk/types";
 import { bookingToken } from "@/lib/booking-engine/tokens";
 import { muscatToday } from "@/lib/booking-engine/dates";
+import { MAX_ROOMS_CEILING, maxRoomsOf } from "@/lib/booking-engine/groups";
 import { addDays, nightsBetween } from "@/lib/booking-engine/pricing";
 import { dispatchForBooking } from "@/lib/messaging/dispatch";
 import { notifyStaffNewBooking } from "@/lib/messaging/staff-notify";
@@ -22,8 +23,8 @@ import {
   MAX_CHILDREN,
   addonSelectionSchema,
   addonSelectionsSchema,
-  addonsFromFormData,
   createBookingSchema,
+  extrasFromJson,
   fieldErrors,
   isoDate,
   toE164,
@@ -34,13 +35,20 @@ import {
 // here; the database RPC is the final authority on availability and price.
 
 const quoteInputSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9-]{1,60}$/),
   checkin: isoDate,
   checkout: isoDate,
-  adults: z.number().int().min(1).max(MAX_ADULTS),
-  children: z.number().int().min(0).max(MAX_CHILDREN),
   promoCode: z.string().trim().max(30).optional(),
-  addons: z.array(addonSelectionSchema).max(20).optional(),
+  rooms: z
+    .array(
+      z.object({
+        slug: z.string().regex(/^[a-z0-9-]{1,60}$/),
+        adults: z.number().int().min(1).max(MAX_ADULTS),
+        children: z.number().int().min(0).max(MAX_CHILDREN),
+        addons: z.array(addonSelectionSchema).max(20).optional(),
+      })
+    )
+    .min(1)
+    .max(MAX_ROOMS_CEILING),
 });
 
 /** What bk_quote / bk_create_booking receive: slug + quantity, note only when given. */
@@ -48,31 +56,36 @@ function toAddonSelections(list: AddonSelectionValue[]): AddonSelection[] {
   return list.filter((a) => a.quantity > 0).map((a) => ({ slug: a.slug, quantity: a.quantity, note: a.note || null }));
 }
 
-export type QuoteState = { quote: QuoteResult; error: null } | { quote: null; error: "quote_failed" | "unknown" };
+/** One quote per room, in the order asked. */
+export type QuoteState = { quotes: QuoteResult[]; error: null } | { quotes: null; error: "quote_failed" | "unknown" };
 
-export async function getQuoteAction(input: unknown): Promise<QuoteState> {
+export async function getQuotesAction(input: unknown): Promise<QuoteState> {
   const parsed = quoteInputSchema.safeParse(input);
-  if (!parsed.success) return { quote: null, error: "quote_failed" };
+  if (!parsed.success) return { quotes: null, error: "quote_failed" };
+  const { checkin, checkout, promoCode, rooms } = parsed.data;
   try {
-    const rt = await getRoomTypeBySlug(parsed.data.slug);
-    if (!rt) return { quote: null, error: "quote_failed" };
-    const res = await getQuote({
-      roomTypeId: rt.id,
-      checkIn: parsed.data.checkin,
-      checkOut: parsed.data.checkout,
-      adults: parsed.data.adults,
-      children: parsed.data.children,
-      promoCode: parsed.data.promoCode?.trim() ? parsed.data.promoCode.trim().toUpperCase() : null,
-      addons: toAddonSelections(parsed.data.addons ?? []),
-    });
-    if (res.error !== null) {
-      logger.warn("guest.quote", "bk_quote failed", { error: res.error });
-      return { quote: null, error: "quote_failed" };
-    }
-    return { quote: res.quote, error: null };
+    const results = await Promise.all(
+      rooms.map(async (room) => {
+        const rt = await getRoomTypeBySlug(room.slug);
+        if (!rt) return null;
+        const res = await getQuote({
+          roomTypeId: rt.id,
+          checkIn: checkin,
+          checkOut: checkout,
+          adults: room.adults,
+          children: room.children,
+          promoCode: promoCode ? promoCode.toUpperCase() : null,
+          addons: toAddonSelections(room.addons ?? []),
+        });
+        if (res.error !== null) logger.warn("guest.quote", "bk_quote failed", { error: res.error });
+        return res.quote;
+      })
+    );
+    const quotes = results.filter((q): q is QuoteResult => q !== null);
+    return quotes.length === rooms.length ? { quotes, error: null } : { quotes: null, error: "quote_failed" };
   } catch (err) {
     logger.error("guest.quote", "quote action crashed", { error: err instanceof Error ? err.message : String(err) });
-    return { quote: null, error: "unknown" };
+    return { quotes: null, error: "unknown" };
   }
 }
 
@@ -100,14 +113,11 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
     countryCode: formValue(formData, "countryCode"),
     phone: formValue(formData, "phone"),
     preferredLang: formValue(formData, "preferredLang"),
-    bedPreference: formValue(formData, "bedPreference"),
     specialRequests: formValue(formData, "specialRequests"),
     promoCode: formValue(formData, "promoCode"),
-    slug: formValue(formData, "slug"),
+    rooms: formValue(formData, "rooms"),
     checkin: formValue(formData, "checkin"),
     checkout: formValue(formData, "checkout"),
-    adults: formValue(formData, "adults"),
-    children: formValue(formData, "children"),
     consent: formValue(formData, "consent"),
     locale: formValue(formData, "locale"),
   };
@@ -125,13 +135,15 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
     return { error: "unknown" };
   }
 
+  if (data.rooms.length > maxRoomsOf(settings.booking)) return { error: "too_many_rooms" };
+
   // Add-ons: known slugs, within max_quantity, note ≤ 200 chars. The RPC
   // re-checks all of this; validating here gives the guest a precise message.
   // The catalogue is only read when something was actually selected, so a
   // room-only booking never depends on it.
-  const rawAddons = addonsFromFormData(formData);
-  let addons: AddonSelection[] = [];
-  if (rawAddons.some((a) => Number(a.quantity) > 0)) {
+  const rawExtras = data.rooms.map((_, i) => extrasFromJson(formValue(formData, `extras.${i}`)));
+  let extras: AddonSelection[][] = data.rooms.map(() => []);
+  if (rawExtras.some((list) => list.some((a) => Number(a.quantity) > 0))) {
     let addonLimits: { slug: string; max_quantity: number }[];
     try {
       addonLimits = (await getAddons()).map((a) => ({ slug: a.slug, max_quantity: a.max_quantity }));
@@ -139,20 +151,24 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
       logger.error("guest.book", "add-on catalogue unavailable", { error: err instanceof Error ? err.message : String(err) });
       return { error: "unknown" };
     }
-    const addonsParsed = addonSelectionsSchema(addonLimits).safeParse(rawAddons);
-    if (!addonsParsed.success) {
-      const issue = addonsParsed.error.issues[0];
-      if (issue?.message === "addon_not_found" || issue?.message === "addon_quantity") return { error: issue.message };
-      // A note problem maps back onto that add-on's field ("addon.<slug>").
-      const fields: Record<string, string> = {};
-      for (const i of addonsParsed.error.issues) {
-        const idx = typeof i.path[0] === "number" ? i.path[0] : -1;
-        const slug = rawAddons[idx]?.slug;
-        if (slug && !fields[`addon.${slug}`]) fields[`addon.${slug}`] = i.message;
+    const schema = addonSelectionsSchema(addonLimits);
+    extras = [];
+    for (const raw of rawExtras) {
+      const addonsParsed = schema.safeParse(raw);
+      if (!addonsParsed.success) {
+        const issue = addonsParsed.error.issues[0];
+        if (issue?.message === "addon_not_found" || issue?.message === "addon_quantity") return { error: issue.message };
+        // A note problem maps back onto that add-on's field ("addon.<slug>").
+        const fields: Record<string, string> = {};
+        for (const i of addonsParsed.error.issues) {
+          const idx = typeof i.path[0] === "number" ? i.path[0] : -1;
+          const slug = raw[idx]?.slug;
+          if (slug && !fields[`addon.${slug}`]) fields[`addon.${slug}`] = i.message;
+        }
+        return Object.keys(fields).length > 0 ? { error: "validation", fields } : { error: "addon_not_found" };
       }
-      return Object.keys(fields).length > 0 ? { error: "validation", fields } : { error: "addon_not_found" };
+      extras.push(toAddonSelections(addonsParsed.data));
     }
-    addons = toAddonSelections(addonsParsed.data);
   }
 
   if (!checkRateLimit(clientIp(headers()), settings.booking.rate_limit_per_min)) {
@@ -171,43 +187,52 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
   if (!phone) return { error: "invalid_phone" };
 
   let ref: string;
-  let bookingId: string;
+  let bookingIds: string[];
   let contactId: string | null;
   try {
-    const rt = await getRoomTypeBySlug(data.slug);
-    if (!rt) return { error: "room_type_not_found" };
-    if (data.adults > rt.max_adults || data.children > rt.max_children) return { error: "capacity_exceeded" };
-    // Types that offer a bed layout need an explicit choice (the RPC would
-    // silently take the first option, which is fine for staff, not here).
-    const bedOptions = cleanBedOptions(rt.bed_options);
-    if (bedOptions.length > 1 && !bedOptions.includes(data.bedPreference as BedType)) {
-      return { error: "validation", fields: { bedPreference: "bed" } };
+    const rooms: GroupRoomInput[] = [];
+    const fields: Record<string, string> = {};
+    for (const [i, pick] of Array.from(data.rooms.entries())) {
+      const rt = await getRoomTypeBySlug(pick.slug);
+      if (!rt) return { error: "room_type_not_found" };
+      if (pick.adults > rt.max_adults || pick.children > rt.max_children) return { error: "capacity_exceeded" };
+      // Types that offer a bed layout need an explicit choice (the RPC would
+      // silently take the first option, which is fine for staff, not here).
+      const bedOptions = cleanBedOptions(rt.bed_options);
+      const bed = formValue(formData, `bed.${i}`);
+      if (bedOptions.length > 1 && !bedOptions.includes(bed as BedType)) fields[`bed.${i}`] = "bed";
+      rooms.push({
+        room_type_id: rt.id,
+        adults: pick.adults,
+        children: pick.children,
+        bed_preference: bedOptions.length > 0 ? bed || null : null,
+        addons: extras[i].length > 0 ? extras[i] : null,
+      });
     }
+    if (Object.keys(fields).length > 0) return { error: "validation", fields };
 
-    const res = await createBooking({
-      room_type_id: rt.id,
+    const guest = {
       check_in: data.checkin,
       check_out: data.checkout,
-      adults: data.adults,
-      children: data.children,
       guest_name: data.fullName,
       guest_phone: phone,
       guest_email: data.email || null,
       nationality: null, // asked at check-in
       preferred_lang: data.preferredLang,
       special_requests: data.specialRequests || null,
-      bed_preference: bedOptions.length > 0 ? data.bedPreference || null : null,
       promo_code: data.promoCode || null,
-      source: "website",
-      addons: addons.length > 0 ? addons : null,
-    });
+      source: "website" as const,
+    };
+    // One room is booked exactly as before; several are booked together or not at all.
+    const res = rooms.length === 1 ? await createBooking({ ...guest, ...rooms[0] }) : await createGroupBooking({ ...guest, rooms });
     if (res.error) {
-      logger.warn("guest.book", "bk_create_booking rejected", { error: res.error, detail: res.detail });
+      logger.warn("guest.book", "booking rejected", { error: res.error, detail: res.detail, rooms: rooms.length });
       return { error: res.error };
     }
-    ref = res.booking.ref;
-    bookingId = res.booking.id;
-    contactId = res.booking.contact_id;
+    const bookings = "bookings" in res && res.bookings ? res.bookings : "booking" in res && res.booking ? [res.booking] : [];
+    ref = bookings[0].ref;
+    bookingIds = bookings.map((b) => b.id);
+    contactId = bookings[0].contact_id;
   } catch (err) {
     logger.error("guest.book", "booking creation crashed", { error: err instanceof Error ? err.message : String(err) });
     return { error: "unknown" };
@@ -227,15 +252,16 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
   }
 
   // Guest confirmation and the desk's new-booking alert go out together;
-  // neither can fail the booking (the cron retries both).
+  // neither can fail the booking (the cron retries both). A group gets one of
+  // each, from its first room.
   await Promise.all([
-    dispatchForBooking(bookingId, ["confirmation"]).catch((err: unknown) => {
+    dispatchForBooking(bookingIds[0], ["confirmation"]).catch((err: unknown) => {
       logger.error("guest.book", "confirmation dispatch failed (booking kept)", {
         ref,
         error: err instanceof Error ? err.message : String(err),
       });
     }),
-    notifyStaffNewBooking(bookingId).catch((err: unknown) => {
+    notifyStaffNewBooking(bookingIds[0]).catch((err: unknown) => {
       logger.error("guest.book", "staff alert failed (booking kept)", {
         ref,
         error: err instanceof Error ? err.message : String(err),

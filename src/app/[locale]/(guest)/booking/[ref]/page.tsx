@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link, isLocale, type Locale } from "@/i18n/routing";
 import { getBookingByRef, type BookingWithRelations } from "@/lib/bk/bookings";
+import { countedRooms, groupRef, isLiveRoom, roomsOf } from "@/lib/booking-engine/groups";
 import { verifyBookingToken } from "@/lib/booking-engine/tokens";
 import { logger } from "@/lib/logger";
 import { BookingAddons } from "@/components/guest/booking-addons";
@@ -46,7 +47,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   if (!loadFailed && !booking) notFound();
 
   const { contact } = settings;
-  const waText = t("waText", { ref });
+  const waText = t("waText", { ref: booking ? groupRef(booking) : ref });
   const contactLinks = (
     <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
       <a href={waLink(contact.whatsapp, waText)} target="_blank" rel="noopener noreferrer" className="g-link">
@@ -80,9 +81,13 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
     );
   }
 
-  const cancelled = booking.status === "cancelled" || booking.status === "no_show";
+  // Rooms booked together share one page and one reference, the first room's.
+  const several = roomsOf(booking).length > 1;
+  const rooms = countedRooms(booking);
+  const shownRef = groupRef(booking);
+  const cancelled = !rooms.some(isLiveRoom);
   const icsHref = `/api/bk/ics/${encodeURIComponent(booking.ref)}?token=${encodeURIComponent(token ?? "")}&locale=${locale}`;
-  const addons = booking.addons ?? [];
+  const addons = rooms.flatMap((r) => r.addons ?? []);
   const transferUp = !cancelled && hasAddon(addons, TRANSFER_UP_SLUG);
   // A booked pickup gets its own note below the list, so it is not also a step here.
   const nextSteps = [t("next1"), t("next2"), t("next3")];
@@ -93,14 +98,14 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         <Reveal>
           <p className={cancelled ? "g-eyebrow" : "g-eyebrow-gold"}>{cancelled ? t("cancelledEyebrow") : t("eyebrow")}</p>
           <h1 className="g-h1 mt-5 max-w-3xl [text-wrap:balance]">{cancelled ? t("cancelledTitle") : t("title")}</h1>
-          <p className="g-lead mt-6 max-w-2xl">{cancelled ? t("cancelledBody", { ref: booking.ref }) : t("subtitle")}</p>
+          <p className="g-lead mt-6 max-w-2xl">{cancelled ? t("cancelledBody", { ref: shownRef }) : t(several ? "subtitleRooms" : "subtitle")}</p>
         </Reveal>
 
         <Reveal delay={120} className="mt-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-y border-ink-line py-6 sm:mt-12">
           <dl>
             <dt className="g-eyebrow">{t("refLabel")}</dt>
             <dd dir="ltr" className="mt-2 font-display text-3xl tracking-wider text-ink lining-nums rtl:text-start sm:text-4xl">
-              {booking.ref}
+              {shownRef}
             </dd>
           </dl>
           {cancelled ? <span className="g-tag-dark">{t("statusCancelled")}</span> : <p className="g-small max-w-xs">{t("keepRef")}</p>}
@@ -112,7 +117,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
 
         {addons.length > 0 && (
           <Reveal delay={100}>
-            <BookingAddons addons={addons} nights={Number(booking.nights)} locale={locale} className="mt-6" />
+            <BookingAddons rooms={rooms} locale={locale} className="mt-6" />
           </Reveal>
         )}
 

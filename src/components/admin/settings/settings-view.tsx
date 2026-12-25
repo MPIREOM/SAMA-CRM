@@ -15,6 +15,7 @@ import type {
   TimesSettings,
 } from "@/lib/bk/types";
 import type { TaxSettings } from "@/lib/booking-engine/pricing";
+import { MAX_ROOMS_CEILING, maxRoomsOf } from "@/lib/booking-engine/groups";
 import type { MessagingSchedule } from "@/lib/booking-engine/dates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,11 @@ const STR = {
   booking: { en: "Booking rules", ar: "قواعد الحجز" },
   maxNights: { en: "Max nights per booking", ar: "الحد الأقصى لليالي" },
   maxAdvance: { en: "Max days in advance", ar: "الحد الأقصى للحجز المسبق (أيام)" },
+  maxRooms: { en: "Max rooms in one website booking", ar: "الحد الأقصى للغرف في حجز واحد عبر الموقع" },
+  maxRoomsHint: {
+    en: "1 turns off booking several rooms at once. Staff bookings have no limit.",
+    ar: "القيمة 1 توقف حجز أكثر من غرفة معاً. لا حد لحجوزات الموظفين.",
+  },
   extraBed: { en: "Extra bed (OMR / night)", ar: "سرير إضافي (ر.ع / ليلة)" },
   childFree: { en: "Children free under (age)", ar: "الأطفال مجاناً تحت سن" },
   rateLimit: { en: "Website bookings per minute per IP", ar: "حجوزات الموقع في الدقيقة لكل IP" },
@@ -361,6 +367,7 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
           initial={{
             max_nights: booking.max_nights,
             max_advance_days: booking.max_advance_days,
+            max_rooms: maxRoomsOf(booking),
             extra_bed_omr: booking.extra_bed_omr,
             child_free_under: booking.child_free_under,
             rate_limit_per_min: booking.rate_limit_per_min,
@@ -375,6 +382,11 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
               <div>
                 <Label htmlFor="b-adv">{STR.maxAdvance[lang]}</Label>
                 <Input id="b-adv" type="number" min={1} max={1095} value={s.max_advance_days} onChange={(e) => set("max_advance_days", num(e.target.value, 1))} />
+              </div>
+              <div>
+                <Label htmlFor="b-rooms">{STR.maxRooms[lang]}</Label>
+                <Input id="b-rooms" type="number" min={1} max={MAX_ROOMS_CEILING} value={s.max_rooms} onChange={(e) => set("max_rooms", num(e.target.value, 1))} />
+                <p className="mt-1 text-xs text-maroon-400">{STR.maxRoomsHint[lang]}</p>
               </div>
               <div>
                 <Label htmlFor="b-bed">{STR.extraBed[lang]}</Label>

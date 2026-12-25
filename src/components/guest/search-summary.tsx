@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { useRouter, type Locale } from "@/i18n/routing";
 import { formatLongDate } from "@/lib/booking-engine/dates";
+import type { Party, RoomPick } from "@/lib/booking-engine/groups";
 import { nightsBetween } from "@/lib/booking-engine/pricing";
 import { cn } from "@/lib/utils";
 import { n } from "./lib";
@@ -26,17 +27,25 @@ const keyOf = (q: SearchQuery) => [q.checkin, q.checkout, q.adults, q.children].
 
 export function SearchSummary({
   query,
+  picks = [],
+  next = [],
   locale,
   today,
   maxNights,
   maxAdvanceDays,
+  severalRooms,
 }: {
   query: SearchQuery;
+  /** Rooms picked so far and guests still waiting for theirs: they stay while the search changes. */
+  picks?: RoomPick[];
+  next?: Party[];
   locale: Locale;
   /** Muscat "today" from the server. */
   today: string;
   maxNights: number;
   maxAdvanceDays: number;
+  /** One booking may hold more rooms than the ones picked: the guest limit then says so. */
+  severalRooms: boolean;
 }) {
   const t = useTranslations("widget");
   const router = useRouter();
@@ -50,6 +59,8 @@ export function SearchSummary({
   const asked = useRef(shown);
 
   // The page moved to other dates by itself (a "nearby dates" link, Back): follow it.
+  const carried = useRef({ picks, next });
+  carried.current = { picks, next };
   const latest = useRef(query);
   latest.current = query;
   useEffect(() => {
@@ -63,7 +74,7 @@ export function SearchSummary({
     if (wanted === asked.current) return;
     const timer = setTimeout(() => {
       asked.current = wanted;
-      startTransition(() => router.replace({ pathname: "/book", query: searchParamsFor(stay) }, { scroll: false }));
+      startTransition(() => router.replace({ pathname: "/book", query: searchParamsFor(stay, carried.current.picks, carried.current.next) }, { scroll: false }));
     }, APPLY_DELAY_MS);
     return () => clearTimeout(timer);
   }, [stay, router]);
@@ -92,7 +103,7 @@ export function SearchSummary({
         </p>
       </div>
       <p role="status" className={cn(limit && "border-t border-ink-line px-5 py-2.5 text-sm font-semibold text-gold-800 sm:px-6")}>
-        {limit && t(limit === "max" ? "limitMax" : "limitMin")}
+        {limit && t(limit === "max" ? (severalRooms ? "limitMaxRooms" : "limitMax") : "limitMin")}
       </p>
       <StayCalendar
         open={picking !== null}

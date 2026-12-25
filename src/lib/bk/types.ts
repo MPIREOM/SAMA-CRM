@@ -54,6 +54,8 @@ export interface BookingSettings {
   extra_bed_omr: number;
   child_free_under: number;
   rate_limit_per_min: number;
+  /** Rooms one website booking may hold; missing in settings saved before migration 0021 (then 5). */
+  max_rooms?: number;
 }
 
 export interface MessagingSettings extends MessagingSchedule {

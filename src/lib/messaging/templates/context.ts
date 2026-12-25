@@ -3,6 +3,7 @@
 import type { BookingWithRelations } from "@/lib/bk/bookings";
 import type { AllSettings } from "@/lib/bk/types";
 import type { BkAddon } from "@/lib/database.types";
+import { groupRef } from "@/lib/booking-engine/groups";
 import { bookingUrl } from "@/lib/booking-engine/tokens";
 import type { Locale, TemplateContext, TemplateLinks } from "../types";
 import { SAMPLE_SETTINGS } from "./sample-settings";
@@ -46,7 +47,7 @@ export function buildContext(
   settings: AllSettings,
   locale: Locale
 ): TemplateContext {
-  return { booking, settings, links: buildLinks(booking.ref, settings, locale) };
+  return { booking, settings, links: buildLinks(groupRef(booking), settings, locale) };
 }
 
 // ---------------------------------------------------------------------------

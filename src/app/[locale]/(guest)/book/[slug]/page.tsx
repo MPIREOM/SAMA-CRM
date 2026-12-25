@@ -6,6 +6,7 @@ import { Link, isLocale, redirect, type Locale } from "@/i18n/routing";
 import { getAddons, getQuote, getRoomTypeBySlug } from "@/lib/bk/catalogue";
 import { getPublicSettings } from "@/lib/bk/settings";
 import { muscatToday } from "@/lib/booking-engine/dates";
+import { maxRoomsOf } from "@/lib/booking-engine/groups";
 import { logger } from "@/lib/logger";
 import { BookingFlow } from "@/components/guest/booking-flow";
 import { OpeningGate } from "@/components/guest/opening";
@@ -13,7 +14,7 @@ import { Reveal } from "@/components/guest/reveal";
 import { pageMetadata } from "@/components/guest/metadata";
 import { localizeAddon, localizeRoom, n } from "@/components/guest/lib";
 import { parseSearchQuery, searchParamsFor } from "@/components/guest/schemas";
-import { createBookingAction, getQuoteAction } from "./actions";
+import { createBookingAction, getQuotesAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -92,16 +93,17 @@ export default async function BookRoomPage({ params, searchParams }: Props) {
           <div className="lg:mt-9">
             <BookingFlow
               locale={locale}
-              room={room}
-              query={query}
-              initialQuote={quote}
+              checkin={query.checkin}
+              checkout={query.checkout}
+              rooms={[{ room, adults: query.adults, children: query.children, quote }]}
+              maxRooms={maxRoomsOf(settings.booking)}
               taxes={settings.taxes}
               times={settings.times}
               cancellationPolicy={locale === "ar" ? settings.cancellation.policy_ar : settings.cancellation.policy_en}
               maxAdvanceDays={settings.booking.max_advance_days}
               whatsapp={settings.contact.whatsapp}
               addons={addons}
-              actions={{ getQuote: getQuoteAction, createBooking: createBookingAction }}
+              actions={{ getQuotes: getQuotesAction, createBooking: createBookingAction }}
             />
           </div>
         )}

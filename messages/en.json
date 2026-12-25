@@ -119,7 +119,8 @@
     "lessChildren": "One child less",
     "moreChildren": "One child more",
     "limitMax": "That’s the most one room takes.",
-    "limitMin": "At least one adult."
+    "limitMin": "At least one adult.",
+    "limitMaxRooms": "That’s the most one room takes. You can add another room next."
   },
   "calendar": {
     "title": "Your dates",
@@ -224,7 +225,17 @@
     "noFitCta": "Book them on WhatsApp",
     "tooSmall": "Too small for your group",
     "checking": "Checking",
-    "otherDates": "See other dates"
+    "otherDates": "See other dates",
+    "severalHint": "Need more than one room? Choose the first, then add another.",
+    "chosenTitle": "Your rooms so far",
+    "chooseRoom": "Choose room {n}",
+    "continueRooms": "Continue with {rooms}",
+    "pickNotFree": "Not free for this stay. Take it out or change the dates.",
+    "noMoreFree": "No more of these free",
+    "maxRoomsTitle": "That’s the most in one booking",
+    "maxRoomsBody": "One booking holds up to {rooms}. Continue with these, or message us and we will arrange more.",
+    "noFitTogether": "There are free rooms on these dates, but none is large enough for {guests} on its own. Choose {rooms} and book them together.",
+    "noFitChoose": "Choose the rooms"
   },
   "booking": {
     "title": "Complete your booking",
@@ -288,7 +299,10 @@
       "quote_failed": "We could not calculate the price. Please try again.",
       "unknown": "Something went wrong and your booking was not made. Nothing has been charged. Please try again, or message us on WhatsApp and we will book it for you.",
       "addon_not_found": "One of the add-ons you chose is no longer available. Please remove it and try again.",
-      "addon_quantity": "You have asked for more of an add-on than we can take in one booking. Please reduce the quantity."
+      "addon_quantity": "You have asked for more of an add-on than we can take in one booking. Please reduce the quantity.",
+      "sold_out_group": "Sorry, one of your rooms was booked by someone else a moment ago, so we booked none of them. Search again to see what is still free.",
+      "too_many_rooms": "One booking holds up to {n} rooms. Remove a room, or message us on WhatsApp and we will arrange the rest.",
+      "rooms_required": "Please choose your rooms again."
     },
     "offers": "Send me season news and offers from Sama Hotel on WhatsApp and email (optional).",
     "offersStop": "You can stop them at any time by replying STOP.",
@@ -297,7 +311,11 @@
     "extrasFrom": "from OMR {amount}",
     "more": "Email, requests or promo code",
     "promoApply": "Apply",
-    "payShort": "Pay at the hotel, nothing now"
+    "payShort": "Pay at the hotel, nothing now",
+    "addRoom": "Add another room",
+    "removeRoom": "Remove room {n}, {name}",
+    "roomNo": "Room {n}",
+    "mealRooms": "Rooms with {name}"
   },
   "confirmation": {
     "eyebrow": "Booking confirmed",
@@ -337,7 +355,10 @@
     "unavailableTitle": "We could not load your booking",
     "unavailableBody": "Your booking may still be confirmed — please check your email or WhatsApp, or contact us with your reference.",
     "directions": "Directions",
-    "waText": "Hello, this is about my booking {ref} at Sama Hotel."
+    "waText": "Hello, this is about my booking {ref} at Sama Hotel.",
+    "subtitleRooms": "Your rooms are held in your name. The details are on their way by email and WhatsApp.",
+    "rooms": "Rooms",
+    "roomNo": "Room {n}"
   },
   "manage": {
     "eyebrow": "Manage booking",
@@ -365,7 +386,17 @@
       "deadline": "The free-cancellation window has closed. Please contact us directly.",
       "unknown": "We could not cancel the booking just now. Please try again or contact us."
     },
-    "policyTitle": "Cancellation policy"
+    "policyTitle": "Cancellation policy",
+    "roomsHint": "You can cancel one room and keep the others.",
+    "cancelRoom": "Cancel this room",
+    "cancelRoomLabel": "Cancel room {no}, {name}",
+    "cancelAllRooms": "Cancel all rooms",
+    "cancelRoomTitle": "Cancel room {no}?",
+    "cancelRoomBody": "{name} for {dates} will be cancelled and the room released. Your other rooms stay booked. This cannot be undone.",
+    "cancelAllBody": "All your rooms for {dates} will be cancelled and released. This cannot be undone.",
+    "keepRoom": "Keep this room",
+    "confirmCancelRoom": "Yes, cancel this room",
+    "roomCancelled": "Room {no}, {name}, is cancelled. The rest of your booking stays as it is."
   },
   "peak": {
     "eyebrow": "The Peak · Speciality coffee",
@@ -496,7 +527,9 @@
     "homeTitleApexSite": "Two things worth adding to your stay",
     "homeIntroApexSite": "Book the zipline at www.apexzipline.com. Add the 4WD transfer when you book your room, and pay for it when you arrive.",
     "homeFootnoteApexSite": "The transfer price is added to your bill at the hotel.",
-    "includingAll": "Including taxes, fees and add-ons"
+    "includingAll": "Including taxes, fees and add-ons",
+    "roomsNights": "{rooms}, {nights}",
+    "forRooms": "{count, plural, one {Room {list}} other {Rooms {list}}}"
   },
   "apex": {
     "eyebrow": "APEX Zipline · Jabal Al Akhdar",
@@ -598,7 +631,8 @@
     "optional": "optional",
     "whatsapp": "WhatsApp",
     "call": "Call",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "rooms": "{count, plural, one {1 room} other {{n} rooms}}"
   },
   "chat": {
     "label": "Chat with us on WhatsApp",

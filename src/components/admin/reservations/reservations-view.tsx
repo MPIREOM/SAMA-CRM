@@ -44,6 +44,8 @@ export interface ReservationRow {
   source: string;
   /** "Booking.com", when it came from a channel. */
   channel: string | null;
+  /** Booked together with other rooms: "Room 2 of 3". */
+  group: { no: number; of: number } | null;
   total_omr: number;
   created_at: string;
   room_type: { name_en: string; name_ar: string } | null;
@@ -65,6 +67,7 @@ export interface ReservationsFilters {
 
 const STR = {
   subtitle: { en: "Every stay from the website, phone, walk-ins and OTAs", ar: "جميع الإقامات من الموقع والهاتف والحضور المباشر ومنصات الحجز" },
+  roomOf: { en: "Room {no} of {of}", ar: "الغرفة {no} من {of}" },
   newBooking: { en: "New booking", ar: "حجز جديد" },
   searchPlaceholder: { en: "Guest, phone or ref…", ar: "النزيل أو الهاتف أو المرجع…" },
   allTypes: { en: "All room types", ar: "كل أنواع الغرف" },
@@ -273,6 +276,11 @@ export function ReservationsView({
                       {rowKinds(b).transfer && <Car className="h-4 w-4 text-maroon-500" aria-label={STR.transferTitle[lang]} data-testid="row-transfer" />}
                       {rowKinds(b).activity && <Zap className="h-4 w-4 text-gold-600" aria-label={STR.activityTitle[lang]} data-testid="row-activity" />}
                     </div>
+                    {b.group && b.group.of > 1 && (
+                      <p className="text-xs font-semibold text-maroon-500" data-testid="row-group">
+                        {STR.roomOf[lang].replace("{no}", String(b.group.no)).replace("{of}", String(b.group.of))}
+                      </p>
+                    )}
                   </TD>
                   <TD>
                     <p className="font-semibold">{b.guest_name}</p>

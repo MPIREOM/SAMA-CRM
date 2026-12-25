@@ -3,6 +3,7 @@ import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link, isLocale, type Locale } from "@/i18n/routing";
+import { maxRoomsOf } from "@/lib/booking-engine/groups";
 import { getAddons, getRoomTypes } from "@/lib/bk/catalogue";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { logger } from "@/lib/logger";
@@ -192,6 +193,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
               today={today}
               maxNights={settings.booking.max_nights}
               maxAdvanceDays={settings.booking.max_advance_days}
+              severalRooms={maxRoomsOf(settings.booking) > 1}
               checkInTime={times.check_in}
               checkOutTime={times.check_out}
             />

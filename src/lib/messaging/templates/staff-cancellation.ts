@@ -1,20 +1,27 @@
 // Internal alert for the reservations desk when a guest cancels on the
 // website: same plain layout as the new-booking alert (staff-new-booking.ts).
 // Pure, like the other templates.
+import { groupRef, moneyOf, sumMoney } from "@/lib/booking-engine/groups";
 import { formatTotal } from "@/lib/booking-engine/pricing";
 import type { TemplateContext } from "../types";
-import { cancelledInFreePeriod } from "./cancellation";
+import { cancelledAndKept, cancelledInFreePeriod } from "./cancellation";
 import { whatsappLink } from "./context";
 import { renderEmail, type Block } from "./email-shell";
-import { addonQuantityLabel, bedChoice, guestName, longDate, nightsLabel, nightsOf, roomName } from "./shared";
+import { addonLines, addonQuantityLabel, bedOf, guestName, longDate, nightsLabel, nightsOf, roomsLabel, typeName } from "./shared";
 import { backOfficeBookingUrl, compactRange, guestsLine, muscatStamp, type StaffEmail } from "./staff-new-booking";
 
 /** What the manage page stores when the guest leaves the reason empty. */
 export const NO_REASON = "guest";
 
+function goneName(ctx: TemplateContext): string {
+  const { gone } = cancelledAndKept(ctx);
+  return gone.length > 1 ? roomsLabel(gone.length, "en") : typeName(gone[0], "en");
+}
+
 export function staffCancellationSubject(ctx: TemplateContext): string {
   const b = ctx.booking;
-  return `Cancelled by the guest ${b.ref} · ${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)}`;
+  const { kept } = cancelledAndKept(ctx);
+  return `Cancelled by the guest ${groupRef(b)} · ${goneName(ctx)}${kept.length > 0 ? ` (${roomsLabel(kept.length, "en")} still booked)` : ""} · ${compactRange(b.check_in, b.check_out)}`;
 }
 
 export function buildStaffCancellation(ctx: TemplateContext, backOfficeUrl: string = backOfficeBookingUrl(ctx.booking.id)): StaffEmail {
@@ -22,25 +29,30 @@ export function buildStaffCancellation(ctx: TemplateContext, backOfficeUrl: stri
   const name = guestName(ctx);
   const cancelled = muscatStamp(b.cancelled_at);
   const booked = muscatStamp(b.created_at);
-  const bed = bedChoice(ctx, "en");
+  const { gone, kept } = cancelledAndKept(ctx);
+  const several = gone.length > 1;
+  const partOfGroup = several || kept.length > 0;
+  const bed = several ? null : bedOf(gone[0], "en");
   const email = (b.guest_email ?? "").trim();
   const reason = (b.cancel_reason ?? "").trim();
-  const addons = (b.addons ?? []).filter((a) => a.status === "cancelled");
+  const addons = addonLines(gone, (a) => a.status === "cancelled");
   const hours = ctx.settings.cancellation.hours_before;
   const guestTold = email && ctx.settings.messaging.email_enabled;
 
   const blocks: Block[] = [
-    { type: "heading", text: `Booking ${b.ref} cancelled` },
+    { type: "heading", text: kept.length > 0 ? `${roomsLabel(gone.length, "en")} of booking ${groupRef(b)} cancelled` : `Booking ${groupRef(b)} cancelled` },
     {
       type: "paragraph",
-      text: `The guest cancelled it on the website${cancelled ? ` on ${cancelled} (Muscat time)` : ""}${cancelledInFreePeriod(ctx) ? `, inside the free cancellation period (at least ${hours} hours before check-in)` : ""}. ${
-        guestTold ? "A cancellation email goes to the guest separately; the send log shows whether it was delivered." : "The guest is not getting an email about it."
-      }`,
+      text: `The guest cancelled ${several ? `${gone.length} rooms` : kept.length > 0 ? "one room" : "it"} on the website${cancelled ? ` on ${cancelled} (Muscat time)` : ""}${cancelledInFreePeriod(ctx) ? `, inside the free cancellation period (at least ${hours} hours before check-in)` : ""}. ${
+        kept.length > 0
+          ? `${roomsLabel(kept.length, "en")} of the same booking ${kept.length === 1 ? "is" : "are"} still booked: ${kept.map((r) => `${typeName(r, "en")} (${r.ref})`).join(", ")}. `
+          : ""
+      }${guestTold ? "A cancellation email goes to the guest separately; the send log shows whether it was delivered." : "The guest is not getting an email about it."}`,
     },
     {
       type: "callout",
-      title: "The room is open to book again",
-      text: `${roomName(ctx, "en")}${bed ? ` (${bed})` : ""} · ${compactRange(b.check_in, b.check_out)} · ${nightsLabel(nightsOf(ctx), "en")}`,
+      title: several ? "The rooms are open to book again" : "The room is open to book again",
+      text: `${goneName(ctx)}${bed ? ` (${bed})` : ""} · ${compactRange(b.check_in, b.check_out)} · ${nightsLabel(nightsOf(ctx), "en")}`,
     },
     { type: "paragraph", text: `**Reason given:** ${reason && reason !== NO_REASON ? reason : "none."}` },
     { type: "paragraph", text: "**Guest**" },
@@ -57,15 +69,25 @@ export function buildStaffCancellation(ctx: TemplateContext, backOfficeUrl: stri
     {
       type: "details",
       rows: [
-        { label: "Booking ref", value: b.ref, ltr: true },
-        { label: "Room type", value: roomName(ctx, "en") },
-        ...(bed ? [{ label: "Beds", value: bed }] : []),
-        { label: "Room", value: b.room?.room_number ? `Room ${b.room.room_number}` : "None was assigned" },
+        { label: "Booking ref", value: groupRef(b), ltr: true },
+        ...(partOfGroup
+          ? gone.map((r) => ({
+              label: `Room ${Number(r.group_no ?? 1)}`,
+              value: [typeName(r, "en"), bedOf(r, "en"), guestsLine(r.adults, r.children), r.room?.room_number ? `Room ${r.room.room_number}` : "none was assigned", r.ref]
+                .filter(Boolean)
+                .join(" · "),
+            }))
+          : [
+              { label: "Room type", value: typeName(b, "en") },
+              ...(bed ? [{ label: "Beds", value: bed }] : []),
+              { label: "Room", value: b.room?.room_number ? `Room ${b.room.room_number}` : "None was assigned" },
+            ]),
         { label: "Check-in", value: longDate(b.check_in, "en") },
         { label: "Check-out", value: longDate(b.check_out, "en") },
         { label: "Nights", value: String(nightsOf(ctx)) },
-        { label: "Guests", value: guestsLine(b.adults, b.children) },
-        { label: "Booking total", value: `OMR ${formatTotal(b.total_omr)}` },
+        ...(partOfGroup ? [] : [{ label: "Guests", value: guestsLine(b.adults, b.children) }]),
+        { label: partOfGroup ? "Total of the cancelled rooms" : "Booking total", value: `OMR ${formatTotal(sumMoney(gone.map(moneyOf)).total)}` },
+        ...(kept.length > 0 ? [{ label: "New booking total", value: `OMR ${formatTotal(sumMoney(kept.map(moneyOf)).total)}` }] : []),
         ...(booked ? [{ label: "Booked on", value: booked }] : []),
       ],
     },
@@ -75,7 +97,7 @@ export function buildStaffCancellation(ctx: TemplateContext, backOfficeUrl: stri
     blocks.push({ type: "paragraph", text: "**Add-ons cancelled with it**" });
     blocks.push({
       type: "details",
-      rows: addons.map((a) => ({ label: addonQuantityLabel(a, nightsOf(ctx), "en"), value: a.note?.trim() || "No longer needed" })),
+      rows: addons.map((a) => ({ label: addonQuantityLabel(a, "en"), value: a.row.note?.trim() || "No longer needed" })),
     });
   }
 
@@ -96,7 +118,7 @@ export function buildStaffCancellation(ctx: TemplateContext, backOfficeUrl: stri
   const rendered = renderEmail({
     locale: "en",
     title: subject,
-    preheader: `${name} · ${b.guest_phone} · ${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)}`,
+    preheader: `${name} · ${b.guest_phone} · ${goneName(ctx)} · ${compactRange(b.check_in, b.check_out)}`,
     blocks,
     footer: [`${ctx.settings.hotel.name_en} · ${ctx.settings.hotel.name_ar}`, "Internal notification — not sent to the guest."],
   });

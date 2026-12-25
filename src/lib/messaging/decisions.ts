@@ -1,5 +1,6 @@
 // Pure decision logic for the dispatcher (unit-tested, no I/O).
 import type { AllSettings } from "@/lib/bk/types";
+import { groupSpeaker, type GroupRow } from "@/lib/booking-engine/groups";
 import { nextRetryAt } from "@/lib/booking-engine/dates";
 import type { BkBooking, BkScheduledMessage } from "@/lib/database.types";
 import { muscatDateTime, muscatToday } from "@/lib/booking-engine/dates";
@@ -7,7 +8,11 @@ import { canReceiveWhatsAppMarketing } from "@/lib/phone";
 import { isMarketingMessage } from "./types";
 
 /** Minimal shapes so tests (and callers) don't need full rows. */
-export type SkipBooking = Pick<BkBooking, "status" | "guest_email" | "guest_phone" | "check_in">;
+export type SkipBooking = Pick<BkBooking, "status" | "guest_email" | "guest_phone" | "check_in"> & {
+  id?: string;
+  /** Rooms booked together with this one, itself included. */
+  group?: GroupRow[];
+};
 export type SkipRow = Pick<BkScheduledMessage, "channel" | "kind">;
 export type SkipSettings = Pick<AllSettings["messaging"], "email_enabled" | "whatsapp_enabled">;
 
@@ -39,6 +44,11 @@ export function shouldSkip(
 ): SkipDecision {
   if (!booking) return { skip: true, reason: "booking_not_found" };
   if (INACTIVE_BOOKING_STATUSES.has(booking.status)) return { skip: true, reason: `booking_${booking.status}` };
+  // Several rooms in one booking get each message once, from one of them.
+  if (booking.group) {
+    const speaker = groupSpeaker(booking.group, row.kind);
+    if (speaker && speaker.id !== booking.id) return { skip: true, reason: "sent_with_group" };
+  }
   // "Your stay starts today" is only true on that day (late retry, moved dates).
   if (row.kind === "check_in_day" && (booking.check_in !== muscatToday(now) || now >= muscatDateTime(booking.check_in, CHECK_IN_DAY_LATEST))) {
     return { skip: true, reason: "not_check_in_day" };

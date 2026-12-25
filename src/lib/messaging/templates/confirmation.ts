@@ -1,5 +1,6 @@
 // Booking confirmation — WhatsApp `sama_booking_confirmation_v2` (8 params) + full email.
-import { bookingRounding, formatOmr, formatTotal } from "@/lib/booking-engine/pricing";
+import { groupRef, moneyOf, sumMoney } from "@/lib/booking-engine/groups";
+import { formatOmr, formatTotal } from "@/lib/booking-engine/pricing";
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
 import type { Block } from "./email-shell";
 import { renderGuestEmail } from "./guest-shell";
@@ -16,11 +17,13 @@ import {
   hasTransferUp,
   hotelName,
   longDate,
+  messageRooms,
   nightsOf,
   pick,
   roomName,
   roomNameWithBeds,
   transferUpLine,
+  typeName,
 } from "./shared";
 import { cleanParam, previousVersion, renderWhatsAppBody, templateNameFor } from "./whatsapp-bodies";
 
@@ -28,18 +31,20 @@ import { cleanParam, previousVersion, renderWhatsAppBody, templateNameFor } from
  * {{1}} name · {{2}} ref · {{3}} room · {{4}} check-in · {{5}} check-out ·
  * {{6}} nights · {{7}} total OMR (number only — the body carries "OMR"/"ر.ع") ·
  * {{8}} the hotel's Google Maps link (settings.contact.maps_link).
+ * Several rooms in one booking use the same approved text: {{2}} is the first
+ * room's reference, {{3}} names every room and {{7}} is the total of all.
  */
 export function confirmationParams(ctx: TemplateContext, locale: Locale): string[] {
   const b = ctx.booking;
   return [
     guestName(ctx),
-    cleanParam(b.ref),
+    cleanParam(groupRef(b)),
     // One plain line: "Deluxe Room, Mountain & Sunset View, Twin beds".
     roomNameWithBeds(ctx, locale).replace(/\s+[—·]\s+/g, pick(locale, { en: ", ", ar: "، " })),
     longDate(b.check_in, locale),
     longDate(b.check_out, locale),
     String(nightsOf(ctx)),
-    formatTotal(b.total_omr),
+    formatTotal(sumMoney(messageRooms(ctx).map(moneyOf)).total),
     cleanParam(ctx.links.maps),
   ];
 }
@@ -47,46 +52,52 @@ export function confirmationParams(ctx: TemplateContext, locale: Locale): string
 /** Itemised price table (room, discount, taxes, add-ons, total) — shared with the staff alert so both show the same numbers. */
 export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Block, { type: "items" }> {
   const b = ctx.booking;
+  const rooms = messageRooms(ctx);
+  const money = sumMoney(rooms.map(moneyOf));
   const t = ctx.settings.taxes;
   const rows: { label: string; value: string; total?: boolean; negative?: boolean }[] = [];
-  rows.push({
-    label: pick(locale, {
-      en: `Room subtotal (${nightsOf(ctx)} ${nightsOf(ctx) === 1 ? "night" : "nights"})`,
-      ar: `إجمالي الغرفة (${nightsOf(ctx)} ${nightsOf(ctx) === 1 ? "ليلة" : "ليالٍ"})`,
-    }),
-    value: `OMR ${formatOmr(b.room_subtotal_omr)}`,
-  });
-  if (b.discount_omr > 0) {
+  for (const room of rooms) {
+    const nights = rooms.length > 1 ? nightsOf({ ...ctx, booking: room }) : nightsOf(ctx);
+    const no = Number(room.group_no ?? 1);
+    rows.push({
+      label: pick(locale, {
+        en: `${rooms.length > 1 ? `Room ${no}, ${typeName(room, "en")}` : "Room subtotal"} (${nights} ${nights === 1 ? "night" : "nights"})`,
+        ar: `${rooms.length > 1 ? `الغرفة ${no}، ${typeName(room, "ar")}` : "إجمالي الغرفة"} (${nights} ${nights === 1 ? "ليلة" : "ليالٍ"})`,
+      }),
+      value: `OMR ${formatOmr(Number(room.room_subtotal_omr))}`,
+    });
+  }
+  if (money.discount > 0) {
     const code = b.promo_code ? ` (${cleanParam(b.promo_code)})` : "";
     rows.push({
       label: pick(locale, { en: `Discount${code}`, ar: `الخصم${code}` }),
-      value: `− OMR ${formatOmr(b.discount_omr)}`,
+      value: `− OMR ${formatOmr(money.discount)}`,
       negative: true,
     });
   }
   rows.push(...taxedAddonItemRows(ctx, locale));
-  if (t.service_charge_enabled || b.service_charge_omr > 0) {
+  if (t.service_charge_enabled || money.service_charge > 0) {
     rows.push({
       label: pick(locale, { en: `Service charge ${t.service_charge_pct} %`, ar: `رسوم الخدمة ${t.service_charge_pct}٪` }),
-      value: `OMR ${formatOmr(b.service_charge_omr)}`,
+      value: `OMR ${formatOmr(money.service_charge)}`,
     });
   }
-  if (t.tourism_fee_enabled || b.tourism_fee_omr > 0) {
+  if (t.tourism_fee_enabled || money.tourism_fee > 0) {
     rows.push({
       label: pick(locale, { en: `Tourism fee ${t.tourism_fee_pct} %`, ar: `رسوم السياحة ${t.tourism_fee_pct}٪` }),
-      value: `OMR ${formatOmr(b.tourism_fee_omr)}`,
+      value: `OMR ${formatOmr(money.tourism_fee)}`,
     });
   }
-  if (t.vat_enabled || b.vat_omr > 0) {
+  if (t.vat_enabled || money.vat > 0) {
     rows.push({
       label: pick(locale, { en: `VAT ${t.vat_pct} %`, ar: `ضريبة القيمة المضافة ${t.vat_pct}٪` }),
-      value: `OMR ${formatOmr(b.vat_omr)}`,
+      value: `OMR ${formatOmr(money.vat)}`,
     });
   }
   // Untaxed add-ons follow the tax lines with their own subtotal.
   rows.push(...addonItemRows(ctx, locale));
   // The total is a whole rial; this line keeps the table adding up to it.
-  const rounding = bookingRounding(b);
+  const rounding = money.rounding;
   if (rounding !== 0) {
     rows.push({
       label: pick(locale, { en: "Rounding", ar: "التقريب" }),
@@ -95,7 +106,7 @@ export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Bloc
   }
   rows.push({
     label: pick(locale, { en: "Total", ar: "الإجمالي" }),
-    value: `OMR ${formatTotal(b.total_omr)}`,
+    value: `OMR ${formatTotal(money.total)}`,
     total: true,
   });
   return { type: "items", rows };
@@ -103,8 +114,8 @@ export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Bloc
 
 export function confirmationSubject(ctx: TemplateContext, locale: Locale): string {
   return pick(locale, {
-    en: `Booking confirmed — ${ctx.booking.ref} · Sama Hotel, Jabal Al Akhdar`,
-    ar: `تم تأكيد حجزكم — ${ctx.booking.ref} · فندق سما، الجبل الأخضر`,
+    en: `Booking confirmed — ${groupRef(ctx.booking)} · Sama Hotel, Jabal Al Akhdar`,
+    ar: `تم تأكيد حجزكم — ${groupRef(ctx.booking)} · فندق سما، الجبل الأخضر`,
   });
 }
 
@@ -173,8 +184,8 @@ export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMe
     locale,
     title: confirmationSubject(ctx, locale),
     preheader: pick(locale, {
-      en: `${b.ref} · ${roomName(ctx, locale)} · ${longDate(b.check_in, locale)} → ${longDate(b.check_out, locale)} · Pay at the hotel`,
-      ar: `${b.ref} · ${roomName(ctx, locale)} · ${longDate(b.check_in, locale)} ← ${longDate(b.check_out, locale)} · الدفع في الفندق`,
+      en: `${groupRef(b)} · ${roomName(ctx, locale)} · ${longDate(b.check_in, locale)} → ${longDate(b.check_out, locale)} · Pay at the hotel`,
+      ar: `${groupRef(b)} · ${roomName(ctx, locale)} · ${longDate(b.check_in, locale)} ← ${longDate(b.check_out, locale)} · الدفع في الفندق`,
     }),
     blocks,
     footer: emailFooter(ctx, locale),

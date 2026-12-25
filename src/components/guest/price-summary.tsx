@@ -27,6 +27,8 @@ export interface PriceLines {
   rounding?: number;
   total: number;
   addons?: AddonPriceLine[];
+  /** Several rooms in one booking: a line for each, that opens its nights. */
+  rooms?: { name: string; amount: number; nightly: { date: string; rate: number }[] }[];
 }
 
 export interface PriceStay {
@@ -66,35 +68,50 @@ export function PriceSummary({
   // "APEX Zipline × 2"; per-night lines (meals) name the nights: "Breakfast · 2 nights".
   const addonLabel = (a: AddonPriceLine) => {
     const counted = ta("priceLine", { name: a.name, qty: n(a.quantity) });
-    return a.nights ? ta("priceLineNights", { name: a.quantity > 1 ? counted : a.name, nights: tc("nights", { count: a.nights, n: n(a.nights) }) }) : counted;
+    if (!a.nights) return counted;
+    const nights = tc("nights", { count: a.nights, n: n(a.nights) });
+    const span = a.rooms ? ta("roomsNights", { rooms: tc("rooms", { count: a.rooms, n: n(a.rooms) }), nights }) : nights;
+    return ta("priceLineNights", { name: a.quantity > 1 ? counted : a.name, nights: span });
   };
 
   if (totalOnly) return <TotalLine total={quote.total} className={className} />;
 
   const allTaxes = taxesAndFees(quote);
   // The closed lines are read as one sum, so they share one format: "130 + 23 = 153".
-  const money = lineFormat([quote.room_subtotal, discount, allTaxes, untaxedTotal, ...addons.map((a) => a.total)]);
-  const nightMoney = lineFormat(quote.nightly.map((night) => night.rate));
+  const money = lineFormat([quote.room_subtotal, discount, allTaxes, untaxedTotal, ...addons.map((a) => a.total), ...(quote.rooms ?? []).map((r) => r.amount)]);
+  const nightMoney = lineFormat([...quote.nightly, ...(quote.rooms ?? []).flatMap((r) => r.nightly)].map((night) => night.rate));
   const hasTaxes = allTaxes !== 0 || taxes.service_charge_enabled || taxes.tourism_fee_enabled || taxes.vat_enabled;
 
   return (
     <div className={cn("text-sm text-ink-soft", className)}>
       <div className={cn("space-y-4", stay && "rounded-[26px] border border-ink-line p-5 sm:p-6")}>
-        <div>
-          <Row
-            label={stay ? stay.roomName : t("roomSubtotal")}
-            amount={money(quote.room_subtotal)}
-            labelClassName={stay ? "text-base font-semibold text-ink" : undefined}
-            testId="price-room"
-          />
-          {quote.nightly.length > 0 && (
-            <OpenLine label={tc("nights", { count: quote.nightly.length, n: n(quote.nightly.length) })} hint={t("nightlyBreakdown")} testId="price-nights">
-              {quote.nightly.map((night) => (
-                <Row key={night.date} label={formatLongDate(night.date, locale)} amount={nightMoney(night.rate)} muted />
-              ))}
-            </OpenLine>
-          )}
-        </div>
+        {quote.rooms ? (
+          <div className="space-y-5">
+            {quote.rooms.map((room, i) => (
+              <OpenLine key={i} label={room.name} hint={t("nightlyBreakdown")} amount={money(room.amount)} testId="price-room">
+                {room.nightly.map((night) => (
+                  <Row key={night.date} label={formatLongDate(night.date, locale)} amount={nightMoney(night.rate)} muted />
+                ))}
+              </OpenLine>
+            ))}
+          </div>
+        ) : (
+          <div>
+            <Row
+              label={stay ? stay.roomName : t("roomSubtotal")}
+              amount={money(quote.room_subtotal)}
+              labelClassName={stay ? "text-base font-semibold text-ink" : undefined}
+              testId="price-room"
+            />
+            {quote.nightly.length > 0 && (
+              <OpenLine label={tc("nights", { count: quote.nightly.length, n: n(quote.nightly.length) })} hint={t("nightlyBreakdown")} testId="price-nights">
+                {quote.nightly.map((night) => (
+                  <Row key={night.date} label={formatLongDate(night.date, locale)} amount={nightMoney(night.rate)} muted />
+                ))}
+              </OpenLine>
+            )}
+          </div>
+        )}
 
         {(discount > 0 || taxed.length > 0) && (
           <div className="space-y-2">
@@ -132,7 +149,8 @@ export function PriceSummary({
         {stay && (
           <div className="space-y-1">
             <p>
-              <span className="whitespace-nowrap">{formatLongDate(stay.checkIn, locale)}</span> – <span className="whitespace-nowrap">{formatLongDate(stay.checkOut, locale)}</span>
+              <span className="whitespace-nowrap">{formatLongDate(stay.checkIn, locale)}</span> –{" "}
+              <span className="whitespace-nowrap">{formatLongDate(stay.checkOut, locale)}</span>
             </p>
             <p>{t("guestsSummary", { adults: stay.adults, a: n(stay.adults), children: stay.children, c: n(stay.children) })}</p>
           </div>

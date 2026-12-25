@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight } from "lucide-react";
 import { Link, isLocale, type Locale } from "@/i18n/routing";
+import { maxRoomsOf } from "@/lib/booking-engine/groups";
 import { getRoomTypes } from "@/lib/bk/catalogue";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { siteCopy, siteImage } from "@/lib/bk/site-content";
@@ -62,6 +63,7 @@ export default async function RoomsPage({ params }: { params: { locale: string }
             today={muscatToday()}
             maxNights={settings.booking.max_nights}
             maxAdvanceDays={settings.booking.max_advance_days}
+            severalRooms={maxRoomsOf(settings.booking) > 1}
             checkInTime={settings.times.check_in}
             checkOutTime={settings.times.check_out}
             variant="panel"

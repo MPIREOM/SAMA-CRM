@@ -3,12 +3,13 @@
 // back-office: who, when, which room, what they asked for, what they will
 // pay. Pure — no database, no providers — like the guest templates.
 import { appOrigin } from "@/lib/app-url";
+import { groupRef, moneyOf, sumMoney } from "@/lib/booking-engine/groups";
 import { formatOmr, formatTotal } from "@/lib/booking-engine/pricing";
 import type { TemplateContext } from "../types";
 import { itemisedRows } from "./confirmation";
 import { whatsappLink } from "./context";
 import { renderEmail, type Block } from "./email-shell";
-import { addonQuantityLabel, bedChoice, bookingAddons, friendlyTime, guestName, longDate, nightsOf, roomName } from "./shared";
+import { addonLines, addonQuantityLabel, bedChoice, bedOf, friendlyTime, guestName, longDate, messageRooms, nightsOf, roomName, typeName } from "./shared";
 
 export interface StaffEmail {
   subject: string;
@@ -80,8 +81,7 @@ export function muscatStamp(iso: string | null | undefined): string | null {
   );
 }
 
-function nightlyRatesLine(ctx: TemplateContext): string | null {
-  const raw = ctx.booking.nightly_rates;
+function nightlyRatesLine(raw: unknown): string | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const parts: string[] = [];
   for (const entry of raw) {
@@ -100,9 +100,19 @@ export function guestsLine(adults: number, children: number): string {
   return children > 0 ? `${a}, ${children} ${children === 1 ? "child" : "children"}` : a;
 }
 
+/** The guests of every room together. */
+function allGuestsLine(ctx: TemplateContext): string {
+  const rooms = messageRooms(ctx);
+  return guestsLine(rooms.reduce((s, r) => s + r.adults, 0), rooms.reduce((s, r) => s + r.children, 0));
+}
+
+function totalOf(ctx: TemplateContext): string {
+  return `OMR ${formatTotal(sumMoney(messageRooms(ctx).map(moneyOf)).total)}`;
+}
+
 export function staffNewBookingSubject(ctx: TemplateContext): string {
   const b = ctx.booking;
-  return `New booking ${b.ref} · ${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)} · OMR ${formatTotal(b.total_omr)}`;
+  return `New booking ${groupRef(b)} · ${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)} · ${totalOf(ctx)}`;
 }
 
 export interface StaffEmailOptions {
@@ -124,25 +134,43 @@ export function buildStaffNewBooking(
   const status = STATUS_LABEL[b.status] ?? b.status;
   const made = muscatStamp(b.created_at);
   const bed = bedChoice(ctx, "en");
-  const addons = bookingAddons(ctx);
+  // Several rooms in one booking: one alert that lists them all.
+  const rooms = messageRooms(ctx);
+  const several = rooms.length > 1;
+  const ref = groupRef(b);
+  const guests = allGuestsLine(ctx);
+  const addons = addonLines(rooms);
   const email = (b.guest_email ?? "").trim();
   const nationality = (b.nationality ?? "").trim();
   const requests = (b.special_requests ?? "").trim();
   const notes = (b.internal_notes ?? "").trim();
   const promo = (b.promo_code ?? "").trim();
-  const nightly = nightlyRatesLine(ctx);
+  const nightly = rooms
+    .map((r) => {
+      const line = nightlyRatesLine(r.nightly_rates);
+      return line && several ? `Room ${Number(r.group_no ?? 1)}: ${line}` : line;
+    })
+    .filter(Boolean)
+    .join(" | ");
 
   const stayRows: { label: string; value: string; ltr?: boolean }[] = [
-    { label: "Booking ref", value: b.ref, ltr: true },
+    { label: "Booking ref", value: ref, ltr: true },
     ...(channel && b.channel_ref ? [{ label: `${channel} number`, value: b.channel_ref, ltr: true }] : []),
     { label: "Status", value: status },
-    { label: "Room type", value: roomName(ctx, "en") },
-    ...(bed ? [{ label: "Beds", value: bed }] : []),
-    { label: "Room", value: b.room?.room_number ? `Room ${b.room.room_number}` : "Not assigned yet" },
+    ...(several
+      ? rooms.map((r) => ({
+          label: `Room ${Number(r.group_no ?? 1)}`,
+          value: [typeName(r, "en"), bedOf(r, "en"), guestsLine(r.adults, r.children), r.room?.room_number ? `Room ${r.room.room_number}` : "room not assigned yet", r.ref].filter(Boolean).join(" · "),
+        }))
+      : [
+          { label: "Room type", value: roomName(ctx, "en") },
+          ...(bed ? [{ label: "Beds", value: bed }] : []),
+          { label: "Room", value: b.room?.room_number ? `Room ${b.room.room_number}` : "Not assigned yet" },
+        ]),
     { label: "Check-in", value: `${longDate(b.check_in, "en")} · from ${friendlyTime(times.check_in, "en")}` },
     { label: "Check-out", value: `${longDate(b.check_out, "en")} · by ${friendlyTime(times.check_out, "en")}` },
     { label: "Nights", value: String(nights) },
-    { label: "Guests", value: guestsLine(b.adults, b.children) },
+    { label: "Guests", value: guests },
     ...(promo ? [{ label: "Promo code", value: promo, ltr: true }] : []),
   ];
 
@@ -158,19 +186,19 @@ export function buildStaffNewBooking(
     ...(options.test
       ? [{ type: "callout", title: "Test message — not a real booking", text: "Sent from Messaging → New-booking alert → Send test with sample data. Nothing needs to be done." } satisfies Block]
       : []),
-    { type: "heading", text: `New booking ${b.ref}` },
+    { type: "heading", text: `New booking ${ref}` },
     {
       type: "paragraph",
       text: `Made from ${source}${made ? ` on ${made} (Muscat time)` : ""}. Status: ${status}. ${
         channel
           ? `The price is the one ${channel} charged; check there whether the guest has already paid. The hotel's own messages are not sent to this guest.`
           : "Pay at the hotel — nothing has been charged. The guest's confirmation goes out separately — the send log shows whether it was delivered."
-      }`,
+      }${several ? ` The guest booked ${rooms.length} rooms together. In the back-office each room is its own booking, linked to the others, so check in and assign each one as usual.` : ""}`,
     },
     {
       type: "callout",
-      title: `${name} · ${nights} ${nights === 1 ? "night" : "nights"} · OMR ${formatTotal(b.total_omr)}`,
-      text: `${roomName(ctx, "en")}${bed ? ` (${bed})` : ""} · ${compactRange(b.check_in, b.check_out)} · ${guestsLine(b.adults, b.children)}`,
+      title: `${name} · ${nights} ${nights === 1 ? "night" : "nights"} · ${totalOf(ctx)}`,
+      text: `${roomName(ctx, "en")}${bed && !several ? ` (${bed})` : ""} · ${compactRange(b.check_in, b.check_out)} · ${guests}`,
     },
     { type: "paragraph", text: "**Guest**" },
     { type: "details", rows: guestRows },
@@ -183,8 +211,8 @@ export function buildStaffNewBooking(
     blocks.push({
       type: "details",
       rows: addons.map((a) => ({
-        label: addonQuantityLabel(a, nights, "en"),
-        value: `${a.note?.trim() ? `${a.note.trim()} · ` : ""}${ADDON_STATUS_LABEL[a.status] ?? a.status} · OMR ${formatOmr(Number(a.total_omr))}`,
+        label: addonQuantityLabel(a, "en"),
+        value: `${a.row.note?.trim() ? `${a.row.note.trim()} · ` : ""}${ADDON_STATUS_LABEL[a.row.status] ?? a.row.status} · OMR ${formatOmr(a.total)}`,
       })),
     });
   }
@@ -205,7 +233,7 @@ export function buildStaffNewBooking(
   });
   const byHand = ctx.settings.channels.list.filter((c) => c.active && c.name !== channel).map((c) => c.name);
   if (byHand.length > 0 && !options.test) {
-    blocks.push({ type: "small", text: `This took a room. Open Rates in the back-office to see what to change on ${byHand.join(", ")}.` });
+    blocks.push({ type: "small", text: `This took ${several ? `${rooms.length} rooms` : "a room"}. Open Rates in the back-office to see what to change on ${byHand.join(", ")}.` });
   }
   blocks.push({ type: "divider" });
   blocks.push({
@@ -217,7 +245,7 @@ export function buildStaffNewBooking(
   const rendered = renderEmail({
     locale: "en",
     title: subject,
-    preheader: `${name} · ${b.guest_phone ? `${b.guest_phone} · ` : ""}${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)} · ${guestsLine(b.adults, b.children)}`,
+    preheader: `${name} · ${b.guest_phone ? `${b.guest_phone} · ` : ""}${roomName(ctx, "en")} · ${compactRange(b.check_in, b.check_out)} · ${guests}`,
     blocks,
     footer: [`${ctx.settings.hotel.name_en} · ${ctx.settings.hotel.name_ar}`, "Internal notification — not sent to the guest."],
   });

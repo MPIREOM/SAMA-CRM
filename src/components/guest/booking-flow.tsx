@@ -4,34 +4,47 @@ import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState, useTransition, type CSSProperties, type FormEvent } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Plus, X } from "lucide-react";
 import { Link, type Locale } from "@/i18n/routing";
 import { COUNTRY_CODES } from "@/lib/phone";
 import type { BedType } from "@/lib/booking-engine/beds";
 import { formatLongDate } from "@/lib/booking-engine/dates";
+import { encodePicks, sumMoney, type RoomPick } from "@/lib/booking-engine/groups";
 import { formatTotal, nightsBetween, type TaxSettings } from "@/lib/booking-engine/pricing";
 import type { QuoteResult } from "@/lib/bk/types";
 import { cn } from "@/lib/utils";
 import type { CreateBookingState, QuoteState } from "@/app/[locale]/(guest)/book/[slug]/actions";
-import { AddonPicker, type AddonSelectionMap } from "./addon-picker";
+import { AddonPicker, roomsWith, type AddonChoice, type AddonSelectionMap } from "./addon-picker";
 import { PriceSummary, type PriceLines } from "./price-summary";
 import { useTryAgain } from "./use-try-again";
 import { trackEvent } from "./analytics-tracker";
 import { loadBookingDraft, saveBookingDraft } from "./booking-draft";
-import { formatRate, n, quoteAddonLines, waLink, type LocalizedAddon, type LocalizedRoom } from "./lib";
-import { ADDON_NOTE_MAX, fieldErrors, guestDetailsSchema, searchParamsFor, splitPhone, type AddonSelectionInput, type SearchQuery } from "./schemas";
+import { formatRate, groupAddonLines, n, waLink, type LocalizedAddon, type LocalizedRoom } from "./lib";
+import { ADDON_NOTE_MAX, bookingFormHref, fieldErrors, guestDetailsSchema, searchParamsFor, splitPhone, type AddonSelectionInput } from "./schemas";
 
 // The whole booking on one screen (owner, 25 Dec 2026): name, WhatsApp number
 // and bed, with everything optional folded under them. The dates and the total
 // stay in view: in the card on top and the bar pinned to the foot of a phone,
 // in the sticky aside on a computer. What a guest typed survives a reload and
-// a look at another room (booking-draft.ts).
+// a look at another room (booking-draft.ts). Several rooms share the form: one
+// guest, one total, a bed layout for each room that offers one.
+
+/** One room of the booking with its own guests. */
+export interface RoomStay {
+  room: LocalizedRoom;
+  adults: number;
+  children: number;
+  /** The price of the room alone. */
+  quote: QuoteResult;
+}
 
 export interface BookingFlowProps {
   locale: Locale;
-  room: LocalizedRoom;
-  query: SearchQuery;
-  initialQuote: QuoteResult;
+  checkin: string;
+  checkout: string;
+  rooms: RoomStay[];
+  /** Rooms one booking may hold (Settings); 1 = no "add another room". */
+  maxRooms: number;
   taxes: TaxSettings;
   times: { check_in: string; check_out: string };
   cancellationPolicy: string;
@@ -40,7 +53,7 @@ export interface BookingFlowProps {
   /** Active add-ons (meals, APEX Zipline, transfers); empty when the catalogue is unavailable. */
   addons: LocalizedAddon[];
   actions: {
-    getQuote: (input: unknown) => Promise<QuoteState>;
+    getQuotes: (input: unknown) => Promise<QuoteState>;
     createBooking: (prev: CreateBookingState, formData: FormData) => Promise<CreateBookingState>;
   };
 }
@@ -54,23 +67,28 @@ export interface FormValues {
   countryCode: string;
   phone: string;
   preferredLang: "en" | "ar";
-  /** Chosen bed layout; "" until the guest picks one (only for rooms that offer a choice). */
-  bedPreference: BedType | "";
+  /** Chosen bed layout per room; "" until the guest picks one (only for rooms that offer a choice). */
+  beds: (BedType | "")[];
   specialRequests: string;
   promoCode: string;
 }
 
 const INITIAL_STATE: CreateBookingState = { error: null };
 /** Top to bottom as on the page: the first one with a problem gets the focus. */
-const FIELD_ORDER = ["fullName", "phone", "bedPreference", "email", "specialRequests", "promoCode", "consent"] as const;
+const FIELD_ORDER = ["fullName", "phone", "bed.", "email", "specialRequests", "promoCode", "consent"] as const;
 const MORE_FIELDS = ["email", "specialRequests", "promoCode"];
 
-export function BookingFlow({ locale, room, query, initialQuote, taxes, times, cancellationPolicy, maxAdvanceDays, whatsapp, addons, actions }: BookingFlowProps) {
+export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes, times, cancellationPolicy, maxAdvanceDays, whatsapp, addons, actions }: BookingFlowProps) {
   const t = useTranslations("booking");
   const ts = useTranslations("search");
   const tc = useTranslations("common");
   const uid = useId();
-  const nights = nightsBetween(query.checkin, query.checkout);
+  const nights = nightsBetween(checkin, checkout);
+  const [first] = rooms;
+  const several = rooms.length > 1;
+  const picks: RoomPick[] = rooms.map((r) => ({ slug: r.room.slug, adults: r.adults, children: r.children }));
+  /** Which rooms this form is about; the draft and the quotes follow it. */
+  const roomsKey = encodePicks(picks);
 
   const [details, setDetails] = useState<FormValues>({
     fullName: "",
@@ -78,7 +96,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
     countryCode: "+968",
     phone: "",
     preferredLang: locale,
-    bedPreference: "",
+    beds: rooms.map(() => ""),
     specialRequests: "",
     promoCode: "",
   });
@@ -90,33 +108,36 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [restored, setRestored] = useState(false);
-  const [quote, setQuote] = useState<QuoteResult>(initialQuote);
+  const [quotes, setQuotes] = useState<QuoteResult[]>(() => rooms.map((r) => r.quote));
   const [quoteError, setQuoteError] = useState<string | null>(null);
   // The page arrives with the price of the room alone.
-  const [quotedKey, setQuotedKey] = useState<string>(() => keyFor("", []));
+  const [quotedKey, setQuotedKey] = useState<string>(() => keyFor("", rooms.map(() => [])));
   const [quoting, startQuote] = useTransition();
   const [consent, setConsent] = useState(false);
   const [offers, setOffers] = useState(false); // marketing consent: the guest's own tick, never pre-ticked
   const [state, formAction] = useFormState(actions.createBooking, INITIAL_STATE);
   const topRef = useRef<HTMLDivElement>(null);
   const [missed, miss] = useTryAgain();
-  const offersBeds = room.bedOptions.length > 1;
+  const offersBeds = (i: number) => rooms[i].room.bedOptions.length > 1;
 
   // What this guest typed earlier in the visit, on this room or another.
   useEffect(() => {
-    const draft = loadBookingDraft(room.slug);
+    const draft = loadBookingDraft(picks.map((p) => p.slug));
     if (draft) {
       const { addons: savedAddons, ...saved } = draft;
       setDetails((d) => ({
         ...d,
         ...saved,
-        bedPreference: saved.bedPreference && room.bedOptions.includes(saved.bedPreference) ? saved.bedPreference : "",
+        beds: rooms.map(({ room }, i) => {
+          const bed = saved.beds[i];
+          return bed && room.bedOptions.includes(bed) ? bed : "";
+        }),
       }));
       const known = Object.fromEntries(
         Object.entries(savedAddons)
           .map(([slug, choice]) => {
             const addon = addons.find((a) => a.slug === slug);
-            return [slug, { ...choice, quantity: addon ? Math.min(choice.quantity, addon.maxQuantity) : 0 }] as const;
+            return [slug, { ...choice, quantity: addon ? Math.min(choice.quantity, addon.maxQuantity) : 0, without: choice.without?.filter((i) => i < rooms.length) }] as const;
           })
           .filter(([, choice]) => choice.quantity > 0)
       );
@@ -125,17 +146,18 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
       if (saved.email || saved.specialRequests || saved.promoCode) setMoreOpen(true);
     }
     setRestored(true);
-    // Once per room: what the guest changes after this is newer than the draft.
+    // Once per set of rooms: what the guest changes after this is newer than the draft.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.slug]);
+  }, [roomsKey]);
 
   useEffect(() => {
-    if (restored) saveBookingDraft(room.slug, details, addonSel);
-  }, [restored, room.slug, details, addonSel]);
+    if (restored) saveBookingDraft(roomsKey.split("~").map((p) => p.split(".")[0]), details, addonSel);
+  }, [restored, roomsKey, details, addonSel]);
 
   const focusFirst = useCallback(
     (found: Record<string, string>) => {
-      const first = FIELD_ORDER.find((k) => found[k]);
+      const bad = Object.keys(found).filter((k) => found[k]);
+      const first = FIELD_ORDER.map((k) => bad.find((b) => (k.endsWith(".") ? b.startsWith(k) : b === k))).find(Boolean);
       if (!first) return;
       if (MORE_FIELDS.includes(first)) setMoreOpen(true);
       // After the fold has opened and the message under the field is in place.
@@ -177,7 +199,12 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
     if (errors[key]) setErrors((e) => ({ ...e, [key]: "" }));
   }
 
-  function updateAddon(slug: string, choice: { quantity: number; note: string }) {
+  function updateBed(i: number, bed: BedType) {
+    setDetails((d) => ({ ...d, beds: d.beds.map((b, at) => (at === i ? bed : b)) }));
+    clearError(`bed.${i}`);
+  }
+
+  function updateAddon(slug: string, choice: AddonChoice) {
     setAddonSel((s) => ({ ...s, [slug]: choice }));
     if (addonErrors[slug]) setAddonErrors((e) => ({ ...e, [slug]: "" }));
   }
@@ -185,7 +212,9 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
   function findErrors(d: FormValues): Record<string, string> {
     const parsed = guestDetailsSchema.safeParse(d);
     const found = parsed.success ? {} : fieldErrors(parsed.error);
-    if (offersBeds && !d.bedPreference) found.bedPreference = "bed";
+    rooms.forEach((_, i) => {
+      if (offersBeds(i) && !d.beds[i]) found[`bed.${i}`] = "bed";
+    });
     return found;
   }
 
@@ -220,8 +249,8 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
   useEffect(() => {
     if (!complete || counted.current) return;
     counted.current = true;
-    trackEvent("booking_review", { room: room.slug });
-  }, [complete, room.slug]);
+    trackEvent("booking_review", { room: first.room.slug });
+  }, [complete, first.room.slug]);
 
   // A code typed and left alone applies itself, so Confirm never waits for a second tap.
   const typedPromo = details.promoCode.trim().toUpperCase();
@@ -231,14 +260,16 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
     return () => clearTimeout(timer);
   }, [typedPromo, promo]);
 
-  // What we send to bk_quote: promo + the add-ons with a quantity. Serialised
+  // What we send to bk_quote: promo + the add-ons with a quantity, room by room. Serialised
   // so the effect below only re-quotes when something that affects the price changed.
-  const addonInputs: AddonSelectionInput[] = addons
-    .map((a) => ({ slug: a.slug, quantity: addonSel[a.slug]?.quantity ?? 0, note: (addonSel[a.slug]?.note ?? "").trim().slice(0, ADDON_NOTE_MAX) }))
-    .filter((a) => Number(a.quantity) > 0);
-  const quoteKey = keyFor(promo, addonInputs);
-  const latest = useRef({ promo, addons: addonInputs });
-  latest.current = { promo, addons: addonInputs };
+  const extras: AddonSelectionInput[][] = rooms.map((_, i) =>
+    addons
+      .filter((a) => roomsWith(a, addonSel[a.slug], rooms.length).includes(i))
+      .map((a) => ({ slug: a.slug, quantity: addonSel[a.slug].quantity, note: addonSel[a.slug].note.trim().slice(0, ADDON_NOTE_MAX) }))
+  );
+  const quoteKey = keyFor(promo, extras);
+  const latest = useRef({ promo, picks, extras });
+  latest.current = { promo, picks, extras };
 
   // Re-quote (debounced) after every change of the extras or the code. The
   // confirm button waits until the shown total matches the selection.
@@ -246,42 +277,83 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
     if (quotedKey === quoteKey) return;
     const timer = setTimeout(() => {
       startQuote(async () => {
-        const res = await actions.getQuote({
-          slug: room.slug,
-          checkin: query.checkin,
-          checkout: query.checkout,
-          adults: query.adults,
-          children: query.children,
-          promoCode: latest.current.promo || undefined,
-          addons: latest.current.addons,
+        const { promo, picks, extras } = latest.current;
+        const res = await actions.getQuotes({
+          checkin,
+          checkout,
+          promoCode: promo || undefined,
+          rooms: picks.map((p, i) => ({ ...p, addons: extras[i] })),
         });
         if (res.error) setQuoteError(res.error);
         else {
           setQuoteError(null);
-          setQuote(res.quote);
+          setQuotes(res.quotes);
         }
         setQuotedKey(quoteKey);
       });
     }, QUOTE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [quoteKey, quotedKey, actions, room.slug, query.checkin, query.checkout, query.adults, query.children]);
+  }, [quoteKey, quotedKey, actions, checkin, checkout]);
 
   const quoteStale = quoting || quotedKey !== quoteKey || typedPromo !== promo;
   // The last room went while the guest was booking: the note above says so, and the prices go (owner, 25 Dec).
   const soldOut = state.error === "sold_out";
-  const priceLines: PriceLines = { ...quote, addons: quoteAddonLines(quote.addons ?? [], locale, nights) };
+  const quote = quotes[0];
+  const priceLines: PriceLines = {
+    ...sumMoney(quotes),
+    discount_pct: quote.discount_pct,
+    nightly: quote.nightly,
+    addons: groupAddonLines(quotes.map((q) => q.addons ?? []), locale, nights),
+    ...(several ? { rooms: rooms.map(({ room }, i) => ({ name: room.name, amount: quotes[i].room_subtotal, nightly: quotes[i].nightly })) } : {}),
+  };
   const chosen = addons.filter((a) => (addonSel[a.slug]?.quantity ?? 0) > 0);
-  const total = tc("omrAmount", { amount: formatTotal(quote.total) });
-  const guests = (
+  const total = tc("omrAmount", { amount: formatTotal(priceLines.total) });
+  const guestsOf = (r: Pick<RoomPick, "adults" | "children">) => (
     <>
-      {tc("adults", { count: query.adults, n: n(query.adults) })}
-      {query.children > 0 && <>, {tc("children", { count: query.children, n: n(query.children) })}</>}
+      {tc("adults", { count: r.adults, n: n(r.adults) })}
+      {r.children > 0 && <>, {tc("children", { count: r.children, n: n(r.children) })}</>}
     </>
   );
+  // Back to the rooms: one room is searched again as it is, several stay picked while the dates change.
+  const searchAgain = {
+    pathname: "/book",
+    query: several
+      ? searchParamsFor({ checkin, checkout, adults: 2, children: 0 }, picks)
+      : searchParamsFor({ checkin, checkout, adults: first.adults, children: first.children }),
+  };
   const change = (
-    <Link href={{ pathname: "/book", query: searchParamsFor(query) }} className="g-link">
+    <Link href={searchAgain} className="g-link">
       {t("changeDates")}
     </Link>
+  );
+  const addRoom = rooms.length < maxRooms && (
+    <Link href={{ pathname: "/book", query: searchParamsFor({ checkin, checkout, adults: 2, children: 0 }, picks) }} className="g-link" data-testid="add-room">
+      <Plus className="g-arrow-ext" strokeWidth={1.7} aria-hidden="true" />
+      {t("addRoom")}
+    </Link>
+  );
+  const roomList = several && (
+    <ul data-testid="booking-rooms">
+      {rooms.map(({ room, ...r }, i) => (
+        <li key={i} className="flex items-center gap-4 border-t border-ink-line py-3.5 first:border-t-0 first:pt-0 last:pb-0">
+          <div className="g-frame h-16 w-[4.5rem] shrink-0 rounded-[14px]">
+            <Image src={room.images[0]} alt="" fill sizes="72px" className="object-cover" />
+          </div>
+          <div className="min-w-0 flex-1 text-sm leading-relaxed text-ink-soft">
+            <p className="text-ink-mute">{t("roomNo", { n: n(i + 1) })}</p>
+            <h3 className="text-base font-semibold leading-snug text-ink">{room.name}</h3>
+            <p>{guestsOf(r)}</p>
+          </div>
+          <Link
+            href={bookingFormHref({ checkin, checkout }, picks.filter((_, at) => at !== i))}
+            aria-label={t("removeRoom", { n: n(i + 1), name: room.name })}
+            className="g-icon g-icon-quiet shrink-0"
+          >
+            <X className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
   const error = (key: string) => errors[key] && t(`validation.${errors[key]}`);
 
@@ -289,9 +361,9 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
     <div ref={topRef} className="scroll-mt-28">
       {state.error && state.error !== "validation" && (
         <div role="alert" className="g-note-red g-enter mb-8">
-          <p className="font-semibold">{t(`errors.${state.error}`, { n: n(maxAdvanceDays) })}</p>
+          <p className="font-semibold">{t(several && state.error === "sold_out" ? "errors.sold_out_group" : `errors.${state.error}`, { n: n(state.error === "too_many_rooms" ? maxRooms : maxAdvanceDays) })}</p>
           {(state.error === "sold_out" || state.error === "min_stay" || state.error === "past_date" || state.error === "invalid_dates") && (
-            <Link href={{ pathname: "/book", query: searchParamsFor(query) }} className="g-link mt-3 text-crimson-900">
+            <Link href={searchAgain} className="g-link mt-3 text-crimson-900">
               {t("searchAgain")}
             </Link>
           )}
@@ -305,30 +377,47 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-14">
         {/* The stay in one glance, on top of the form (phones and tablets) ---- */}
-        <div className="g-card flex overflow-hidden lg:hidden">
-          <div className="g-frame w-[30%] max-w-44 shrink-0 rounded-none">
-            <Image src={room.images[0]} alt="" fill sizes="176px" className="object-cover" priority />
-          </div>
-          <div className="min-w-0 flex-1 p-4 text-sm leading-relaxed text-ink-soft sm:p-5">
-            <h2 className="g-h4 text-xl">{room.name}</h2>
-            <p className="mt-1.5">
-              <span className="whitespace-nowrap">{formatLongDate(query.checkin, locale)}</span> – <span className="whitespace-nowrap">{formatLongDate(query.checkout, locale)}</span>
-            </p>
-            <div className="flex items-end justify-between gap-3">
+        {several ? (
+          <div className="g-card p-5 text-sm leading-relaxed text-ink-soft lg:hidden">
+            <div className="flex items-end justify-between gap-3 border-b border-ink-line pb-4">
               <p>
-                {tc("nights", { count: nights, n: n(nights) })} · {guests}
+                <span className="block text-base font-semibold text-ink">{tc("rooms", { count: rooms.length, n: n(rooms.length) })}</span>
+                <span className="whitespace-nowrap">{formatLongDate(checkin, locale)}</span> – <span className="whitespace-nowrap">{formatLongDate(checkout, locale)}</span>
+                <span className="block">{tc("nights", { count: nights, n: n(nights) })}</span>
               </p>
               {change}
             </div>
+            <div className="mt-4">{roomList}</div>
+            {addRoom && <div className="mt-5 border-t border-ink-line pt-5">{addRoom}</div>}
           </div>
-        </div>
+        ) : (
+          <div className="lg:hidden">
+            <div className="g-card flex overflow-hidden">
+              <div className="g-frame w-[30%] max-w-44 shrink-0 rounded-none">
+                <Image src={first.room.images[0]} alt="" fill sizes="176px" className="object-cover" priority />
+              </div>
+              <div className="min-w-0 flex-1 p-4 text-sm leading-relaxed text-ink-soft sm:p-5">
+                <h2 className="g-h4 text-xl">{first.room.name}</h2>
+                <p className="mt-1.5">
+                  <span className="whitespace-nowrap">{formatLongDate(checkin, locale)}</span> – <span className="whitespace-nowrap">{formatLongDate(checkout, locale)}</span>
+                </p>
+                <div className="flex items-end justify-between gap-3">
+                  <p>
+                    {tc("nights", { count: nights, n: n(nights) })} · {guestsOf(first)}
+                  </p>
+                  {change}
+                </div>
+              </div>
+            </div>
+            {addRoom && <div className="mt-5 px-1">{addRoom}</div>}
+          </div>
+        )}
 
         <form action={formAction} onSubmit={submit} noValidate className="min-w-0 sm:rounded-[30px] sm:border sm:border-ink-line sm:bg-white sm:p-10">
-          <input type="hidden" name="slug" value={room.slug} />
-          <input type="hidden" name="checkin" value={query.checkin} />
-          <input type="hidden" name="checkout" value={query.checkout} />
-          <input type="hidden" name="adults" value={query.adults} />
-          <input type="hidden" name="children" value={query.children} />
+          <input type="hidden" name="rooms" value={roomsKey} />
+          <input type="hidden" name="checkin" value={checkin} />
+          <input type="hidden" name="checkout" value={checkout} />
+          {extras.map((list, i) => (list.length > 0 ? <input key={i} type="hidden" name={`extras.${i}`} value={JSON.stringify(list)} /> : null))}
           <input type="hidden" name="locale" value={locale} />
 
           <h2 className="g-h3">{t("guestDetails")}</h2>
@@ -395,38 +484,38 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
               </div>
             </div>
 
-            {offersBeds && (
-              <fieldset id={`${uid}-bedPreference`}>
-                <legend className="g-label">{t("bedPreference")}</legend>
-                <div
-                  className="g-track"
-                  data-keep-clear
-                  data-on={details.bedPreference ? "" : undefined}
-                  data-invalid={errors.bedPreference ? "" : undefined}
-                  style={{ "--g-n": room.bedOptions.length, "--g-i": Math.max(0, room.bedOptions.findIndex((b) => b === details.bedPreference)) } as CSSProperties}
-                >
-                  {room.bedOptions.map((bed) => (
-                    <label key={bed} className={cn("g-choice", details.bedPreference === bed && "g-choice-on")}>
-                      <input
-                        type="radio"
-                        name="bedPreference"
-                        value={bed}
-                        required
-                        checked={details.bedPreference === bed}
-                        onChange={() => update("bedPreference", bed)}
-                        className="sr-only"
-                      />
-                      {bed === "twin" ? t("bedTwin") : t("bedKing")}
-                    </label>
-                  ))}
-                </div>
-                {errors.bedPreference && (
-                  <p className="g-error" role="alert">
-                    {error("bedPreference")}
-                  </p>
-                )}
-              </fieldset>
-            )}
+            {rooms.map(({ room }, i) => {
+              if (!offersBeds(i)) return null;
+              const key = `bed.${i}`;
+              const chosenBed = details.beds[i];
+              return (
+                <fieldset key={i} id={`${uid}-${key}`}>
+                  <legend className="g-label">
+                    {t("bedPreference")}
+                    {several && <span className="font-normal text-ink-mute"> · {t("roomNo", { n: n(i + 1) })}, {room.name.split(" — ")[0]}</span>}
+                  </legend>
+                  <div
+                    className="g-track"
+                    data-keep-clear
+                    data-on={chosenBed ? "" : undefined}
+                    data-invalid={errors[key] ? "" : undefined}
+                    style={{ "--g-n": room.bedOptions.length, "--g-i": Math.max(0, room.bedOptions.findIndex((b) => b === chosenBed)) } as CSSProperties}
+                  >
+                    {room.bedOptions.map((bed) => (
+                      <label key={bed} className={cn("g-choice", chosenBed === bed && "g-choice-on")}>
+                        <input type="radio" name={key} value={bed} required checked={chosenBed === bed} onChange={() => updateBed(i, bed)} className="sr-only" />
+                        {bed === "twin" ? t("bedTwin") : t("bedKing")}
+                      </label>
+                    ))}
+                  </div>
+                  {errors[key] && (
+                    <p className="g-error" role="alert">
+                      {error(key)}
+                    </p>
+                  )}
+                </fieldset>
+              );
+            })}
           </div>
 
           <div className="mt-8 border-b border-ink-line">
@@ -443,7 +532,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                 open={extrasOpen}
                 onToggle={setExtrasOpen}
               >
-                <AddonPicker addons={addons} nights={nights} selection={addonSel} onChange={updateAddon} errors={addonErrors} />
+                <AddonPicker addons={addons} nights={nights} roomCount={rooms.length} selection={addonSel} onChange={updateAddon} errors={addonErrors} />
               </Fold>
             )}
 
@@ -621,26 +710,32 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
         {/* Your stay, beside the form (computers) --------------------------- */}
         <aside className="hidden lg:sticky lg:top-28 lg:block lg:self-start">
           <div className="g-card overflow-hidden">
-            <div className="g-frame aspect-[5/2] rounded-none">
-              <Image src={room.images[0]} alt={room.name} fill sizes="360px" className="object-cover" />
-            </div>
+            {!several && (
+              <div className="g-frame aspect-[5/2] rounded-none">
+                <Image src={first.room.images[0]} alt={first.room.name} fill sizes="360px" className="object-cover" />
+              </div>
+            )}
             <div className="p-6">
-              <h2 className="g-h4">{room.name}</h2>
+              <h2 className="g-h4">{several ? tc("rooms", { count: rooms.length, n: n(rooms.length) }) : first.room.name}</h2>
               <dl className="mt-4 text-sm">
                 <AsideRow label={t("dates")}>
-                  <span className="block">{formatLongDate(query.checkin, locale)}</span>
+                  <span className="block">{formatLongDate(checkin, locale)}</span>
                   <span className="g-small block text-xs">{t("checkInFrom", { time: times.check_in })}</span>
-                  <span className="mt-1.5 block">{formatLongDate(query.checkout, locale)}</span>
+                  <span className="mt-1.5 block">{formatLongDate(checkout, locale)}</span>
                   <span className="g-small block text-xs">{t("checkOutBy", { time: times.check_out })}</span>
                 </AsideRow>
-                <AsideRow label={t("guests")}>{guests}</AsideRow>
+                {!several && <AsideRow label={t("guests")}>{guestsOf(first)}</AsideRow>}
               </dl>
+              {roomList && <div className="mt-1 border-t border-ink-line pt-4">{roomList}</div>}
               {!soldOut && (
-                <div className={cn("mt-2 border-t border-ink-line pt-5 transition-opacity duration-400", quoteStale && "opacity-40")} aria-busy={quoteStale}>
+                <div className={cn("mt-4 border-t border-ink-line pt-5 transition-opacity duration-400", quoteStale && "opacity-40")} aria-busy={quoteStale}>
                   <PriceSummary quote={priceLines} taxes={taxes} locale={locale} />
                 </div>
               )}
-              <div className="mt-5">{change}</div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+                {change}
+                {addRoom}
+              </div>
             </div>
           </div>
         </aside>
@@ -650,8 +745,8 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
 }
 
 /** What a price depends on, as one string: the code and the extras with their numbers. */
-function keyFor(promo: string, addons: AddonSelectionInput[]): string {
-  return JSON.stringify({ promo, addons: addons.map((a) => [a.slug, a.quantity]) });
+function keyFor(promo: string, extras: AddonSelectionInput[][]): string {
+  return JSON.stringify({ promo, addons: extras.map((list) => list.map((a) => [a.slug, a.quantity])) });
 }
 
 /** One closed line of the form that opens on a tap. Its fields travel with the form either way. */

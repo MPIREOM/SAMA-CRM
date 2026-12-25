@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ADDON_NOTE_MAX,
-  addonFieldName,
   addonSelectionSchema,
   addonSelectionsSchema,
-  addonsFromFormData,
+  extrasFromJson,
   fieldErrors,
 } from "../schemas";
 import {
@@ -12,6 +11,8 @@ import {
   bookingAddonLines,
   hasAddon,
   localizeAddon,
+  groupAddonLines,
+  groupBookingAddonLines,
   quoteAddonLines,
   type BookingAddonRow,
 } from "../lib";
@@ -102,20 +103,28 @@ describe("addonSelectionsSchema", () => {
   });
 });
 
-describe("addonsFromFormData", () => {
-  it("reads the hidden fields the review form writes, ignoring unrelated keys", () => {
-    const fd = new FormData();
-    fd.set("fullName", "Ahmed");
-    fd.set(addonFieldName("apex-zipline", "quantity"), "2");
-    fd.set(addonFieldName("apex-zipline", "note"), "Arrival day");
-    fd.set(addonFieldName("transfer-up", "quantity"), "1");
-    fd.set("addon.bad slug.quantity", "9");
-    const raw = addonsFromFormData(fd);
-    expect(raw).toEqual([
-      { slug: "apex-zipline", quantity: "2", note: "Arrival day" },
-      { slug: "transfer-up", quantity: "1", note: "" },
+describe("extrasFromJson", () => {
+  it("reads a room's hidden field; anything unreadable becomes an extra nobody sells", () => {
+    const schema = addonSelectionsSchema(LIMITS);
+    const raw = extrasFromJson(JSON.stringify([{ slug: "apex-zipline", quantity: 2, note: "Arrival day" }, { slug: "transfer-up", quantity: "1" }]));
+    expect(schema.parse(raw)).toHaveLength(2);
+    expect(extrasFromJson("")).toEqual([]);
+    for (const bad of ["{", "7", '[{"quantity":1}]']) expect(schema.safeParse(extrasFromJson(bad)).success, bad).toBe(false);
+  });
+});
+
+describe("extras of several rooms", () => {
+  const breakfast = { slug: "breakfast", name_en: "Breakfast", name_ar: "الإفطار", quantity: 1, unit: "per_night", taxable: true, total: 10 } as never;
+  const ride = { slug: "transfer-up", name_en: "Transfer", name_ar: "نقل", quantity: 1, unit: "per_car", taxable: true, total: 15 } as never;
+  it("one line per extra, with the rooms that have the meal and the sum", () => {
+    expect(groupAddonLines([[breakfast, ride], [breakfast], []], "en", 2)).toEqual([
+      { key: "breakfast", name: "Breakfast", quantity: 1, nights: 2, rooms: 2, taxable: true, total: 20 },
+      { key: "transfer-up", name: "Transfer", quantity: 1, taxable: true, total: 15 },
     ]);
-    expect(addonSelectionsSchema(LIMITS).parse(raw)).toHaveLength(2);
+  });
+  it("a booking of one room keeps its lines as they were", () => {
+    expect(groupAddonLines([[breakfast]], "en", 2)[0]).toEqual({ key: "breakfast", name: "Breakfast", quantity: 1, nights: 2, taxable: true, total: 10 });
+    expect(groupBookingAddonLines([{ addons: undefined, nights: 2 }], "en")).toEqual([]);
   });
 });
 

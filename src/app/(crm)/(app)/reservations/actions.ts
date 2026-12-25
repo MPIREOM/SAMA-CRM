@@ -5,8 +5,9 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
-import { cancelBooking, createBooking, createChannelBooking } from "@/lib/bk/bookings";
+import { cancelBooking, createBooking, createChannelBooking, getBookingById } from "@/lib/bk/bookings";
 import { getQuote } from "@/lib/bk/catalogue";
+import { groupSpeaker } from "@/lib/booking-engine/groups";
 import { getSettings } from "@/lib/bk/settings";
 import type { QuoteResult } from "@/lib/bk/types";
 import { dispatchForBooking } from "@/lib/messaging/dispatch";
@@ -545,8 +546,11 @@ const ResendSchema = z.object({ bookingId: uuid, channel: z.enum(["email", "what
 export async function resendConfirmation(input: unknown): Promise<ActionResult> {
   return runAction("booking.resend_confirmation", async () => {
     const { actor } = await requireStaff(FRONT_DESK_ROLES);
-    const { bookingId, channel } = ResendSchema.parse(input);
-    const booking = await loadBooking(bookingId);
+    const { bookingId: askedId, channel } = ResendSchema.parse(input);
+    const booking = await loadBooking(askedId);
+    // Rooms booked together have one confirmation: it goes out from the room that speaks for them.
+    const group = booking.group_id ? (await getBookingById(askedId))?.group : undefined;
+    const bookingId = (group && groupSpeaker(group, "confirmation")?.id) ?? askedId;
     if (channel === "email" && !booking.guest_email) return { ok: false, error: "This booking has no email address." };
     const admin = createAdminClient();
     const { error } = await admin.from("bk_scheduled_messages").upsert(
@@ -570,7 +574,7 @@ export async function resendConfirmation(input: unknown): Promise<ActionResult> 
     } catch (e) {
       logger.warn("booking.resend_confirmation", "dispatch failed; the cron will retry", { error: (e as Error).message });
     }
-    revalidateBooking(bookingId);
+    revalidateBooking(askedId);
     revalidatePath("/messaging");
     return { ok: true };
   });

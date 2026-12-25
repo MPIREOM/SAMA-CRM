@@ -3,6 +3,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { BkAddon, BkBooking, BkBookingAddon, BkRoomType, BkRoom, BkScheduledMessage, BkMessageLog, Json } from "@/lib/database.types";
 import type { ChannelMoney } from "@/lib/booking-engine/channels";
+import { byRoomNo } from "@/lib/booking-engine/groups";
 import type { AddonSelection } from "./types";
 
 // Booking writes always go through the SECURITY DEFINER RPCs with the service
@@ -49,6 +50,8 @@ export type CreateBookingError =
   | "addon_quantity"
   | "channel_required"
   | "channel_total_required"
+  | "rooms_required"
+  | "too_many_rooms"
   | "unknown";
 
 const KNOWN_ERRORS: CreateBookingError[] = [
@@ -67,6 +70,8 @@ const KNOWN_ERRORS: CreateBookingError[] = [
   "addon_quantity",
   "channel_required",
   "channel_total_required",
+  "rooms_required",
+  "too_many_rooms",
 ];
 
 export function mapBookingError(message: string): CreateBookingError {
@@ -80,6 +85,25 @@ export async function createBooking(
   const { data, error } = await admin.rpc("bk_create_booking", { p: input as unknown as Json });
   if (error) return { booking: null, error: mapBookingError(error.message), detail: error.message };
   return { booking: data as unknown as BkBooking, error: null };
+}
+
+export type GroupRoomInput = Pick<CreateBookingInput, "room_type_id" | "adults" | "children" | "bed_preference" | "addons">;
+export type CreateGroupBookingInput = Omit<CreateBookingInput, keyof GroupRoomInput | "room_id"> & { rooms: GroupRoomInput[] };
+
+/** Two or more rooms for one guest: all of them are booked, or none (migration 0021). Rooms come back in order. */
+export async function createGroupBooking(
+  input: CreateGroupBookingInput
+): Promise<{ bookings: BkBooking[]; error: null } | { bookings: null; error: CreateBookingError; detail: string }> {
+  const { data, error } = await createAdminClient().rpc("bk_create_group_booking", { p: input as unknown as Json });
+  if (error) return { bookings: null, error: mapBookingError(error.message), detail: error.message };
+  return { bookings: (data as unknown as { bookings: BkBooking[] }).bookings, error: null };
+}
+
+/** Cancel every room of a group that is still to come, in one go. */
+export async function cancelGroup(groupId: string, reason: string | null): Promise<{ bookings: BkBooking[]; error: null } | { bookings: null; error: string }> {
+  const { data, error } = await createAdminClient().rpc("bk_cancel_group", { p_group_id: groupId, p_reason: reason ?? undefined });
+  if (error) return { bookings: null, error: error.message };
+  return { bookings: data as unknown as BkBooking[], error: null };
 }
 
 export interface CreateChannelBookingInput
@@ -150,9 +174,19 @@ export interface BookingWithRelations extends BkBooking {
   room: BkRoom | null;
   /** Present when loaded through getBookingByRef / getBookingById. */
   addons?: BookingAddonWithAddon[];
+  /** Booked together with other rooms: all rooms of the group in order, this one and cancelled ones included. */
+  group?: BookingWithRelations[];
 }
 
 const BOOKING_SELECT = "*, room_type:bk_room_types(*), room:bk_rooms(*), addons:bk_booking_addons(*, addon:bk_addons(*))";
+
+/** Load the rooms booked together with this one. A booking of one room comes back as it is. */
+async function withGroup(admin: ReturnType<typeof createAdminClient>, booking: BookingWithRelations | null): Promise<BookingWithRelations | null> {
+  if (!booking?.group_id) return booking;
+  const { data, error } = await admin.from("bk_bookings").select(BOOKING_SELECT).eq("group_id", booking.group_id);
+  if (error) throw new Error(`group read failed: ${error.message}`);
+  return { ...booking, group: byRoomNo((data ?? []) as unknown as BookingWithRelations[]) };
+}
 
 export async function getBookingByRef(ref: string): Promise<BookingWithRelations | null> {
   const admin = createAdminClient();
@@ -162,7 +196,7 @@ export async function getBookingByRef(ref: string): Promise<BookingWithRelations
     .eq("ref", ref.trim().toUpperCase())
     .maybeSingle();
   if (error) throw new Error(`booking read failed: ${error.message}`);
-  return (data as unknown as BookingWithRelations) ?? null;
+  return withGroup(admin, (data as unknown as BookingWithRelations) ?? null);
 }
 
 export async function getBookingById(id: string): Promise<BookingWithRelations | null> {
@@ -173,7 +207,7 @@ export async function getBookingById(id: string): Promise<BookingWithRelations |
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`booking read failed: ${error.message}`);
-  return (data as unknown as BookingWithRelations) ?? null;
+  return withGroup(admin, (data as unknown as BookingWithRelations) ?? null);
 }
 
 export async function getBookingMessages(bookingId: string): Promise<{

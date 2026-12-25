@@ -43,6 +43,8 @@ const GRANTS: Record<string, Role[]> = {
   bk_web_available_count: ["authenticated", "service_role"],
   bk_create_booking: ["authenticated", "service_role"],
   bk_cancel_booking: ["authenticated", "service_role"],
+  bk_create_group_booking: ["service_role"],
+  bk_cancel_group: ["service_role"],
   bk_send_at: ["authenticated", "service_role"],
   my_role: ["authenticated", "service_role"],
 };
@@ -540,6 +542,45 @@ function bkCancelBooking(db: Db, a: Args): Row {
   return { ...b };
 }
 
+/** Migration 0021: all rooms or none, tied by group_id (the first room) and group_no. */
+function bkCreateGroupBooking(db: Db, a: Args): Row {
+  const { rooms, room_id: _roomId, ...shared } = (a.p ?? {}) as Args & { rooms?: Args[] };
+  if (!Array.isArray(rooms) || rooms.length < 2) throw invalid("rooms_required");
+  if (rooms.length > Number(db.setting("booking")?.max_rooms ?? 5)) throw invalid("too_many_rooms");
+  const made: string[] = [];
+  try {
+    for (const r of rooms) {
+      const b = bkCreateBooking(db, {
+        p: { ...shared, room_type_id: r.room_type_id, adults: r.adults ?? 2, children: r.children ?? 0, bed_preference: r.bed_preference ?? null, addons: r.addons ?? null },
+      });
+      made.push(b.id as string);
+      db.update("bk_bookings", { group_id: made[0], group_no: made.length }, (row) => row.id === b.id);
+    }
+  } catch (e) {
+    // The transaction rolls back: no room of the group stays.
+    for (const table of ["bk_scheduled_messages", "bk_booking_addons"]) db.delete(table, (row) => made.includes(String(row.booking_id)));
+    db.delete("bk_bookings", (row) => made.includes(String(row.id)));
+    throw e;
+  }
+  const bookings = made.map((id) => ({ ...(db.rows("bk_bookings").find((b) => b.id === id) as Row) }));
+  return { group_id: made[0], ref: bookings[0].ref, contact_id: bookings[0].contact_id, total_omr: bookings.reduce((s, b) => s + Number(b.total_omr), 0), bookings };
+}
+
+function bkCancelGroup(db: Db, a: Args): Row[] {
+  const id = toUuid(a.p_group_id);
+  const open = db
+    .rows("bk_bookings")
+    .filter((b) => id !== null && b.group_id === id && (b.status === "pending" || b.status === "confirmed"))
+    .sort((x, y) => Number(x.group_no) - Number(y.group_no));
+  if (open.length === 0) throw invalid("not_cancellable");
+  const at = new Date().toISOString();
+  for (const b of open) {
+    bkCancelBooking(db, { p_booking_id: b.id, p_reason: a.p_reason, p_actor: a.p_actor });
+    db.update("bk_bookings", { cancelled_at: at }, (row) => row === b);
+  }
+  return open.map((b) => ({ ...b }));
+}
+
 function myRole(db: Db, ctx: RpcContext): string | null {
   if (!ctx.userId) return null;
   const p = db.rows("profiles").find((r) => r.id === ctx.userId);
@@ -607,6 +648,10 @@ export function callRpc(db: Db, ctx: RpcContext, fn: string, args: Args): unknow
       return bkCreateBooking(db, args);
     case "bk_cancel_booking":
       return bkCancelBooking(db, args);
+    case "bk_create_group_booking":
+      return bkCreateGroupBooking(db, args);
+    case "bk_cancel_group":
+      return bkCancelGroup(db, args);
     case "my_role":
       return myRole(db, ctx);
     default:

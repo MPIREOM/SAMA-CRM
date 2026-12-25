@@ -10,7 +10,9 @@ import "server-only";
 //   notifyPendingCancellations()   — cron safety net (/api/cron/dispatch):
 //                                    retries a send that failed
 //
-// A cancellation made by staff in the back office sends nothing.
+// A cancellation made by staff in the back office sends nothing. Rooms of one
+// booking that the guest cancelled in one step share one email, logged on the
+// first of them; a room cancelled later gets an email of its own.
 //
 // bk_message_log is the ledger, as for the new-booking alert (kinds
 // `cancellation` and `staff_cancellation`): an address with a `sent` row is
@@ -22,6 +24,7 @@ import "server-only";
 // ---------------------------------------------------------------------------
 
 import { getBookingById, type BookingWithRelations } from "@/lib/bk/bookings";
+import { cancelledTogether, groupRef } from "@/lib/booking-engine/groups";
 import { getSettings } from "@/lib/bk/settings";
 import type { AllSettings } from "@/lib/bk/types";
 import { logger } from "@/lib/logger";
@@ -97,7 +100,7 @@ async function notifyOne(admin: Admin, audience: Audience, booking: BookingWithR
     const locale = audience === "guest" ? toLocale(booking.preferred_lang) : "en";
     const ctx = buildContext(booking, settings, locale);
     const built = audience === "guest" ? buildCancellation(ctx, locale) : buildStaffCancellation(ctx);
-    const r = await deliver(admin, booking.id, recipients, built, { ref: booking.ref }, {
+    const r = await deliver(admin, booking.id, recipients, built, { ref: groupRef(booking) }, {
       kind,
       idempotencyKey: (to) => `${kind}/${booking.id}/${to.toLowerCase()}`,
     });
@@ -112,8 +115,9 @@ async function notifyOne(admin: Admin, audience: Audience, booking: BookingWithR
 /** Tell the guest and the desk about one booking the guest has cancelled. Never throws. */
 export async function notifyCancellation(bookingId: string): Promise<CancellationResult> {
   try {
-    const [settings, booking] = await Promise.all([getSettings(), getBookingById(bookingId)]);
-    if (!booking || booking.status !== "cancelled") return { guest: "nothing_to_send", desk: "nothing_to_send" };
+    const [settings, asked] = await Promise.all([getSettings(), getBookingById(bookingId)]);
+    if (!asked || asked.status !== "cancelled") return { guest: "nothing_to_send", desk: "nothing_to_send" };
+    const booking: BookingWithRelations = { ...cancelledTogether(asked)[0], group: asked.group };
     const admin = createAdminClient();
     const [guest, desk] = await Promise.all([notifyOne(admin, "guest", booking, settings), notifyOne(admin, "desk", booking, settings)]);
     logger.info(SCOPE, "done", { booking_id: bookingId, ref: booking.ref, guest, desk });

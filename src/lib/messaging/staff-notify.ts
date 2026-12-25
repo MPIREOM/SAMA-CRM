@@ -19,6 +19,7 @@ import "server-only";
 // Two cron callers (Vercel every 15 min, pg_cron every 10 min) coincide twice
 // an hour, so the catch-up first claims a short lock on a bk_settings row.
 // Nothing in here throws: a failed alert must never fail the booking.
+// Several rooms booked together are one alert, logged on the first room.
 //
 // cancellation-notify.ts keeps its own ledger in the same log with the
 // helpers exported below.
@@ -26,6 +27,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBookingById, type BookingWithRelations } from "@/lib/bk/bookings";
+import { groupRef, groupSpeaker, roomsOf } from "@/lib/booking-engine/groups";
 import { getSettings } from "@/lib/bk/settings";
 import type { AllSettings } from "@/lib/bk/types";
 import type { Json } from "@/lib/database.types";
@@ -258,15 +260,17 @@ export async function notifyStaffNewBooking(bookingId: string, opts: { force?: b
     }
 
     const admin = createAdminClient();
-    const booking = await getBookingById(bookingId);
-    if (!booking) return none("booking_not_found");
-
-    const ledger = opts.force ? emptyLedger(false) : ((await readLog(admin, [bookingId])).get(bookingId) ?? emptyLedger(false));
+    const asked = await getBookingById(bookingId);
+    if (!asked) return none("booking_not_found");
+    const [first] = roomsOf(asked);
+    const ledger = opts.force ? emptyLedger(false) : ((await readLog(admin, [first.id])).get(first.id) ?? emptyLedger(false));
+    // Dates and guest come from a room that is still booked, the ledger stays on the first.
+    const booking: BookingWithRelations = asked.group ? { ...(groupSpeaker(asked.group, "confirmation") ?? first), group: asked.group } : asked;
     const recipients = owed(all, ledger);
     const already = all.filter((a) => ledger.delivered.has(a.toLowerCase()));
     if (recipients.length === 0) return { status: "already_sent", recipients: [], delivered: already, error: null };
 
-    const result = await deliver(admin, booking.id, recipients, buildStaffNewBooking(buildContext(booking, settings, "en")), { ref: booking.ref, source: booking.source });
+    const result = await deliver(admin, first.id, recipients, buildStaffNewBooking(buildContext(booking, settings, "en")), { ref: groupRef(booking), source: booking.source });
     const delivered = already.concat(result.sent);
     const status: StaffAlertStatus = result.stubbed && result.sent.length === 0 && result.failed.length === 0 ? "stubbed" : result.failed.length > 0 ? "failed" : "sent";
     logger.info(SCOPE, status, { booking_id: bookingId, ref: booking.ref, recipients, failed: result.failed });
@@ -337,6 +341,7 @@ export async function notifyStaffPendingBookings(now: Date = new Date()): Promis
     const { data, error } = await admin
       .from("bk_bookings")
       .select("id, ref")
+      .or("group_no.is.null,group_no.eq.1") // the first room speaks for the others
       .gte("created_at", new Date(now.getTime() - CATCH_UP_MAX_AGE_MS).toISOString())
       .lte("created_at", new Date(now.getTime() - CATCH_UP_MIN_AGE_MS).toISOString())
       .order("created_at", { ascending: true })

@@ -147,10 +147,14 @@ export async function fillGuestDetails(page: Page, d: GuestDetails): Promise<voi
   await page.getByLabel(/^(Full name|الاسم الكامل)/).fill(d.fullName);
   await page.locator('input[name="phone"]').fill(d.phone ?? "91234567");
   // Room types with a bed choice show a radio group; pick the requested layout (default: the first).
-  const beds = page.locator('input[name="bedPreference"]');
-  if (d.bedPreference !== "skip" && (await beds.count()) > 0) {
-    const target = d.bedPreference ? page.locator(`input[name="bedPreference"][value="${d.bedPreference}"]`) : beds.first();
-    await target.check({ force: true });
+  // One group per room ("bed.0", "bed.1" …) in a booking of several.
+  const groups = page.locator('fieldset:has(input[name^="bed."])');
+  if (d.bedPreference !== "skip") {
+    for (let i = 0; i < (await groups.count()); i++) {
+      const beds = groups.nth(i).locator('input[type="radio"]');
+      const target = d.bedPreference ? groups.nth(i).locator(`input[value="${d.bedPreference}"]`) : beds.first();
+      await target.check({ force: true });
+    }
   }
   // Everything optional waits in one closed line.
   if (d.email || d.specialRequests || d.promoCode) {

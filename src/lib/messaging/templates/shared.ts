@@ -1,8 +1,9 @@
 // Helpers shared by the three template builders.
 import { asBedType, bedLabel } from "@/lib/booking-engine/beds";
 import { formatLongDate } from "@/lib/booking-engine/dates";
-import { formatOmr, nightsBetween } from "@/lib/booking-engine/pricing";
-import type { BookingAddonWithAddon } from "@/lib/bk/bookings";
+import { formatOmr, nightsBetween, roundOmr } from "@/lib/booking-engine/pricing";
+import { countedRooms, groupRef, roomsOf } from "@/lib/booking-engine/groups";
+import type { BookingAddonWithAddon, BookingWithRelations } from "@/lib/bk/bookings";
 import type { Locale, TemplateContext } from "../types";
 import type { Block } from "./email-shell";
 import { cleanParam } from "./whatsapp-bodies";
@@ -38,22 +39,58 @@ function ctxLocale(ctx: TemplateContext): Locale {
   return ctx.booking.preferred_lang === "ar" ? "ar" : "en";
 }
 
+/** The rooms this message is about: one, or every room still booked of a booking of several. */
+export function messageRooms(ctx: TemplateContext): BookingWithRelations[] {
+  return countedRooms(ctx.booking);
+}
+
+/** Booked together with other rooms, whether or not those are still booked. */
+export function isGroup(ctx: TemplateContext): boolean {
+  return roomsOf(ctx.booking).length > 1;
+}
+
+/** "3 rooms" / "3 غرف". */
+export function roomsLabel(count: number, locale: Locale): string {
+  if (locale === "en") return `${count} ${count === 1 ? "room" : "rooms"}`;
+  return count === 1 ? "غرفة واحدة" : count === 2 ? "غرفتان" : `${count} ${count <= 10 ? "غرف" : "غرفة"}`;
+}
+
+/** The room's name, or how many rooms the booking has. */
 export function roomName(ctx: TemplateContext, locale: Locale): string {
-  const rt = ctx.booking.room_type;
+  const rooms = messageRooms(ctx);
+  return rooms.length > 1 ? roomsLabel(rooms.length, locale) : typeName(rooms[0], locale);
+}
+
+/** The name of this one room's type. */
+export function typeName(booking: Pick<BookingWithRelations, "room_type">, locale: Locale): string {
+  const rt = booking.room_type;
   if (!rt) return pick(locale, { en: "Room", ar: "غرفة" });
   return cleanParam(locale === "ar" ? rt.name_ar || rt.name_en : rt.name_en || rt.name_ar);
 }
 
 /** The bed layout the guest chose (twin / king), localised; null when the type has one fixed layout. */
 export function bedChoice(ctx: TemplateContext, locale: Locale): string | null {
-  const bed = asBedType(ctx.booking.bed_preference);
+  return bedOf(ctx.booking, locale);
+}
+
+export function bedOf(booking: Pick<BookingWithRelations, "bed_preference">, locale: Locale): string | null {
+  const bed = asBedType(booking.bed_preference);
   return bed ? bedLabel(bed, locale) : null;
 }
 
-/** Room name plus the chosen bed layout — the WhatsApp {{room}} parameter, so approved bodies need no change. */
+/**
+ * Room name plus the chosen bed layout — the WhatsApp {{room}} parameter, so
+ * approved bodies need no change. Several rooms: "3 rooms: 2 × Chalet +
+ * Deluxe Room — City View · Twin beds".
+ */
 export function roomNameWithBeds(ctx: TemplateContext, locale: Locale): string {
-  const bed = bedChoice(ctx, locale);
-  return cleanParam(bed ? `${roomName(ctx, locale)} · ${bed}` : roomName(ctx, locale));
+  const rooms = messageRooms(ctx);
+  const names = rooms.map((b) => [typeName(b, locale), bedOf(b, locale)].filter(Boolean).join(" · "));
+  if (rooms.length === 1) return cleanParam(names[0]);
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const parts = Array.from(counts, ([name, count]) => (count > 1 ? `${count} × ${name}` : name));
+  return cleanParam(`${roomsLabel(rooms.length, locale)}: ${parts.join(" + ")}`);
 }
 
 export function nightsOf(ctx: TemplateContext): number {
@@ -141,7 +178,31 @@ export function emailFooter(ctx: TemplateContext, locale: Locale): string[] {
 
 /** Add-on rows that still count (cancelled ones disappear from every email). */
 export function bookingAddons(ctx: TemplateContext): BookingAddonWithAddon[] {
-  return (ctx.booking.addons ?? []).filter((a) => a.status !== "cancelled");
+  return messageRooms(ctx).flatMap((b) => b.addons ?? []).filter((a) => a.status !== "cancelled");
+}
+
+/** An add-on as the messages list it: the same meal in several rooms is one line. */
+export interface AddonLine {
+  row: BookingAddonWithAddon;
+  nights: number;
+  /** How many rooms have it; 0 in a booking of one room. */
+  rooms: number;
+  total: number;
+}
+
+export function addonLines(rooms: BookingWithRelations[], keep: (row: BookingAddonWithAddon) => boolean = (r) => r.status !== "cancelled"): AddonLine[] {
+  const lines = new Map<string, AddonLine>();
+  for (const b of rooms) {
+    const nights = b.nights && b.nights > 0 ? b.nights : nightsBetween(b.check_in, b.check_out);
+    for (const row of (b.addons ?? []).filter(keep)) {
+      const nightly = row.addon?.unit === "per_night";
+      const key = nightly ? [row.addon_id, row.quantity, row.status, row.taxable, nights, row.note ?? ""].join("|") : row.id;
+      const seen = lines.get(key);
+      if (seen) lines.set(key, { ...seen, rooms: seen.rooms + 1, total: roundOmr(seen.total + Number(row.total_omr)) });
+      else lines.set(key, { row, nights, rooms: rooms.length > 1 && nightly ? 1 : 0, total: Number(row.total_omr) });
+    }
+  }
+  return Array.from(lines.values());
 }
 
 export function addonName(row: BookingAddonWithAddon, locale: Locale): string {
@@ -150,18 +211,18 @@ export function addonName(row: BookingAddonWithAddon, locale: Locale): string {
   return cleanParam(locale === "ar" ? a.name_ar || a.name_en : a.name_en || a.name_ar);
 }
 
-/** "APEX Zipline × 2"; per-night lines (meals) name the nights instead: "Breakfast · 2 nights". */
-export function addonQuantityLabel(row: BookingAddonWithAddon, nights: number, locale: Locale): string {
+/** "APEX Zipline × 2"; per-night lines (meals) name the nights instead: "Breakfast · 2 nights", "Breakfast · 3 rooms, 2 nights". */
+export function addonQuantityLabel({ row, nights, rooms }: Omit<AddonLine, "total">, locale: Locale): string {
   const name = addonName(row, locale);
   const qty = Number(row.quantity);
   const counted = `${name} × ${qty}`;
-  return row.addon?.unit === "per_night" ? `${qty > 1 ? counted : name} · ${nightsLabel(nights, locale)}` : counted;
+  return row.addon?.unit === "per_night" ? `${qty > 1 ? counted : name} · ${rooms > 0 ? `${roomsLabel(rooms, locale)}${pick(locale, { en: ", ", ar: "، " })}` : ""}${nightsLabel(nights, locale)}` : counted;
 }
 
 /** The quantity label (+ " — note" when the guest left one). */
-export function addonLineLabel(row: BookingAddonWithAddon, nights: number, locale: Locale, withNote = true): string {
-  const base = addonQuantityLabel(row, nights, locale);
-  const note = withNote && row.note ? cleanParam(row.note) : "";
+export function addonLineLabel(line: Omit<AddonLine, "total">, locale: Locale, withNote = true): string {
+  const base = addonQuantityLabel(line, locale);
+  const note = withNote && line.row.note ? cleanParam(line.row.note) : "";
   return note ? `${base} — ${note}` : base;
 }
 
@@ -171,27 +232,29 @@ export function hasTransferUp(ctx: TemplateContext): boolean {
 
 /** Taxable add-on lines (meals, transfers): they go above the tax lines, which already count them. */
 export function taxedAddonItemRows(ctx: TemplateContext, locale: Locale): { label: string; value: string }[] {
-  return bookingAddons(ctx)
-    .filter((r) => r.taxable)
-    .map((r) => ({ label: addonLineLabel(r, nightsOf(ctx), locale), value: `OMR ${formatOmr(Number(r.total_omr))}` }));
+  return addonLines(messageRooms(ctx))
+    .filter((l) => l.row.taxable)
+    .map((l) => ({ label: addonLineLabel(l, locale), value: `OMR ${formatOmr(l.total)}` }));
 }
 
 /** Untaxed add-on lines + subtotal, after the tax lines (empty when there are none). */
 export function addonItemRows(ctx: TemplateContext, locale: Locale): { label: string; value: string }[] {
-  const rows = bookingAddons(ctx).filter((r) => !r.taxable);
-  if (rows.length === 0) return [];
+  const lines = addonLines(messageRooms(ctx)).filter((l) => !l.row.taxable);
+  if (lines.length === 0) return [];
   return [
-    ...rows.map((r) => ({ label: addonLineLabel(r, nightsOf(ctx), locale), value: `OMR ${formatOmr(Number(r.total_omr))}` })),
+    ...lines.map((l) => ({ label: addonLineLabel(l, locale), value: `OMR ${formatOmr(l.total)}` })),
     {
       label: pick(locale, { en: "Add-ons (paid at the hotel)", ar: "الخدمات الإضافية (تُدفع في الفندق)" }),
-      value: `OMR ${formatOmr(rows.reduce((s, r) => s + Number(r.total_omr), 0))}`,
+      value: `OMR ${formatOmr(lines.reduce((s, l) => s + l.total, 0))}`,
     },
   ];
 }
 
 /** One row per booked meal with its serving time (the add-on's tagline): "Breakfast: 7 AM to 10 AM at Sama Restaurant". */
 export function mealRows(ctx: TemplateContext, locale: Locale): { label: string; value: string }[] {
-  return bookingAddons(ctx).flatMap((r) => {
+  // Several rooms with breakfast: its hours once.
+  const meals = bookingAddons(ctx).filter((r, i, all) => all.findIndex((x) => x.addon_id === r.addon_id) === i);
+  return meals.flatMap((r) => {
     const tagline = r.addon?.kind === "meal" ? pick(locale, { en: r.addon.tagline_en ?? "", ar: r.addon.tagline_ar ?? r.addon.tagline_en ?? "" }) : "";
     return tagline ? [{ label: addonName(r, locale), value: cleanParam(tagline) }] : [];
   });
@@ -199,11 +262,11 @@ export function mealRows(ctx: TemplateContext, locale: Locale): { label: string;
 
 /** One "Add-ons" row for the booking summary: "APEX Zipline × 2 · 4WD transfer up × 1". */
 export function addonSummaryRow(ctx: TemplateContext, locale: Locale): { label: string; value: string } | null {
-  const rows = bookingAddons(ctx);
-  if (rows.length === 0) return null;
+  const lines = addonLines(messageRooms(ctx));
+  if (lines.length === 0) return null;
   return {
     label: pick(locale, { en: "Add-ons", ar: "الخدمات الإضافية" }),
-    value: rows.map((r) => addonLineLabel(r, nightsOf(ctx), locale, false)).join(" · "),
+    value: lines.map((l) => addonLineLabel(l, locale, false)).join(" · "),
   };
 }
 
@@ -215,9 +278,13 @@ export function transferUpLine(locale: Locale): string {
   });
 }
 
-/** "2 adults, 1 child". */
+/** "2 adults, 1 child", of all rooms together. */
 export function guestsLine(ctx: TemplateContext, locale: Locale): string {
-  const b = ctx.booking;
+  const rooms = messageRooms(ctx);
+  return peopleLine({ adults: rooms.reduce((s, b) => s + b.adults, 0), children: rooms.reduce((s, b) => s + b.children, 0) }, locale);
+}
+
+export function peopleLine(b: { adults: number; children: number }, locale: Locale): string {
   return pick(locale, {
     en: `${b.adults} ${b.adults === 1 ? "adult" : "adults"}${b.children > 0 ? `, ${b.children} ${b.children === 1 ? "child" : "children"}` : ""}`,
     ar: `${b.adults} ${b.adults === 1 ? "بالغ" : "بالغين"}${b.children > 0 ? `، ${b.children} ${b.children === 1 ? "طفل" : "أطفال"}` : ""}`,
@@ -231,11 +298,6 @@ export function bookingSummaryRows(
 ): { label: string; value: string; sub?: string; ltr?: boolean }[] {
   const b = ctx.booking;
   const times = ctx.settings.times;
-  const chosen = bedChoice(ctx, locale);
-  const bed = chosen && locale === "en" ? chosen.charAt(0).toLowerCase() + chosen.slice(1) : chosen;
-  // "Deluxe Room — Mountain & Sunset View" reads as a name and a second line.
-  const [room, ...view] = roomName(ctx, locale).split(" — ");
-  const roomSub = [view.join(" — "), bed].filter(Boolean).join(pick(locale, { en: ", ", ar: "، " }));
   return [
     {
       label: pick(locale, { en: "Check-in", ar: "تسجيل الوصول" }),
@@ -250,8 +312,29 @@ export function bookingSummaryRows(
         ar: `حتى الساعة ${friendlyTime(times.check_out, "ar")} · ${nightsLabel(nightsOf(ctx), "ar")}`,
       }),
     },
-    { label: pick(locale, { en: "Room", ar: "الغرفة" }), value: room, ...(roomSub ? { sub: roomSub } : {}) },
+    ...roomRows(messageRooms(ctx), b, locale),
     { label: pick(locale, { en: "Guests", ar: "الضيوف" }), value: guestsLine(ctx, locale), sub: guestName(ctx) },
-    { label: pick(locale, { en: "Reference", ar: "رقم الحجز" }), value: b.ref, ltr: true },
+    { label: pick(locale, { en: "Reference", ar: "رقم الحجز" }), value: groupRef(b), ltr: true },
   ];
+}
+
+/** One row per room: its name, then the view and beds; of several rooms also who sleeps there. */
+export function roomRows(rooms: BookingWithRelations[], stay: { check_in: string; check_out: string }, locale: Locale): { label: string; value: string; sub?: string }[] {
+  return rooms.map((b) => {
+    const chosen = bedOf(b, locale);
+    const bed = chosen && locale === "en" ? chosen.charAt(0).toLowerCase() + chosen.slice(1) : chosen;
+    // "Deluxe Room — Mountain & Sunset View" reads as a name and a second line.
+    const [room, ...view] = typeName(b, locale).split(" — ");
+    // Staff can move one room to other dates: that room then says its own.
+    const moved = b.check_in !== stay.check_in || b.check_out !== stay.check_out;
+    const sub = [
+      [view.join(" — "), bed].filter(Boolean).join(pick(locale, { en: ", ", ar: "، " })),
+      ...(rooms.length > 1 ? [peopleLine(b, locale)] : []),
+      ...(moved ? [`${longDate(b.check_in, locale)} – ${longDate(b.check_out, locale)}`] : []),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const label = pick(locale, { en: "Room", ar: "الغرفة" });
+    return { label: rooms.length > 1 ? `${label} ${Number(b.group_no ?? 1)}` : label, value: room, ...(sub ? { sub } : {}) };
+  });
 }

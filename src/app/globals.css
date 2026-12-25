@@ -420,6 +420,10 @@
   .g-icon.g-icon-light {
     background-color: rgba(247, 243, 236, 0.14);
   }
+  /* Beside a line of text: take this one out. */
+  .g-icon.g-icon-quiet {
+    @apply bg-paper-300 text-ink;
+  }
   .g-icon.g-icon-light:focus-visible {
     outline-color: theme("colors.gold.500");
   }
@@ -644,6 +648,9 @@
   }
   [dir="rtl"] .g-toggle {
     @apply font-display-ar text-lg font-bold;
+  }
+  .g-toggle.g-toggle-sm {
+    @apply min-h-[46px] min-w-0 px-4 text-lg;
   }
   .g-toggle[data-dn] {
     background-color: theme("colors.gold.200");

@@ -17,11 +17,13 @@ import {
 // how many, the guest's note and where the request stands. Transfers restate
 // the checkpoint instruction so nobody drives a 2WD up the mountain. "Paid at
 // the hotel" is already on the price panel's add-on subtotal, so it is not
-// repeated here.
+// repeated here. In a booking of several rooms the same meal in several rooms is
+// one entry with the rooms named.
 
-export async function BookingAddons({ addons, nights, locale, className }: { addons: BookingAddonRow[]; nights: number; locale: Locale; className?: string }) {
+export async function BookingAddons({ rooms, locale, className }: { rooms: AddonRoom[]; locale: Locale; className?: string }) {
   const [t, tc] = await Promise.all([getTranslations("addons"), getTranslations("common")]);
-  if (addons.length === 0) return null;
+  const entries = joinSame(rooms);
+  if (entries.length === 0) return null;
 
   return (
     <section className={cn("g-card p-6 sm:p-8", className)} aria-labelledby="booking-addons">
@@ -30,20 +32,22 @@ export async function BookingAddons({ addons, nights, locale, className }: { add
       </h2>
       <p className="g-body mt-2">{t("yourAddonsHint")}</p>
       <ul className="mt-6 border-b border-ink-line">
-        {addons.map((row) => {
+        {entries.map(({ row, nights, roomNos, total }) => {
           const status = asAddonStatus(row.status);
           const addon = row.addon ? localizeAddon(row.addon, locale) : null;
           const name = addon?.name ?? row.addon_id;
           const cancelled = status === "cancelled";
           const qty = Number(row.quantity);
           const counted = t("priceLine", { name, qty: n(qty) });
-          const label = addon?.unit === "per_night" ? t("priceLineNights", { name: qty > 1 ? counted : name, nights: tc("nights", { count: nights, n: n(nights) }) }) : counted;
+          const nightsText = tc("nights", { count: nights, n: n(nights) });
+          const span = rooms.length > 1 ? t("roomsNights", { rooms: tc("rooms", { count: roomNos.length, n: n(roomNos.length) }), nights: nightsText }) : nightsText;
+          const label = addon?.unit === "per_night" ? t("priceLineNights", { name: qty > 1 ? counted : name, nights: span }) : counted;
           return (
             <li key={row.id} className={cn("border-t border-ink-line py-5", cancelled && "opacity-60")}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <p className="font-semibold text-ink">{label}</p>
                 <p dir="ltr" className="g-price text-lg">
-                  {tc("omrAmount", { amount: formatOmr(Number(row.total_omr)) })}
+                  {tc("omrAmount", { amount: formatOmr(total) })}
                 </p>
               </div>
               {addon && (
@@ -51,6 +55,9 @@ export async function BookingAddons({ addons, nights, locale, className }: { add
                   {tc("omrAmount", { amount: formatRate(Number(row.unit_price_omr)) })} {t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}
                   {row.taxable && ` · ${t("beforeTaxes")}`}
                 </p>
+              )}
+              {addon?.kind === "meal" && roomNos.length < rooms.length && (
+                <p className="g-small mt-0.5 text-xs">{t("forRooms", { count: roomNos.length, list: roomNos.map(n).join(locale === "ar" ? "، " : ", ") })}</p>
               )}
               {addon?.kind === "meal" && addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
               {row.note && (
@@ -67,6 +74,28 @@ export async function BookingAddons({ addons, nights, locale, className }: { add
       </ul>
     </section>
   );
+}
+
+export interface AddonRoom {
+  addons?: BookingAddonRow[];
+  nights: number | null;
+  group_no?: number | null;
+}
+
+/** The same extra, asked for in several rooms and equally far along, as one entry. */
+function joinSame(rooms: AddonRoom[]): { row: BookingAddonRow; nights: number; roomNos: number[]; total: number }[] {
+  const out = new Map<string, { row: BookingAddonRow; nights: number; roomNos: number[]; total: number }>();
+  rooms.forEach((room, i) => {
+    for (const row of room.addons ?? []) {
+      const nights = Number(room.nights);
+      const no = Number(room.group_no ?? i + 1);
+      const key = row.addon?.kind === "meal" ? [row.addon_id, row.status, row.quantity, nights, row.note ?? ""].join("|") : row.id;
+      const seen = out.get(key);
+      if (seen) out.set(key, { ...seen, roomNos: [...seen.roomNos, no], total: seen.total + Number(row.total_omr) });
+      else out.set(key, { row, nights, roomNos: [no], total: Number(row.total_omr) });
+    }
+  });
+  return Array.from(out.values());
 }
 
 function statusClass(status: ReturnType<typeof asAddonStatus>): string {

@@ -1,5 +1,5 @@
 // Tiny in-memory stand-in for the Supabase service-role client, covering the
-// query shapes the dispatcher uses (select/update/insert with eq/in/lte/gte/lt/is,
+// query shapes the dispatcher uses (select/update/insert with eq/in/lte/gte/lt/is/or,
 // order, limit, select-after-update, maybeSingle). Unknown tables read as
 // empty. Enough to exercise the lock → send → log → status pipeline without a
 // database.
@@ -83,6 +83,12 @@ class Query implements PromiseLike<Result> {
   }
   is(col: string, val: null | boolean): this {
     this.filters.push((r) => (val === null ? r[col] === null || r[col] === undefined : r[col] === val));
+    return this;
+  }
+  /** PostgREST's `a.is.null,a.eq.1`: only `is.null` and `eq`. */
+  or(expr: string): this {
+    const parts = expr.split(",").map((part) => part.split("."));
+    this.filters.push((r) => parts.some(([col, op, val]) => (op === "is" ? r[col] === null || r[col] === undefined : String(r[col]) === val)));
     return this;
   }
   order(col: string, opts?: { ascending?: boolean }): this {

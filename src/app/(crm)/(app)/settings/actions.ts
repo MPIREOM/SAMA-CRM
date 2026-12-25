@@ -6,6 +6,7 @@ import { requireStaff, ADMIN_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
 import { getSettings, updateSetting } from "@/lib/bk/settings";
 import { muscatToday } from "@/lib/booking-engine/dates";
+import { MAX_ROOMS_CEILING } from "@/lib/booking-engine/groups";
 import type { AllSettings } from "@/lib/bk/types";
 import { normalizePhone } from "@/lib/phone";
 import { runAction } from "@/components/admin/server";
@@ -50,6 +51,7 @@ const SCHEMAS = {
   booking: z.object({
     max_nights: z.number().int().min(1).max(365),
     max_advance_days: z.number().int().min(1).max(1095),
+    max_rooms: z.number().int().min(1).max(MAX_ROOMS_CEILING),
     extra_bed_omr: z.number().min(0).max(1000),
     child_free_under: z.number().int().min(0).max(18),
     rate_limit_per_min: z.number().int().min(1).max(1000),

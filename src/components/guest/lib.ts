@@ -1,7 +1,7 @@
 import { bedChoiceText, cleanBedOptions, type BedType } from "@/lib/booking-engine/beds";
 import type { BkAddon, BkBookingAddon, BkRoomType } from "@/lib/database.types";
 import type { Locale } from "@/i18n/routing";
-import type { TaxSettings } from "@/lib/booking-engine/pricing";
+import { roundOmr, type TaxSettings } from "@/lib/booking-engine/pricing";
 import type { QuoteAddonLine } from "@/lib/bk/types";
 import { hoursUntilCheckIn, muscatDateTime } from "@/lib/booking-engine/dates";
 
@@ -164,6 +164,8 @@ export interface AddonPriceLine {
   quantity: number;
   /** Set on per-night lines (meals): how many nights the total covers. */
   nights?: number;
+  /** Set on meals of a booking of several rooms: how many rooms have it. */
+  rooms?: number;
   /** Priced before taxes: listed above the tax lines, which already count it. */
   taxable?: boolean;
   total: number;
@@ -183,6 +185,26 @@ export function quoteAddonLines(addons: QuoteAddonLine[], locale: Locale, nights
     }));
 }
 
+/** The rooms' lines as one list: the same extra in several rooms is one line with the sum. */
+function joinRooms(rooms: AddonPriceLine[][], keyOf: (a: AddonPriceLine) => string = (a) => a.key): AddonPriceLine[] {
+  if (rooms.length <= 1) return rooms[0] ?? [];
+  const lines = new Map<string, AddonPriceLine>();
+  for (const line of rooms.flat()) {
+    const key = keyOf(line);
+    const seen = lines.get(key);
+    if (!seen) lines.set(key, line.nights ? { ...line, rooms: 1 } : { ...line });
+    // Per-night lines count rooms, everything else counts pieces.
+    else if (seen.rooms) lines.set(key, { ...seen, rooms: seen.rooms + 1, total: roundOmr(seen.total + line.total) });
+    else lines.set(key, { ...seen, quantity: seen.quantity + line.quantity, total: roundOmr(seen.total + line.total) });
+  }
+  return Array.from(lines.values());
+}
+
+/** Add-on lines of the live quotes of every room in one booking. */
+export function groupAddonLines(rooms: QuoteAddonLine[][], locale: Locale, nights?: number): AddonPriceLine[] {
+  return joinRooms(rooms.map((addons) => quoteAddonLines(addons, locale, nights)));
+}
+
 export type BookingAddonRow = BkBookingAddon & { addon: BkAddon | null };
 
 /** Add-on rows of a stored booking that still count towards the bill. */
@@ -200,6 +222,14 @@ export function bookingAddonLines(addons: BookingAddonRow[] | undefined | null, 
     ...(a.taxable ? { taxable: true } : {}),
     total: Number(a.total_omr),
   }));
+}
+
+/** The same for stored bookings: an extra of several rooms is one line, unless its nights or quantity differ. */
+export function groupBookingAddonLines(bookings: { addons?: BookingAddonRow[]; nights: number | null }[], locale: Locale): AddonPriceLine[] {
+  return joinRooms(
+    bookings.map((b) => bookingAddonLines(b.addons, locale, Number(b.nights))),
+    (a) => [a.name, a.nights ?? 0, a.nights ? a.quantity : 0, a.taxable ? 1 : 0].join("|")
+  );
 }
 
 export function hasAddon(addons: BookingAddonRow[] | undefined | null, slug: string): boolean {

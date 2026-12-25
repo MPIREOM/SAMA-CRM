@@ -226,6 +226,8 @@ export type Database = {
           channel?: string | null
           channel_ref?: string | null
           channel_total_omr?: number | null
+          group_id?: string | null
+          group_no?: number | null
           check_in: string
           check_out: string
           checked_in_at: string | null
@@ -267,6 +269,8 @@ export type Database = {
           channel?: string | null
           channel_ref?: string | null
           channel_total_omr?: number | null
+          group_id?: string | null
+          group_no?: number | null
           check_in: string
           check_out: string
           checked_in_at?: string | null
@@ -308,6 +312,8 @@ export type Database = {
           channel?: string | null
           channel_ref?: string | null
           channel_total_omr?: number | null
+          group_id?: string | null
+          group_no?: number | null
           check_in?: string
           check_out?: string
           checked_in_at?: string | null
@@ -1134,6 +1140,11 @@ export type Database = {
       }
       bk_create_booking: { Args: { p: Json }; Returns: Json }
       bk_create_channel_booking: { Args: { p: Json }; Returns: Json }
+      bk_create_group_booking: { Args: { p: Json }; Returns: Json }
+      bk_cancel_group: {
+        Args: { p_group_id: string; p_reason?: string; p_actor?: string }
+        Returns: Json
+      }
       bk_effective_rate: {
         Args: { p_date: string; p_room_type_id: string }
         Returns: number

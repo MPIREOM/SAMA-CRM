@@ -21,15 +21,23 @@ const contactSchema = z.object({
   promoCode: text(30),
 });
 
+/** Kept per booking: one room under its own name, several under all their names. */
 const roomSchema = z.object({
-  bedPreference: z.enum(["twin", "king", ""]).catch(""),
+  beds: z.array(z.enum(["twin", "king", ""])).catch([]),
   specialRequests: text(500),
   addons: z
-    .record(z.string().regex(ADDON_SLUG_RE), z.object({ quantity: z.number().int().min(0).max(ADDON_QUANTITY_HARD_MAX), note: z.string().max(ADDON_NOTE_MAX) }))
+    .record(
+      z.string().regex(ADDON_SLUG_RE),
+      z.object({
+        quantity: z.number().int().min(0).max(ADDON_QUANTITY_HARD_MAX),
+        note: z.string().max(ADDON_NOTE_MAX),
+        without: z.array(z.number().int().min(0)).optional(),
+      }),
+    )
     .catch({}),
 });
 
-const draftSchema = z.object({ contact: contactSchema, rooms: z.record(z.string(), roomSchema).catch({}) });
+const draftSchema = z.object({ contact: contactSchema, last: z.string().optional().catch(undefined), rooms: z.record(z.string(), roomSchema).catch({}) });
 type Draft = z.infer<typeof draftSchema>;
 
 export type RoomDraft = z.infer<typeof contactSchema> & z.infer<typeof roomSchema>;
@@ -43,19 +51,37 @@ function read(): Draft | null {
   }
 }
 
-/** The contact details typed on any room, with the bed, requests and extras chosen on this one. */
-export function loadBookingDraft(slug: string): RoomDraft | null {
+/**
+ * The contact details typed on any room, with the beds, requests and extras
+ * chosen for these rooms. When a room was just added or taken out, the rest
+ * comes from the booking it grew out of (the one saved last).
+ */
+export function loadBookingDraft(slugs: string[]): RoomDraft | null {
   const draft = read();
   if (!draft) return null;
-  return { ...draft.contact, ...(draft.rooms[slug] ?? { bedPreference: "", specialRequests: "", addons: {} }) };
+  const own = draft.rooms[slugs.join("~")];
+  if (own) return { ...draft.contact, ...own };
+  const last = draft.last ? draft.rooms[draft.last] : undefined;
+  const lastSlugs = draft.last?.split("~") ?? [];
+  if (!last || !lastSlugs.some((s) => slugs.includes(s))) return { ...draft.contact, beds: [], specialRequests: "", addons: {} };
+  // Beds follow their room type, each used once.
+  const pool = lastSlugs.map((slug, i) => ({ slug, bed: last.beds[i] ?? ("" as const) }));
+  const beds = slugs.map((slug) => {
+    const at = pool.findIndex((p) => p.slug === slug);
+    return at === -1 ? ("" as const) : pool.splice(at, 1)[0].bed;
+  });
+  const addons = Object.fromEntries(Object.entries(last.addons).map(([k, a]) => [k, { ...a, without: [] }]));
+  return { ...draft.contact, beds, specialRequests: last.specialRequests, addons };
 }
 
-export function saveBookingDraft(slug: string, d: Omit<RoomDraft, "addons">, addons: AddonSelectionMap): void {
+export function saveBookingDraft(slugs: string[], d: Omit<RoomDraft, "addons">, addons: AddonSelectionMap): void {
   try {
-    const { fullName, email, countryCode, phone, promoCode, bedPreference, specialRequests } = d;
+    const { fullName, email, countryCode, phone, promoCode, beds, specialRequests } = d;
+    const key = slugs.join("~");
     const draft: Draft = {
       contact: { fullName, email, countryCode, phone, promoCode },
-      rooms: { ...read()?.rooms, [slug]: { bedPreference, specialRequests, addons } },
+      last: key,
+      rooms: { ...read()?.rooms, [key]: { beds, specialRequests, addons } },
     };
     sessionStorage.setItem(KEY, JSON.stringify(draft));
   } catch {

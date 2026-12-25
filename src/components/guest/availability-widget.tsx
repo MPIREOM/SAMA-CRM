@@ -23,6 +23,8 @@ export interface AvailabilityWidgetProps {
   today: string;
   maxNights: number;
   maxAdvanceDays: number;
+  /** One booking may hold more rooms (Settings): the guest limit then says so. */
+  severalRooms: boolean;
   checkInTime: string;
   checkOutTime: string;
   initial?: Partial<SearchQuery>;
@@ -39,6 +41,7 @@ export function AvailabilityWidget({
   today: serverToday,
   maxNights,
   maxAdvanceDays,
+  severalRooms,
   checkInTime,
   checkOutTime,
   initial,
@@ -139,7 +142,7 @@ export function AvailabilityWidget({
 
         <p className="flex min-h-11 items-center justify-between gap-4 border-t border-ink-line px-5 py-1.5 text-sm text-ink-mute sm:px-6">
           <span role="status" className={cn(limit && "font-semibold text-gold-800")}>
-            {limit ? t(limit === "max" ? "limitMax" : "limitMin") : nights >= maxNights ? t("maxNights", { n: n(maxNights) }) : t("dateHint", { time: checkInTime, time2: checkOutTime })}
+            {limit ? t(limit === "max" ? (severalRooms ? "limitMaxRooms" : "limitMax") : "limitMin") : nights >= maxNights ? t("maxNights", { n: n(maxNights) }) : t("dateHint", { time: checkInTime, time2: checkOutTime })}
           </span>
           <span className="shrink-0 tabular-nums" aria-live="polite">
             {t("nights", { count: nights, n: n(nights) })}

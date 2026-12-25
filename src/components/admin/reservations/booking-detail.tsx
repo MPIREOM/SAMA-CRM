@@ -17,6 +17,7 @@ import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import type { BkAuditLog, BkMessageLog, BkScheduledMessage, Role } from "@/lib/database.types";
 import type { BookingWithRelations } from "@/lib/bk/bookings";
+import { isLiveRoom } from "@/lib/booking-engine/groups";
 import { bookingRounding, nightsBetween } from "@/lib/booking-engine/pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -121,6 +122,15 @@ const STR = {
   needsRoom: { en: "Assign a room before checking in.", ar: "خصّص غرفة قبل تسجيل الوصول." },
   promo: { en: "Promo code", ar: "رمز الخصم" },
   addons: { en: "Add-ons", ar: "الإضافات" },
+  groupBlock: { en: "Booked together", ar: "غرف في حجز واحد" },
+  groupHint: {
+    en: "The guest knows this booking by the first reference. Each room is checked in, moved or cancelled on its own.",
+    ar: "يعرف النزيل هذا الحجز بالرقم الأول. لكل غرفة تسجيل وصولها وتعديلها وإلغاؤها على حدة.",
+  },
+  groupTotal: { en: "Total of the rooms still booked", ar: "إجمالي الغرف المحجوزة" },
+  openRoom: { en: "Open", ar: "فتح" },
+  thisRoom: { en: "this page", ar: "هذه الصفحة" },
+  withGroup: { en: "Sent with the other rooms of this booking", ar: "أُرسلت مع بقية غرف هذا الحجز" },
 } satisfies Strings;
 
 type Money = Pick<
@@ -247,6 +257,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
   }
 
   const nights = nightsBetween(booking.check_in, booking.check_out);
+  const group = booking.group ?? [];
   const rounding = bookingRounding(booking);
   const nightly = Array.isArray(booking.nightly_rates)
     ? (booking.nightly_rates as { date?: string; rate?: number | string }[])
@@ -330,6 +341,43 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
         )}
         {canCheckIn && !booking.room_id && <p className="self-center text-xs text-maroon-400">{STR.needsRoom[lang]}</p>}
       </div>
+
+      {group.length > 1 && (
+        <Card className="mb-6" data-testid="booking-group">
+          <CardHeader>
+            <CardTitle>{STR.groupBlock[lang]}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-xs text-maroon-400">{STR.groupHint[lang]}</p>
+            <ul className="divide-y divide-maroon-100">
+              {group.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <span className="font-semibold text-maroon-900" dir="ltr">
+                    {r.ref}
+                  </span>
+                  <span className="text-maroon-600">
+                    {COMMON.room[lang]} {Number(r.group_no ?? 1)} · {localName(r.room_type, lang)}
+                    {r.room?.room_number ? ` · ${r.room.room_number}` : ""}
+                  </span>
+                  <Badge variant={statusVariant(r.status)}>{statusLabel(r.status, lang)}</Badge>
+                  <span className="ms-auto text-maroon-700">{fmtTotal(Number(r.total_omr), lang)}</span>
+                  {r.id === booking.id ? (
+                    <span className="text-xs text-maroon-400">{STR.thisRoom[lang]}</span>
+                  ) : (
+                    <Link href={`/reservations/${r.id}`} className="text-xs font-semibold text-maroon-500 hover:underline">
+                      {STR.openRoom[lang]} →
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="flex justify-between border-t border-maroon-200 pt-2 font-extrabold text-maroon-900">
+              <span>{STR.groupTotal[lang]}</span>
+              <span>{fmtTotal(group.filter(isLiveRoom).reduce((s, r) => s + Number(r.total_omr), 0), lang)}</span>
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Guest */}
@@ -618,7 +666,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
                           {m.attempts} {STR.attempts[lang]}
                         </span>
                       )}
-                      {m.last_error && <span className="basis-full text-xs text-crimson-700">{m.last_error}</span>}
+                      {m.last_error && <span className={m.last_error === "sent_with_group" ? "basis-full text-xs text-maroon-400" : "basis-full text-xs text-crimson-700"}>{m.last_error === "sent_with_group" ? STR.withGroup[lang] : m.last_error}</span>}
                     </li>
                   ))}
                 </ul>

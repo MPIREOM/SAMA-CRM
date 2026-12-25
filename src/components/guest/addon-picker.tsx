@@ -7,16 +7,26 @@ import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
 import { Stepper } from "./stepper";
-import { ADDON_NOTE_MAX, addonFieldName } from "./schemas";
+import { ADDON_NOTE_MAX } from "./schemas";
 
 // Inside the booking form's "Meals and extras" line: one hairline row per active add-on with a − / +
 // quantity stepper and, once something is selected, a short note field
-// (preferred day, arrival time …). The parent owns the state and re-quotes on
-// change; hidden inputs carry the selection into the server action.
+// (preferred day, arrival time …). The parent owns the state, re-quotes on
+// change and sends the selection. With several rooms a meal is added to every
+// room; the numbers under it take single rooms out again.
 
 export interface AddonChoice {
   quantity: number;
   note: string;
+  /** Rooms (from 0) that go without this meal; only for bookings of several rooms. */
+  without?: number[];
+}
+
+/** The rooms that get this extra: a meal every room but those taken out, anything else the first room, for the whole booking. */
+export function roomsWith(addon: Pick<LocalizedAddon, "kind">, choice: AddonChoice | undefined, roomCount: number): number[] {
+  if (!choice || choice.quantity <= 0) return [];
+  if (addon.kind !== "meal") return [0];
+  return Array.from({ length: roomCount }, (_, i) => i).filter((i) => !choice.without?.includes(i));
 }
 
 export type AddonSelectionMap = Record<string, AddonChoice>;
@@ -24,6 +34,7 @@ export type AddonSelectionMap = Record<string, AddonChoice>;
 export function AddonPicker({
   addons,
   nights,
+  roomCount = 1,
   selection,
   onChange,
   errors,
@@ -31,12 +42,14 @@ export function AddonPicker({
   addons: LocalizedAddon[];
   /** Length of the stay: per-night add-ons (meals) are charged for every night. */
   nights: number;
+  roomCount?: number;
   selection: AddonSelectionMap;
   onChange: (slug: string, choice: AddonChoice) => void;
   errors?: Record<string, string>;
 }) {
   const t = useTranslations("addons");
   const tc = useTranslations("common");
+  const tr = useTranslations("booking");
   const uid = useId();
   if (addons.length === 0) return null;
 
@@ -51,8 +64,17 @@ export function AddonPicker({
           const qtyId = `${uid}-${addon.slug}-qty`;
           const noteError = errors?.[addon.slug];
           const perNight = addon.unit === "per_night";
+          const perRoom = addon.kind === "meal" && roomCount > 1;
+          const inRooms = roomsWith(addon, choice, roomCount);
+          const times = perRoom ? (selected ? inRooms.length : roomCount) : 1;
           const nightsText = tc("nights", { count: nights, n: n(nights) });
-          const lineTotal = formatRate(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1));
+          const roomsText = perRoom ? `${tc("rooms", { count: times, n: n(times) })}, ` : "";
+          const lineTotal = formatRate(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1) * times);
+          const toggleRoom = (i: number) => {
+            const without = inRooms.includes(i) ? [...(choice.without ?? []), i] : (choice.without ?? []).filter((x) => x !== i);
+            // The last room taken out takes the meal out.
+            onChange(addon.slug, without.length >= roomCount ? { ...choice, quantity: 0, without: [] } : { ...choice, without });
+          };
           // One per booking (a meal plan for the room): a single add / added button instead of a 0–1 stepper.
           const single = addon.maxQuantity === 1;
           return (
@@ -80,7 +102,7 @@ export function AddonPicker({
                     <p className="g-small" aria-live="polite">
                       {perNight && (single || selected) ? (
                         <span className={cn("tabular-nums", selected && "text-ink")}>
-                          {t("lineTotalNights", { nights: choice.quantity > 1 ? `${n(choice.quantity)} × ${nightsText}` : nightsText, amount: lineTotal })}
+                          {t("lineTotalNights", { nights: `${roomsText}${choice.quantity > 1 ? `${n(choice.quantity)} × ${nightsText}` : nightsText}`, amount: lineTotal })}
                         </span>
                       ) : selected ? (
                         <span className="text-ink tabular-nums">
@@ -95,7 +117,7 @@ export function AddonPicker({
                         type="button"
                         aria-pressed={selected}
                         aria-label={t("toggle", { name: addon.name })}
-                        onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1 })}
+                        onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1, without: [] })}
                         className="g-toggle"
                       >
                         {selected ? <Check className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" /> : <Plus className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />}
@@ -113,6 +135,16 @@ export function AddonPicker({
                       />
                     )}
                   </div>
+
+                  {perRoom && selected && (
+                    <div className="g-enter mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={tr("mealRooms", { name: addon.name })}>
+                      {Array.from({ length: roomCount }, (_, i) => (
+                        <button key={i} type="button" aria-pressed={inRooms.includes(i)} onClick={() => toggleRoom(i)} className="g-toggle g-toggle-sm">
+                          {tr("roomNo", { n: n(i + 1) })}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {/* The note field unfolds (.g-collapse) once something is picked; closed, it is out of the tab order.
                       The 4px inset keeps the input's focus ring clear of the clipping wrapper. */}
@@ -149,13 +181,6 @@ export function AddonPicker({
                   )}
                 </div>
               </div>
-              {/* The selection travels with the form as hidden fields (see addonsFromFormData). */}
-              {selected && (
-                <>
-                  <input type="hidden" name={addonFieldName(addon.slug, "quantity")} value={choice.quantity} />
-                  <input type="hidden" name={addonFieldName(addon.slug, "note")} value={choice.note} />
-                </>
-              )}
             </li>
           );
         })}
