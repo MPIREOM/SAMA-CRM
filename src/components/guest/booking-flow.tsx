@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import type { CreateBookingState, QuoteState } from "@/app/[locale]/(guest)/book/[slug]/actions";
 import { AddonPicker, type AddonSelectionMap } from "./addon-picker";
 import { PriceSummary, type PriceLines } from "./price-summary";
-import { armOpening, disarmOpening } from "./opening";
 import { useTryAgain } from "./use-try-again";
 import { trackEvent } from "./analytics-tracker";
 import { n, quoteAddonLines, waLink, type LocalizedAddon, type LocalizedRoom } from "./lib";
@@ -479,9 +478,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                     setConsentError(true);
                     miss();
                     document.getElementById(`${uid}-consent`)?.focus();
-                    return;
                   }
-                  armOpening(e.currentTarget.querySelector<HTMLElement>('button[type="submit"]'));
                 }}
               >
                 <h2 className="g-h3">{t("reviewTitle")}</h2>
@@ -742,12 +739,6 @@ function AsideRow({ label, children }: { label: string; children: React.ReactNod
 
 function ConfirmButton({ disabled, bad, label, pendingLabel }: { disabled: boolean; bad: boolean; label: string; pendingLabel: string }) {
   const { pending } = useFormStatus();
-  // The answer came and this page is still here: the booking did not go through, so nothing opens.
-  const was = useRef(false);
-  useEffect(() => {
-    if (was.current && !pending) disarmOpening();
-    was.current = pending;
-  }, [pending]);
   return (
     <button type="submit" disabled={disabled && !pending} aria-busy={pending || undefined} data-bad={bad ? "" : undefined} className="g-btn-gold w-full sm:mx-0 sm:w-auto sm:min-w-[19rem]">
       <span aria-live="polite">{pending ? pendingLabel : label}</span>

@@ -5,13 +5,17 @@ import { usePathname } from "next/navigation";
 
 // How one page becomes the next.
 //
-// After Select and Confirm a gold circle grows out of the pressed button and
+// After Select a gold circle grows out of the pressed button and
 // clears on the next page. The circle waits for that page: the button calls
 // armOpening(), and the next page carries an <OpeningGate/>, which React only
 // renders once the page has arrived. The gate then holds the page back for the
 // 380 ms the circle needs (it suspends, and the router keeps the old page on
 // screen meanwhile) and clears the circle once the new page is in place.
 // Every other change of page is a plain fade (PageFade).
+//
+// Confirm does not use it: there the server sends the guest on (a redirect), and
+// the page a guest sees right after booking is no place for a trick that only a
+// real booking can prove.
 //
 // If anything goes wrong on the way the circle takes itself away: it never
 // covers a page for more than HOLD_MS after it has grown.

@@ -7,7 +7,6 @@ import { getBookingByRef, type BookingWithRelations } from "@/lib/bk/bookings";
 import { verifyBookingToken } from "@/lib/booking-engine/tokens";
 import { logger } from "@/lib/logger";
 import { BookingAddons } from "@/components/guest/booking-addons";
-import { OpeningGate } from "@/components/guest/opening";
 import { BookingDetails } from "@/components/guest/booking-details";
 import { Reveal } from "@/components/guest/reveal";
 import { safePublicSettings } from "@/components/guest/data";
@@ -168,8 +167,6 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
           </Link>
         </p>
       </div>
-      {/* This page opens out of the Confirm button. */}
-      <OpeningGate />
     </div>
   );
 }
