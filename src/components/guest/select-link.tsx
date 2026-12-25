@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ComponentProps, type MouseEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { Link, useRouter } from "@/i18n/routing";
@@ -12,7 +12,7 @@ import { armOpening, disarmOpening } from "./opening";
 /** A page that is there sooner needs no ring. */
 const RING_AFTER_MS = 150;
 
-export function SelectLink({ href, label }: { href: Exclude<ComponentProps<typeof Link>["href"], string>; label: string }) {
+export function SelectLink({ href, label }: { href: { pathname: string; query: Record<string, string> }; label: string }) {
   const t = useTranslations("search");
   const router = useRouter();
   const ref = useRef<HTMLAnchorElement>(null);
