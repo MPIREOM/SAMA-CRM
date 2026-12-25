@@ -22,7 +22,7 @@ function Cell({ id, label, text, className, children }: { id: string; label: str
         <ChevronDown className="hidden h-4 w-4 shrink-0 text-ink-mute min-[360px]:block" aria-hidden="true" />
       </span>
       {/* A size down on narrow phones, so a full date keeps to one line. */}
-      <span className="g-h4 text-[1.25rem] leading-none tabular-nums min-[420px]:text-[1.375rem]" aria-hidden="true">
+      <span className="g-h4 text-[1.25rem] lining-nums leading-none min-[420px]:text-[1.375rem]" aria-hidden="true">
         {text}
       </span>
       {children}

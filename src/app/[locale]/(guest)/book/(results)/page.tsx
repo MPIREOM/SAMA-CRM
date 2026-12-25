@@ -137,7 +137,7 @@ export default async function BookPage({ params, searchParams }: Props) {
             )}
 
             {bookable.length > 0 && (
-              <ul className="mt-8 space-y-12 lg:space-y-14">
+              <ul className="mt-10 space-y-12 lg:space-y-14">
                 {bookable.map(({ room, avail }, i) => {
                   const quote = avail ? quoteFromNightly(avail.nightly, settings.taxes) : null;
                   const fewLeft = avail && avail.available_count <= 3;
