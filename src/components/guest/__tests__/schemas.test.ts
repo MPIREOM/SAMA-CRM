@@ -4,7 +4,7 @@ import {
   fieldErrors,
   guestDetailsSchema,
   parseSearchQuery,
-  storedNationality,
+  splitPhone,
   toE164,
 } from "../schemas";
 
@@ -64,14 +64,24 @@ describe("toE164", () => {
   });
 });
 
+describe("splitPhone", () => {
+  it("moves the country out of a whole number", () => {
+    expect(splitPhone("+966 50 123 4567", "+968")).toEqual({ countryCode: "+966", phone: "501234567" });
+    expect(splitPhone("0096899475688", "+971")).toEqual({ countryCode: "+968", phone: "99475688" });
+    expect(splitPhone("+1 212 555 0100", "+968")).toEqual({ countryCode: "+1", phone: "2125550100" });
+  });
+  it("leaves a local number, and a country we do not list, as typed", () => {
+    expect(splitPhone("9947 5688", "+968")).toEqual({ countryCode: "+968", phone: "9947 5688" });
+    expect(splitPhone("+999 1234", "+968")).toEqual({ countryCode: "+968", phone: "+999 1234" });
+  });
+});
+
 describe("guestDetailsSchema", () => {
   const valid = {
     fullName: "Ahmed Al Nabhani",
     email: "Ahmed@Example.com",
     countryCode: "+968",
     phone: "99475688",
-    nationality: "OM",
-    otherNationality: "",
     preferredLang: "ar",
     specialRequests: "Late arrival",
     promoCode: "sama10",
@@ -81,7 +91,6 @@ describe("guestDetailsSchema", () => {
     const parsed = guestDetailsSchema.parse(valid);
     expect(parsed.email).toBe("ahmed@example.com");
     expect(parsed.promoCode).toBe("SAMA10");
-    expect(storedNationality(parsed)).toBe("Omani");
   });
 
   it("allows an empty email but rejects a malformed one", () => {
@@ -91,17 +100,10 @@ describe("guestDetailsSchema", () => {
     if (!bad.success) expect(fieldErrors(bad.error)).toEqual({ email: "email" });
   });
 
-  it("requires a free-text nationality when Other is chosen and a valid phone", () => {
-    const res = guestDetailsSchema.safeParse({ ...valid, nationality: "OTHER", otherNationality: "", phone: "12" });
+  it("asks for a name and a valid phone, and nothing about nationality", () => {
+    const res = guestDetailsSchema.safeParse({ ...valid, fullName: "A", phone: "12" });
     expect(res.success).toBe(false);
-    if (!res.success) {
-      const errors = fieldErrors(res.error);
-      expect(errors.phone).toBe("phone");
-      expect(errors.otherNationality).toBe("otherNationality");
-    }
-    const ok = guestDetailsSchema.safeParse({ ...valid, nationality: "OTHER", otherNationality: "Jordanian" });
-    expect(ok.success).toBe(true);
-    if (ok.success) expect(storedNationality(ok.data)).toBe("Jordanian");
+    if (!res.success) expect(fieldErrors(res.error)).toEqual({ fullName: "name", phone: "phone" });
   });
 
   it("createBookingSchema insists on consent and a locale", () => {
