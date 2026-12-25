@@ -192,3 +192,16 @@ export async function expectNoRawKeys(page: Page): Promise<void> {
   const m = RAW_KEY_RE.exec(text);
   expect(m, `untranslated message key rendered: ${m?.[0]}`).toBeNull();
 }
+
+/** Picks a stay in the open calendar: the first night, the day of leaving, then the button. */
+export async function pickStay(page: Page, checkin: string, checkout: string, done: string): Promise<void> {
+  const calendar = page.locator("dialog.g-calendar[open]");
+  for (const date of [checkin, checkout]) {
+    const day = calendar.locator(`[data-date="${date}"]`);
+    // On a phone one month shows at a time: go on until the day is there.
+    for (let i = 0; i < 12 && !(await day.isVisible()); i++) await calendar.getByRole("button", { name: /^On to|^الانتقال/ }).click();
+    await day.click();
+  }
+  await calendar.getByRole("button", { name: done }).click();
+  await expect(calendar).toBeHidden();
+}

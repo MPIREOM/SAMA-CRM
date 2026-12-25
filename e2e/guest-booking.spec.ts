@@ -8,6 +8,7 @@ import {
   expectNoRawKeys,
   fillGuestDetails,
   muscatDate,
+  pickStay,
   searchQuery,
 } from "./helpers";
 
@@ -47,8 +48,8 @@ test.describe("guest booking", () => {
 
     // Hero widget
     const widget = page.locator("form#availability");
-    await widget.locator('input[type="date"]').nth(0).fill(checkin);
-    await widget.locator('input[type="date"]').nth(1).fill(checkout);
+    await widget.getByRole("button", { name: /^Check-in/ }).click();
+    await pickStay(page, checkin, checkout, "Choose these dates");
     await expect(widget.getByRole("group", { name: "Adults" }).locator("output")).toHaveText("2");
     await widget.locator('button[type="submit"]').click();
     await page.waitForURL(/\/en\/book\?/);

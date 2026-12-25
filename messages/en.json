@@ -121,6 +121,27 @@
     "limitMax": "That’s the most one room takes.",
     "limitMin": "At least one adult."
   },
+  "calendar": {
+    "title": "Your dates",
+    "pickIn": "Tap the day you arrive.",
+    "pickOut": "Now tap the day you leave.",
+    "pickAgain": "Tap a day to choose again.",
+    "close": "Close",
+    "previous": "Back to {month}",
+    "next": "On to {month}",
+    "isCheckIn": "check-in",
+    "isCheckOut": "check-out",
+    "full": "Full",
+    "range": "{from} – {to}",
+    "from": "From {from}",
+    "price": "OMR {amount}",
+    "priceFrom": "from OMR {amount}",
+    "noRoom": "No room is free on all of these nights.",
+    "legend": "Before taxes and fees. Each day shows its lowest price in OMR.",
+    "legendRoom": "Before taxes and fees. Each day shows its price in OMR.",
+    "noPrices": "Prices can’t be shown right now. Choose your dates and search as usual.",
+    "done": "Choose these dates"
+  },
   "rooms": {
     "eyebrow": "Stay",
     "title": "Rooms, suites & chalets",

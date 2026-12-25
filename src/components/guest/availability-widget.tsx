@@ -8,6 +8,7 @@ import { addDays, nightsBetween } from "@/lib/booking-engine/pricing";
 import { formatShortDate, muscatToday } from "@/lib/booking-engine/dates";
 import { cn } from "@/lib/utils";
 import { DateCell } from "./date-cell";
+import { StayCalendar } from "./stay-calendar";
 import { GuestCount, type GuestLimit } from "./guest-count";
 import { searchParamsFor, type SearchQuery } from "./schemas";
 import { n } from "./lib";
@@ -73,29 +74,12 @@ export function AvailabilityWidget({
   }, [serverToday, checkIn, checkOut]);
   const [adults, setAdults] = useState(initial?.adults ?? 2);
   const [children, setChildren] = useState(initial?.children ?? 0);
+  /** Which date the calendar is open for. */
+  const [picking, setPicking] = useState<"in" | "out" | null>(null);
   /** The guest reached the most or the fewest a room takes: the foot of the box says so. */
   const [limit, setLimit] = useState<GuestLimit | null>(null);
 
-  const maxCheckIn = addDays(today, maxAdvanceDays);
-  const minCheckOut = addDays(checkIn, 1);
-  const maxCheckOut = addDays(checkIn, maxNights);
   const nights = nightsBetween(checkIn, checkOut);
-
-  function onCheckInChange(value: string) {
-    if (!value) return;
-    const ci = value < today ? today : value > maxCheckIn ? maxCheckIn : value;
-    setCheckIn(ci);
-    // Keep the same length of stay when possible, else at least one night.
-    const keep = Math.min(Math.max(nights, 1), maxNights);
-    setCheckOut(addDays(ci, keep));
-  }
-
-  function onCheckOutChange(value: string) {
-    if (!value) return;
-    if (value <= checkIn) setCheckOut(minCheckOut);
-    else if (value > maxCheckOut) setCheckOut(maxCheckOut);
-    else setCheckOut(value);
-  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -111,59 +95,75 @@ export function AvailabilityWidget({
   const stack = variant === "stack";
 
   return (
-    <form
-      id={id}
-      onSubmit={submit}
-      aria-labelledby={`${uid}-title`}
-      className={cn("overflow-hidden bg-white text-ink", hero ? "rounded-[30px] shadow-float" : "g-card")}
-    >
-      <h2 id={`${uid}-title`} className="sr-only">
-        {roomName ? t("forRoom", { name: roomName }) : t("title")}
-      </h2>
-
-      <div
-        className={cn(
-          "grid grid-cols-2 divide-ink-line",
-          !stack && "lg:grid-cols-[1fr_1fr_auto_auto_auto] lg:divide-x rtl:lg:divide-x-reverse"
-        )}
+    <>
+      <form
+        id={id}
+        onSubmit={submit}
+        aria-labelledby={`${uid}-title`}
+        className={cn("overflow-hidden bg-white text-ink", hero ? "rounded-[30px] shadow-float" : "g-card")}
       >
-        <DateCell
-          label={t("checkIn")}
-          text={formatShortDate(checkIn, locale)}
-          value={checkIn}
-          min={today}
-          max={maxCheckIn}
-          onChange={onCheckInChange}
-          autoFocus={autoFocus}
-          className={cn("border-b", !stack && "lg:border-b-0")}
-        />
-        <DateCell
-          label={t("checkOut")}
-          text={formatShortDate(checkOut, locale)}
-          value={checkOut}
-          min={minCheckOut}
-          max={maxCheckOut}
-          onChange={onCheckOutChange}
-          className={cn("border-b border-s", !stack && "lg:border-b-0 lg:border-s-0")}
-        />
-        <GuestCount kind="adults" value={adults} onChange={(v) => (setAdults(v), setLimit(null))} onLimit={setLimit} column={!stack} className={cn(!stack && "sm:col-span-1")} />
-        <GuestCount kind="children" value={children} onChange={(v) => (setChildren(v), setLimit(null))} onLimit={setLimit} column={!stack} className={cn("border-t border-ink-line", !stack && "sm:col-span-1 sm:border-s sm:border-t-0 lg:border-s-0")} />
-        <div className={cn("col-span-2 flex items-center border-t border-ink-line p-2.5", !stack && "lg:col-span-1 lg:border-t-0")}>
-          <button type="submit" aria-busy={pending || undefined} className={cn("g-btn-primary w-full", !stack && "lg:min-w-[13rem]")}>
-            <span aria-live="polite">{pending ? t("searching") : t("search")}</span>
-            <ArrowRight className="g-btn-arrow" strokeWidth={1.7} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+        <h2 id={`${uid}-title`} className="sr-only">
+          {roomName ? t("forRoom", { name: roomName }) : t("title")}
+        </h2>
 
-      <p className="flex min-h-11 items-center justify-between gap-4 border-t border-ink-line px-5 py-1.5 text-sm text-ink-mute sm:px-6">
-        <span role="status" className={cn(limit && "font-semibold text-gold-800")}>
-          {limit ? t(limit === "max" ? "limitMax" : "limitMin") : nights >= maxNights ? t("maxNights", { n: n(maxNights) }) : t("dateHint", { time: checkInTime, time2: checkOutTime })}
-        </span>
-        <span className="shrink-0 tabular-nums" aria-live="polite">
-          {t("nights", { count: nights, n: n(nights) })}
-        </span>
-      </p>
-    </form>
+        <div
+          className={cn(
+            "grid grid-cols-2 divide-ink-line",
+            !stack && "lg:grid-cols-[1fr_1fr_auto_auto_auto] lg:divide-x rtl:lg:divide-x-reverse"
+          )}
+        >
+          <DateCell
+            label={t("checkIn")}
+            text={formatShortDate(checkIn, locale)}
+            open={picking === "in"}
+            onOpen={() => setPicking("in")}
+            autoFocus={autoFocus}
+            className={cn("border-b", !stack && "lg:border-b-0")}
+          />
+          <DateCell
+            label={t("checkOut")}
+            text={formatShortDate(checkOut, locale)}
+            open={picking === "out"}
+            onOpen={() => setPicking("out")}
+            className={cn("border-b border-s", !stack && "lg:border-b-0 lg:border-s-0")}
+          />
+          <GuestCount kind="adults" value={adults} onChange={(v) => (setAdults(v), setLimit(null))} onLimit={setLimit} column={!stack} className={cn(!stack && "sm:col-span-1")} />
+          <GuestCount kind="children" value={children} onChange={(v) => (setChildren(v), setLimit(null))} onLimit={setLimit} column={!stack} className={cn("border-t border-ink-line", !stack && "sm:col-span-1 sm:border-s sm:border-t-0 lg:border-s-0")} />
+          <div className={cn("col-span-2 flex items-center border-t border-ink-line p-2.5", !stack && "lg:col-span-1 lg:border-t-0")}>
+            <button type="submit" aria-busy={pending || undefined} className={cn("g-btn-primary w-full", !stack && "lg:min-w-[13rem]")}>
+              <span aria-live="polite">{pending ? t("searching") : t("search")}</span>
+              <ArrowRight className="g-btn-arrow" strokeWidth={1.7} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <p className="flex min-h-11 items-center justify-between gap-4 border-t border-ink-line px-5 py-1.5 text-sm text-ink-mute sm:px-6">
+          <span role="status" className={cn(limit && "font-semibold text-gold-800")}>
+            {limit ? t(limit === "max" ? "limitMax" : "limitMin") : nights >= maxNights ? t("maxNights", { n: n(maxNights) }) : t("dateHint", { time: checkInTime, time2: checkOutTime })}
+          </span>
+          <span className="shrink-0 tabular-nums" aria-live="polite">
+            {t("nights", { count: nights, n: n(nights) })}
+          </span>
+        </p>
+      </form>
+      {/* Outside the form: its buttons search nothing. */}
+      <StayCalendar
+        open={picking !== null}
+        onClose={() => setPicking(null)}
+        pick={picking ?? "in"}
+        checkIn={checkIn}
+        checkOut={checkOut}
+        onChange={(from, to) => {
+          setCheckIn(from);
+          setCheckOut(to);
+        }}
+        adults={adults}
+        childCount={children}
+        today={today}
+        maxNights={maxNights}
+        maxAdvanceDays={maxAdvanceDays}
+        roomSlug={roomSlug}
+      />
+    </>
   );
 }

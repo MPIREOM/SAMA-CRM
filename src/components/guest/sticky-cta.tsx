@@ -31,7 +31,7 @@ export function StickyCta({ targetId = "availability", label }: { targetId?: str
   function scrollToWidget() {
     const target = document.getElementById(targetId);
     target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    const first = target?.querySelector<HTMLInputElement>("input");
+    const first = target?.querySelector<HTMLElement>("button, input");
     window.setTimeout(() => first?.focus({ preventScroll: true }), 500);
   }
 

@@ -1153,6 +1153,25 @@
     transform: translateY(-100%);
   }
 }
+/* The stay calendar: a sheet from the foot of a phone, a panel on wider screens. */
+@keyframes g-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g-calendar[open] {
+    animation: g-sheet 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .g-calendar[open]::backdrop {
+    animation: g-fade 300ms ease;
+  }
+  @media (min-width: 768px) {
+    .g-calendar[open] {
+      animation-name: g-enter;
+    }
+  }
+}
 @keyframes g-fade-out {
   to {
     opacity: 0;
