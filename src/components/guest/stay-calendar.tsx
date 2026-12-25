@@ -85,6 +85,7 @@ export function StayCalendar({ open, onClose, pick, checkIn, checkOut, onChange,
       setMonth(checkIn.slice(0, 7));
       setFocusDate(start);
       el.showModal();
+      requestAnimationFrame(() => el.querySelector<HTMLButtonElement>(`[data-date="${start}"]`)?.focus());
       document.documentElement.style.overflow = "hidden";
     }
     if (!open && el.open) el.close();
@@ -167,6 +168,8 @@ export function StayCalendar({ open, onClose, pick, checkIn, checkOut, onChange,
     requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLButtonElement>(`[data-date="${target}"]`)?.focus());
   }
 
+  /** A new stay is chosen and complete. */
+  const changed = !!last && (first !== checkIn || last !== checkOut);
   const nights = last ? nightsBetween(first, last) : 0;
   const price = last ? stayPrice(rooms, first, last) : undefined;
   const loaded = month in months;
@@ -197,7 +200,8 @@ export function StayCalendar({ open, onClose, pick, checkIn, checkOut, onChange,
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-y-1">
+        {/* Always six weeks tall, so the arrows stay under the finger from month to month. */}
+        <div className="grid min-h-[20.75rem] grid-cols-7 content-start gap-y-1">
           {monthCells(m).map((d, i) => {
             if (!d) return <span key={`empty-${i}`} />;
             const rate = nightPrice(rooms, d);
@@ -262,7 +266,7 @@ export function StayCalendar({ open, onClose, pick, checkIn, checkOut, onChange,
           <div>
             <h2 className="g-h3">{t("title")}</h2>
             <p className="g-small mt-1" aria-live="polite">
-              {step === "out" ? t("pickOut") : last ? t("pickAgain") : t("pickIn")}
+              {step === "out" ? t("pickOut") : changed ? t("pickAgain") : t("pickIn")}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label={t("close")} className={cn(nav, "-me-1 -mt-1")}>
