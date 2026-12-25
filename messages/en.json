@@ -137,6 +137,7 @@
     "price": "OMR {amount}",
     "priceFrom": "from OMR {amount}",
     "noRoom": "No room is free on all of these nights.",
+    "noRoomHere": "This room is taken on one or more of these nights.",
     "legend": "Before taxes and fees. Each day shows its lowest price in OMR.",
     "legendRoom": "Before taxes and fees. Each day shows its price in OMR.",
     "noPrices": "Prices can’t be shown right now. Choose your dates and search as usual.",
