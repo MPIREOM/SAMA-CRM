@@ -2,10 +2,10 @@
   "meta": {
     "siteName": "Sama Hotel",
     "siteTitle": "Sama Hotel — Jabal Al Akhdar, Oman",
-    "siteDescription": "Book direct with Sama Hotel, a mountain resort at 2,000 m in Sayq, Jabal Al Akhdar, Oman. No prepayment — you pay at the hotel.",
+    "siteDescription": "Book direct with Sama Hotel, a mountain resort at 2,000 m in Saih Qatanah, Jabal Al Akhdar, Oman. No prepayment — you pay at the hotel.",
     "homeTitle": "Jabal Al Akhdar mountain resort — book direct",
     "roomsTitle": "Rooms, suites & chalets",
-    "roomsDescription": "Deluxe rooms, family rooms, chalets and suites at Sama Hotel, Jabal Al Akhdar, facing the canyon or Sayq village. Book direct and pay at the hotel.",
+    "roomsDescription": "Deluxe rooms, family rooms, chalets and suites at Sama Hotel, Jabal Al Akhdar, facing the canyon or Saih Qatanah. Book direct and pay at the hotel.",
     "roomDescription": "{name} at Sama Hotel, Jabal Al Akhdar. {tagline} From OMR {price} per night — book direct and pay at the hotel.",
     "bookTitle": "Check availability",
     "bookDescription": "See live availability and prices for your dates at Sama Hotel, Jabal Al Akhdar. No prepayment — pay at the hotel.",
@@ -15,7 +15,7 @@
     "peakTitle": "The Peak — speciality coffee shop",
     "peakDescription": "The Peak is the speciality coffee shop at Sama Hotel, Jabal Al Akhdar: a terrace above the canyon, open daily 07:00–22:00 to guests and visitors alike.",
     "contactTitle": "Contact us",
-    "contactDescription": "Phone, WhatsApp, email and directions for Sama Hotel, Sayq, Jabal Al Akhdar, Oman.",
+    "contactDescription": "Phone, WhatsApp, email and directions for Sama Hotel, Saih Qatanah, Jabal Al Akhdar, Oman.",
     "policiesTitle": "Hotel policies",
     "policiesDescription": "Check-in and check-out times, cancellation, children, pets, smoking, payment, taxes, 4WD transfers and activities at Sama Hotel.",
     "apexTitle": "APEX Zipline — 310 m over the canyon",
@@ -49,7 +49,7 @@
     "heroImageAlt": "The canyon below Sama Hotel in Jabal Al Akhdar at golden hour",
     "roomsEyebrow": "Stay",
     "roomsTitle": "Rooms, suites & chalets",
-    "roomsIntro": "Every room faces either the canyon and the sunset, or Sayq village and the sunrise. The chalets sit in their own garden beside the pool.",
+    "roomsIntro": "Every room faces either the canyon and the sunset, or Saih Qatanah and the sunrise. The chalets sit in their own garden beside the pool.",
     "roomsUnavailable": "Room details are not available right now. Please call or WhatsApp us and we will help you book.",
     "viewAllRooms": "All rooms",
     "facilitiesEyebrow": "Around the hotel",
@@ -74,7 +74,7 @@
     "payAtHotelBody": "No deposit and no card details online. Your booking is confirmed by email and WhatsApp, and you settle by cash or card at check-in.",
     "welcomeEyebrow": "Welcome",
     "welcomeTitle": "Two thousand metres up, the air changes and so does the pace",
-    "welcomeBody": "Sama sits in Sayq, above the terraces where roses bloom in April and pomegranates ripen in September. Mornings begin with coffee on the cliff; evenings end under a sky full of stars, ten degrees cooler than the coast.",
+    "welcomeBody": "Sama sits in Saih Qatanah, above the terraces where roses bloom in April and pomegranates ripen in September. Mornings begin with coffee on the cliff; evenings end under a sky full of stars, ten degrees cooler than the coast.",
     "welcomeFacts": {
       "altitude": "above sea level",
       "drive": "drive from Muscat",
@@ -85,7 +85,7 @@
     "experiences": {
       "peak": {
         "title": "Coffee above the canyon",
-        "body": "The Peak, our coffee shop on the terrace, opens at seven for the sunrise and stays open until ten at night, long after the lights of Sayq have come on.",
+        "body": "The Peak, our coffee shop on the terrace, opens at seven for the sunrise and stays open until ten at night, long after the lights of Saih Qatanah have come on.",
         "cta": "The Peak"
       },
       "pool": {
@@ -403,7 +403,7 @@
     "title": "Coffee above the canyon",
     "intro": "The Peak is our speciality coffee shop on the terrace at the edge of the canyon — the best seat on the mountain for sunrise, sunset and everything in between.",
     "hoursLabel": "Opening hours",
-    "body1": "The coffee is taken seriously — single-origin espresso, pour-overs and Omani coffee with dates — but the terrace is the reason to come. In the evening it becomes the quietest place on the mountain to watch the lights of Sayq come on.",
+    "body1": "The coffee is taken seriously — single-origin espresso, pour-overs and Omani coffee with dates — but the terrace is the reason to come. In the evening it becomes the quietest place on the mountain to watch the lights of Saih Qatanah come on.",
     "body2": "Open to hotel guests and visitors alike. No reservation needed — on weekends, come early for a seat at the edge.",
     "imageAlt1": "The Peak terrace at sunset",
     "imageAlt2": "The Peak terrace in the evening",

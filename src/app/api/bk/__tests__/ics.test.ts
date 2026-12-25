@@ -6,7 +6,7 @@ describe("buildIcs", () => {
     ref: "SAMA-26-AB12CD",
     summary: "Sama Hotel — SAMA-26-AB12CD",
     description: "Booking reference: SAMA-26-AB12CD\nPay at the hotel; nothing charged online.",
-    location: "Sama Hotel, Sayq, Jabal Al Akhdar, Oman",
+    location: "Sama Hotel, Saih Qatanah, Jabal Al Akhdar, Oman",
     checkIn: "2026-10-01",
     checkOut: "2026-10-03",
     checkInTime: "14:00",
@@ -26,7 +26,7 @@ describe("buildIcs", () => {
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
     expect(ics).toContain("UID:SAMA-26-AB12CD@samahotel.net");
     const unfolded = ics.replace(/\r\n /g, "");
-    expect(unfolded).toContain("LOCATION:Sama Hotel\\, Sayq\\, Jabal Al Akhdar\\, Oman");
+    expect(unfolded).toContain("LOCATION:Sama Hotel\\, Saih Qatanah\\, Jabal Al Akhdar\\, Oman");
     expect(unfolded).toContain("\\nPay at the hotel\\; nothing charged online.");
     expect(ics.split("\r\n").some((line) => line.length > 75 && !line.startsWith(" "))).toBe(false);
   });

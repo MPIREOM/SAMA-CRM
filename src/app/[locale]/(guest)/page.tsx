@@ -133,7 +133,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
     numberOfRooms: hotel.units,
     address: {
       "@type": "PostalAddress",
-      streetAddress: "Sayq",
+      streetAddress: "Saih Qatanah",
       addressLocality: "Jabal Al Akhdar",
       addressRegion: "Ad Dakhiliyah",
       addressCountry: "OM",

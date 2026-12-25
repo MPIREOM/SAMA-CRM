@@ -6,7 +6,7 @@ reviewed by the owner before launch.
 
 ## Property
 - Name: **Sama Hotel** (Arabic: **فندق سما**). Legal entity: Riyadha Al Jabal Al Akhdar Trading Co. L.L.C (Sama Hotels), PO Box 20, PC 621, Jabal Akhdar, Sultanate of Oman.
-- Location: Sayq, Jabal Al Akhdar (الجبل الأخضر), Ad Dakhiliyah, Oman — ~2,000–2,500 m altitude, about 2 hours' drive from Muscat.
+- Location: Saih Qatanah, Jabal Al Akhdar (الجبل الأخضر), Ad Dakhiliyah, Oman — ~2,000–2,500 m altitude, about 2 hours' drive from Muscat.
 - Google Maps: https://maps.app.goo.gl/YC7RXydtYz61cFZj9
 - 3-star mountain resort, **50 units** on the booking platform (incl. 14 chalets), canyon/mountain views, sunrise & sunset sides.
 - Facilities: Sama Restaurant (multi-cuisine, 06:00–22:00, 60 seats), **The Peak** speciality coffee shop (07:00–22:00), lounge & pergola seating, outdoor swimming pool on the cliff edge (no jacuzzi anywhere on the property), children's park, Sama Tower, fitness centre, Diana Point, free Wi-Fi, laundry, room service (12 h), banquet hall.
