@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type CSSProperties, type FormEvent } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import type { CreateBookingState, QuoteState } from "@/app/[locale]/(guest)/book/[slug]/actions";
 import { AddonPicker, type AddonSelectionMap } from "./addon-picker";
 import { PriceSummary, type PriceLines } from "./price-summary";
+import { armOpening, disarmOpening } from "./opening";
+import { useTryAgain } from "./use-try-again";
 import { trackEvent } from "./analytics-tracker";
 import { n, quoteAddonLines, waLink, type LocalizedAddon, type LocalizedRoom } from "./lib";
 import {
@@ -99,6 +101,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
   const [offers, setOffers] = useState(false); // marketing consent: the guest's own tick, never pre-ticked
   const [state, formAction] = useFormState(actions.createBooking, INITIAL_STATE);
   const topRef = useRef<HTMLDivElement>(null);
+  const [missed, miss] = useTryAgain();
 
   // Server-side validation failures map back onto the form fields.
   useEffect(() => {
@@ -136,8 +139,10 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
     if (offersBeds && !details.bedPreference) fe.bedPreference = "bed";
     if (Object.keys(fe).length > 0) {
       setErrors(fe);
-      const first = Object.keys(fe)[0];
-      document.getElementById(`${uid}-${first}`)?.focus();
+      miss();
+      const first = document.getElementById(`${uid}-${Object.keys(fe)[0]}`);
+      (first?.querySelector("input") ?? first)?.focus({ preventScroll: true });
+      first?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       return;
     }
     setErrors({});
@@ -371,7 +376,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
 
                   <fieldset>
                     <legend className="g-label">{t("preferredLang")}</legend>
-                    <div className="flex gap-3">
+                    <div className="g-track" data-on="" style={{ "--g-i": details.preferredLang === "ar" ? 1 : 0 } as CSSProperties}>
                       {(["en", "ar"] as const).map((lang) => (
                         <label key={lang} className={cn("g-choice", details.preferredLang === lang && "g-choice-on")}>
                           <input
@@ -391,12 +396,15 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                   {offersBeds && (
                     <fieldset>
                       <legend className="g-label">{t("bedPreference")}</legend>
-                      <div className="flex gap-3" id={`${uid}-bedPreference`}>
+                      <div
+                        className="g-track"
+                        id={`${uid}-bedPreference`}
+                        data-on={details.bedPreference ? "" : undefined}
+                        data-invalid={errors.bedPreference ? "" : undefined}
+                        style={{ "--g-n": room.bedOptions.length, "--g-i": Math.max(0, room.bedOptions.findIndex((b) => b === details.bedPreference)) } as CSSProperties}
+                      >
                         {room.bedOptions.map((bed) => (
-                          <label
-                            key={bed}
-                            className={cn("g-choice", details.bedPreference === bed && "g-choice-on", errors.bedPreference && "border-crimson-600")}
-                          >
+                          <label key={bed} className={cn("g-choice", details.bedPreference === bed && "g-choice-on")}>
                             <input
                               type="radio"
                               name="bedPreference"
@@ -443,7 +451,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                       maxLength={30}
                       value={details.promoCode}
                       onChange={(e) => update("promoCode", e.target.value.toUpperCase())}
-                      className="g-input max-w-xs uppercase tracking-wider"
+                      className="g-input max-w-xs uppercase"
                     />
                   </Field>
                 </div>
@@ -453,8 +461,8 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                     <ArrowLeft className="g-arrow-back h-3.5 w-3.5" aria-hidden="true" />
                     {t("back")}
                   </Link>
-                  <button type="submit" className="g-btn-primary">
-                    {t("continue")}
+                  <button type="submit" className="g-btn-primary w-full sm:mx-0 sm:w-auto" data-bad={missed ? "" : undefined}>
+                    <span aria-live="polite">{missed ? tc("tryAgain") : t("continue")}</span>
                     <ArrowRight className="g-btn-arrow" aria-hidden="true" />
                   </button>
                 </div>
@@ -469,8 +477,11 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                   if (!consent) {
                     e.preventDefault();
                     setConsentError(true);
+                    miss();
                     document.getElementById(`${uid}-consent`)?.focus();
+                    return;
                   }
+                  armOpening(e.currentTarget.querySelector<HTMLElement>('button[type="submit"]'));
                 }}
               >
                 <h2 className="g-h3">{t("reviewTitle")}</h2>
@@ -574,7 +585,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                 </div>
 
                 <div className="mt-8">
-                  <label htmlFor={`${uid}-consent`} className="flex cursor-pointer items-start gap-3.5 text-base leading-relaxed text-ink-soft">
+                  <label htmlFor={`${uid}-consent`} className="g-tap flex min-h-[46px] cursor-pointer items-start gap-3.5 text-base leading-relaxed text-ink-soft">
                     <input
                       id={`${uid}-consent`}
                       name="consent"
@@ -586,7 +597,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                       }}
                       aria-invalid={consentError}
                       aria-describedby={consentError ? `${uid}-consent-error` : undefined}
-                      className="g-check mt-0.5"
+                      className="g-check"
                     />
                     <span>
                       {t("consent")}{" "}
@@ -596,7 +607,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                     </span>
                   </label>
                   {consentError && (
-                    <p id={`${uid}-consent-error`} role="alert" className="g-error ms-[2.125rem]">
+                    <p id={`${uid}-consent-error`} role="alert" className="g-error ms-5">
                       {t("validation.consent")}
                     </p>
                   )}
@@ -608,7 +619,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                       checked={offers}
                       onChange={(e) => setOffers(e.target.checked)}
                       aria-describedby={`${uid}-offers-stop`}
-                      className="g-check mt-0.5"
+                      className="g-check"
                     />
                     <div>
                       <label htmlFor={`${uid}-offers`} className="cursor-pointer">
@@ -629,7 +640,7 @@ export function BookingFlow({ locale, room, query, initialQuote, taxes, times, c
                     <ArrowLeft className="g-arrow-back h-3.5 w-3.5" aria-hidden="true" />
                     {t("back")}
                   </button>
-                  <ConfirmButton disabled={quoteStale} label={t("confirm")} pendingLabel={t("confirming")} />
+                  <ConfirmButton disabled={quoteStale} bad={missed} label={missed ? tc("tryAgain") : t("confirm")} pendingLabel={t("confirming")} />
                 </div>
                 <PendingHint text={t("confirmingHint")} onPendingChange={setSubmitting} />
               </form>
@@ -729,16 +740,18 @@ function AsideRow({ label, children }: { label: string; children: React.ReactNod
   );
 }
 
-function ConfirmButton({ disabled, label, pendingLabel }: { disabled: boolean; label: string; pendingLabel: string }) {
+function ConfirmButton({ disabled, bad, label, pendingLabel }: { disabled: boolean; bad: boolean; label: string; pendingLabel: string }) {
   const { pending } = useFormStatus();
+  // The answer came and this page is still here: the booking did not go through, so nothing opens.
+  const was = useRef(false);
+  useEffect(() => {
+    if (was.current && !pending) disarmOpening();
+    was.current = pending;
+  }, [pending]);
   return (
-    <button type="submit" disabled={disabled || pending} className="g-btn-gold min-w-56" aria-live="polite">
-      {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
-      {/* Both labels share one grid cell, so the button keeps its width while pending. */}
-      <span className="grid">
-        <span className={cn("col-start-1 row-start-1", pending && "invisible")}>{label}</span>
-        <span className={cn("col-start-1 row-start-1", !pending && "invisible")}>{pendingLabel}</span>
-      </span>
+    <button type="submit" disabled={disabled && !pending} aria-busy={pending || undefined} data-bad={bad ? "" : undefined} className="g-btn-gold w-full sm:mx-0 sm:w-auto sm:min-w-[19rem]">
+      <span aria-live="polite">{pending ? pendingLabel : label}</span>
+      <ArrowRight className="g-btn-arrow" strokeWidth={1.7} aria-hidden="true" />
     </button>
   );
 }

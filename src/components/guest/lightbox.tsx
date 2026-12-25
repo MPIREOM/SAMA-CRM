@@ -141,9 +141,8 @@ export function Lightbox({ images, name, index, onClose, onChange }: LightboxPro
 
   if (!mounted || !open) return null;
 
-  // .g-press eases colour and adds the press; .group lets the arrow inside nudge.
   const navBtn =
-    "g-press group inline-flex h-11 w-11 items-center justify-center rounded-[3px] border border-paper/40 text-paper hover:border-paper hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500";
+    "g-icon g-icon-light";
 
   return createPortal(
     <div
@@ -192,10 +191,10 @@ export function Lightbox({ images, name, index, onClose, onChange }: LightboxPro
         </div>
         {total > 1 && (
           <>
-            <button type="button" onClick={() => step(-1)} aria-label={t("prevPhoto")} className={cn(navBtn, "absolute start-4 top-1/2 -translate-y-1/2 bg-ink/50 backdrop-blur-sm sm:start-6")}>
+            <button type="button" onClick={() => step(-1)} aria-label={t("prevPhoto")} className={cn(navBtn, "absolute start-4 top-1/2 -translate-y-1/2 backdrop-blur-sm sm:start-6")}>
               <ArrowLeft className="g-arrow-back h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => step(1)} aria-label={t("nextPhoto")} className={cn(navBtn, "absolute end-4 top-1/2 -translate-y-1/2 bg-ink/50 backdrop-blur-sm sm:end-6")}>
+            <button type="button" onClick={() => step(1)} aria-label={t("nextPhoto")} className={cn(navBtn, "absolute end-4 top-1/2 -translate-y-1/2 backdrop-blur-sm sm:end-6")}>
               <ArrowRight className="g-arrow h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
             </button>
           </>

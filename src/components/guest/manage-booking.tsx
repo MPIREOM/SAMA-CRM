@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Check, Loader2 } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 import type { CancelState } from "@/app/[locale]/(guest)/booking/[ref]/manage/actions";
 import { cn } from "@/lib/utils";
 import { prettyPhone, telLink, waLink } from "./lib";
@@ -128,7 +128,7 @@ export function ManageBooking({
         </p>
       )}
       <div className="mt-6">
-        <button type="button" onClick={() => setOpen(true)} className="g-btn-outline border-crimson-300 text-crimson-800 hover:border-crimson-700 hover:bg-crimson-700 hover:text-white">
+        <button type="button" onClick={() => setOpen(true)} className="g-btn-outline g-btn-outline-danger">
           {t("requestCancel")}
         </button>
       </div>
@@ -181,15 +181,8 @@ export function ManageBooking({
 function SubmitButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-live="polite" className="g-btn-danger">
-      {/* Both labels share one grid cell, so the button keeps its width while pending. */}
-      <span className="grid">
-        <span className={cn("col-start-1 row-start-1", pending && "invisible")}>{label}</span>
-        <span className={cn("col-start-1 row-start-1 inline-flex items-center justify-center gap-2.5", !pending && "invisible")}>
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          {pendingLabel}
-        </span>
-      </span>
+    <button type="submit" aria-busy={pending || undefined} className="g-btn-danger">
+      <span aria-live="polite">{pending ? pendingLabel : label}</span>
     </button>
   );
 }

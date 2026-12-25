@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Link, isLocale, type Locale } from "@/i18n/routing";
 import { getRoomTypes, searchAvailability } from "@/lib/bk/catalogue";
 import { getPublicSettings } from "@/lib/bk/settings";
@@ -13,6 +13,7 @@ import { StayPrice } from "@/components/guest/price-summary";
 import { GoogleRating } from "@/components/guest/google-rating";
 import { PhotoSwiper } from "@/components/guest/photo-swiper";
 import { Reveal } from "@/components/guest/reveal";
+import { SelectLink } from "@/components/guest/select-link";
 import { SearchSummary } from "@/components/guest/search-summary";
 import { pageMetadata } from "@/components/guest/metadata";
 import { localizeRoom, n, waLink } from "@/components/guest/lib";
@@ -136,7 +137,7 @@ export default async function BookPage({ params, searchParams }: Props) {
             )}
 
             {bookable.length > 0 && (
-              <ul className="mt-8 space-y-6">
+              <ul className="mt-8 space-y-12 lg:space-y-14">
                 {bookable.map(({ room, avail }, i) => {
                   const quote = avail ? quoteFromNightly(avail.nightly, settings.taxes) : null;
                   const fewLeft = avail && avail.available_count <= 3;
@@ -148,21 +149,21 @@ export default async function BookPage({ params, searchParams }: Props) {
                     room.view || null,
                   ].filter(Boolean);
                   return (
-                    <Reveal as="li" key={room.id} delay={Math.min(i, 3) * 80} className="g-card overflow-hidden">
-                      <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,3.4fr)]">
+                    <Reveal as="li" key={room.id} data-testid="room-result" className="g-reveal-quick">
+                      <div className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-cols-[minmax(0,4.4fr)_minmax(0,4.6fr)_minmax(0,3.4fr)] lg:gap-x-10">
                         <PhotoSwiper
                           images={room.images}
                           name={room.name}
                           priority={i === 0}
                           sizes="(min-width: 1024px) 420px, (min-width: 768px) 42vw, 100vw"
-                          className="aspect-[4/3] rounded-none md:aspect-auto md:min-h-[260px]"
+                          className="g-arch aspect-[5/4] md:min-h-[260px]"
                         >
                           {fewLeft && avail && (
-                            <span className="g-tag-gold absolute start-4 top-4">{t("leftOnly", { count: avail.available_count, n: n(avail.available_count) })}</span>
+                            <span className="g-tag-gold absolute inset-x-0 top-4 mx-auto w-max">{t("leftOnly", { count: avail.available_count, n: n(avail.available_count) })}</span>
                           )}
                         </PhotoSwiper>
 
-                        <div className="flex flex-col p-6 sm:p-8">
+                        <div className="flex flex-col px-1 md:px-0 md:py-4">
                           <h3 className="g-h3">
                             <Link
                               href={`/rooms/${room.slug}`}
@@ -176,13 +177,10 @@ export default async function BookPage({ params, searchParams }: Props) {
                           {avail && avail.min_stay > 1 && <p className="g-small mt-3">{t("minStay", { count: avail.min_stay, n: n(avail.min_stay) })}</p>}
                         </div>
 
-                        <div className="flex flex-col border-t border-ink-line bg-paper-100 p-6 sm:p-8 md:col-span-2 lg:col-span-1 lg:border-s lg:border-t-0">
+                        <div className="flex flex-col px-1 md:col-span-2 md:px-0 lg:col-span-1 lg:border-s lg:border-ink-line lg:py-4 lg:ps-10">
                           {quote ? <StayPrice quote={quote} /> : null}
                           <div className="mt-auto pt-6">
-                            <Link href={{ pathname: `/book/${room.slug}`, query: searchParamsFor(query) }} className="g-btn-primary w-full">
-                              {t("select")}
-                              <ArrowRight className="g-btn-arrow" aria-hidden="true" />
-                            </Link>
+                            <SelectLink href={{ pathname: `/book/${room.slug}`, query: searchParamsFor(query) }} label={t("select")} />
                           </div>
                         </div>
                       </div>
@@ -204,7 +202,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                     const minStayFail = !soldOut && !avail.min_stay_ok;
                     return (
                       <li key={room.id} className="g-list-row flex items-center gap-4 sm:gap-6">
-                        <div className="g-frame h-16 w-20 shrink-0 sm:h-[4.5rem] sm:w-24">
+                        <div className="g-frame h-16 w-20 shrink-0 rounded-[14px] sm:h-[4.5rem] sm:w-24">
                           <Image src={room.images[0]} alt="" fill sizes="96px" className={cn("object-cover", soldOut && "grayscale")} />
                         </div>
                         <div className="min-w-0 flex-1">

@@ -7,6 +7,7 @@ import { getBookingByRef, type BookingWithRelations } from "@/lib/bk/bookings";
 import { verifyBookingToken } from "@/lib/booking-engine/tokens";
 import { logger } from "@/lib/logger";
 import { BookingAddons } from "@/components/guest/booking-addons";
+import { OpeningGate } from "@/components/guest/opening";
 import { BookingDetails } from "@/components/guest/booking-details";
 import { Reveal } from "@/components/guest/reveal";
 import { safePublicSettings } from "@/components/guest/data";
@@ -144,8 +145,8 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
               )}
             </Reveal>
 
-            <Reveal className="mt-10 flex flex-wrap gap-3">
-              <a href={icsHref} className="g-btn-primary">
+            <Reveal className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <a href={icsHref} className="g-btn-primary w-full sm:mx-0 sm:w-auto">
                 {t("addToCalendar")}
               </a>
               <a href={contact.maps_link} target="_blank" rel="noopener noreferrer" className="g-btn-outline">
@@ -167,6 +168,8 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
           </Link>
         </p>
       </div>
+      {/* This page opens out of the Confirm button. */}
+      <OpeningGate />
     </div>
   );
 }

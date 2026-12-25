@@ -95,10 +95,9 @@ export function WhatsAppButton({ phone, rooms }: { phone: string; rooms: Record<
   }, [pathname, params]);
 
   return (
-    <a ref={ref} href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" aria-label={t("label")} className="g-whatsapp g-focus">
-      {/* The brand's own mark (simple-icons, CC0), served as a file. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/images/brand/whatsapp.svg" alt="" width={30} height={30} />
+    <a ref={ref} href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" aria-label={t("label")} className="g-whatsapp">
+      {/* The brand's own mark (simple-icons, CC0), in the hotel's gold on ink. */}
+      <span className="g-whatsapp-mark" aria-hidden="true" />
     </a>
   );
 }

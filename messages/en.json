@@ -113,7 +113,13 @@
     "nights": "{count, plural, one {1 night} other {{n} nights}}",
     "dateHint": "Check-in from {time}, check-out by {time2}",
     "maxNights": "Online bookings are limited to {n} nights — for a longer stay, please contact us.",
-    "forRoom": "Checking dates for {name}"
+    "forRoom": "Checking dates for {name}",
+    "lessAdults": "One adult less",
+    "moreAdults": "One adult more",
+    "lessChildren": "One child less",
+    "moreChildren": "One child more",
+    "limitMax": "That’s the most one room takes.",
+    "limitMin": "At least one adult."
   },
   "rooms": {
     "eyebrow": "Stay",
@@ -194,7 +200,9 @@
     "noFitTitle": "Your group needs more than one room",
     "noFitBody": "There are free rooms on these dates, but none is large enough for {guests} on its own. Send us a message and we will book the rooms for you together.",
     "noFitCta": "Book them on WhatsApp",
-    "tooSmall": "Too small for your group"
+    "tooSmall": "Too small for your group",
+    "checking": "Checking",
+    "otherDates": "See other dates"
   },
   "booking": {
     "eyebrow": "Booking",
@@ -603,7 +611,8 @@
     "close": "Close",
     "optional": "optional",
     "whatsapp": "WhatsApp",
-    "call": "Call"
+    "call": "Call",
+    "tryAgain": "Try again"
   },
   "chat": {
     "label": "Chat with us on WhatsApp",

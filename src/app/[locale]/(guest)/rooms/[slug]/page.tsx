@@ -170,7 +170,7 @@ export default async function RoomPage({ params }: Props) {
             </Reveal>
             <ul className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
               {others.map((r, i) => (
-                <Reveal as="li" key={r.id} delay={i * 120}>
+                <Reveal as="li" key={r.id} className="g-reveal-quick">
                   <RoomCard room={r} className="h-full" />
                 </Reveal>
               ))}

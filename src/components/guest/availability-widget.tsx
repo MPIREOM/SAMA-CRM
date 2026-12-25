@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "@/i18n/routing";
 import { addDays, nightsBetween } from "@/lib/booking-engine/pricing";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { cn } from "@/lib/utils";
-import { MAX_ADULTS, MAX_CHILDREN, searchParamsFor, type SearchQuery } from "./schemas";
+import { GuestCount, type GuestLimit } from "./guest-count";
+import { searchParamsFor, type SearchQuery } from "./schemas";
 import { n } from "./lib";
 
 // The booking bar: four fields on one line (stacked on phones) and one
@@ -70,6 +71,8 @@ export function AvailabilityWidget({
   }, [serverToday, checkIn, checkOut]);
   const [adults, setAdults] = useState(initial?.adults ?? 2);
   const [children, setChildren] = useState(initial?.children ?? 0);
+  /** The guest reached the most or the fewest a room takes: the foot of the box says so. */
+  const [limit, setLimit] = useState<GuestLimit | null>(null);
 
   const maxCheckIn = addDays(today, maxAdvanceDays);
   const minCheckOut = addDays(checkIn, 1);
@@ -94,6 +97,7 @@ export function AvailabilityWidget({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (pending) return;
     const query = searchParamsFor({ checkin: checkIn, checkout: checkOut, adults, children });
     startTransition(() => {
       router.push({ pathname: roomSlug ? `/book/${roomSlug}` : "/book", query });
@@ -103,8 +107,8 @@ export function AvailabilityWidget({
 
   const hero = variant === "hero";
   const stack = variant === "stack";
-  const cell = stack ? "flex flex-col gap-1 px-4 py-3" : "flex flex-col gap-1 px-4 py-3 sm:px-5 sm:py-4";
-  const fieldLabel = "g-eyebrow";
+  const cell = stack ? "flex min-w-0 flex-col justify-center gap-1 px-5 py-3" : "flex min-w-0 flex-col justify-center gap-1 px-5 py-3 sm:px-6 sm:py-3.5";
+  const fieldLabel = "g-cell-label";
   // The value is set in the h4 size of the type scale; leading-none keeps the 9px-high controls tidy.
   const field = "g-h4 h-9 w-full rounded-sm border-0 bg-transparent p-0 leading-none tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500";
 
@@ -113,7 +117,7 @@ export function AvailabilityWidget({
       id={id}
       onSubmit={submit}
       aria-labelledby={`${uid}-title`}
-      className={cn("bg-white text-ink", hero ? "rounded-[4px] shadow-float" : "g-card")}
+      className={cn("bg-white text-ink", hero ? "rounded-[30px] shadow-float" : "g-card")}
     >
       <h2 id={`${uid}-title`} className="sr-only">
         {roomName ? t("forRoom", { name: roomName }) : t("title")}
@@ -122,10 +126,10 @@ export function AvailabilityWidget({
       <div
         className={cn(
           "grid grid-cols-2 divide-ink-line",
-          !stack && "md:grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr_auto] md:divide-x rtl:md:divide-x-reverse"
+          !stack && "lg:grid-cols-[1fr_1fr_auto_auto_auto] lg:divide-x rtl:lg:divide-x-reverse"
         )}
       >
-        <div className={cn(cell, "border-b border-ink-line", !stack && "md:border-b-0")}>
+        <div className={cn(cell, "border-b border-ink-line", !stack && "lg:border-b-0")}>
           <label htmlFor={`${uid}-in`} className={fieldLabel}>
             {t("checkIn")}
           </label>
@@ -141,7 +145,7 @@ export function AvailabilityWidget({
             className={field}
           />
         </div>
-        <div className={cn(cell, "border-b border-s border-ink-line", !stack && "md:border-b-0 md:border-s-0")}>
+        <div className={cn(cell, "border-b border-s border-ink-line", !stack && "lg:border-b-0 lg:border-s-0")}>
           <label htmlFor={`${uid}-out`} className={fieldLabel}>
             {t("checkOut")}
           </label>
@@ -156,41 +160,20 @@ export function AvailabilityWidget({
             className={field}
           />
         </div>
-        <div className={cell}>
-          <label htmlFor={`${uid}-adults`} className={fieldLabel}>
-            {t("adults")}
-          </label>
-          <select id={`${uid}-adults`} value={adults} onChange={(e) => setAdults(parseInt(e.target.value, 10))} className={cn(field, "cursor-pointer appearance-none")}>
-            {Array.from({ length: MAX_ADULTS }, (_, i) => i + 1).map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={cn(cell, "border-s border-ink-line", !stack && "md:border-s-0")}>
-          <label htmlFor={`${uid}-children`} className={fieldLabel}>
-            {t("children")}
-          </label>
-          <select id={`${uid}-children`} value={children} onChange={(e) => setChildren(parseInt(e.target.value, 10))} className={cn(field, "cursor-pointer appearance-none")}>
-            {Array.from({ length: MAX_CHILDREN + 1 }, (_, i) => i).map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={cn("col-span-2 flex items-stretch border-t border-ink-line p-2", !stack && "md:col-span-1 md:border-t-0")}>
-          <button type="submit" disabled={pending} className={cn("g-btn-primary h-full min-h-12 w-full", !stack && "md:min-w-[11rem]")}>
-            <span>{pending ? t("searching") : t("search")}</span>
-            {/* The spinner takes the arrow's slot, so the button keeps its width while pending. */}
-            {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <ArrowRight className="g-btn-arrow" aria-hidden="true" />}
+        <GuestCount kind="adults" value={adults} onChange={(v) => (setAdults(v), setLimit(null))} onLimit={setLimit} column={!stack} className={cn(!stack && "sm:col-span-1")} />
+        <GuestCount kind="children" value={children} onChange={(v) => (setChildren(v), setLimit(null))} onLimit={setLimit} column={!stack} className={cn("border-t border-ink-line", !stack && "sm:col-span-1 sm:border-s sm:border-t-0 lg:border-s-0")} />
+        <div className={cn("col-span-2 flex items-center border-t border-ink-line p-2.5", !stack && "lg:col-span-1 lg:border-t-0")}>
+          <button type="submit" aria-busy={pending || undefined} className={cn("g-btn-primary w-full", !stack && "lg:min-w-[13rem]")}>
+            <span aria-live="polite">{pending ? t("searching") : t("search")}</span>
+            <ArrowRight className="g-btn-arrow" strokeWidth={1.7} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <p className="flex min-h-9 items-center justify-between gap-4 border-t border-ink-line px-4 text-xs text-ink-mute sm:px-5">
-        <span>{nights >= maxNights ? t("maxNights", { n: n(maxNights) }) : t("dateHint", { time: checkInTime, time2: checkOutTime })}</span>
+      <p className="flex min-h-11 items-center justify-between gap-4 border-t border-ink-line px-5 py-1.5 text-sm text-ink-mute sm:px-6">
+        <span role="status" className={cn(limit && "font-semibold text-gold-800")}>
+          {limit ? t(limit === "max" ? "limitMax" : "limitMin") : nights >= maxNights ? t("maxNights", { n: n(maxNights) }) : t("dateHint", { time: checkInTime, time2: checkOutTime })}
+        </span>
         <span className="shrink-0 tabular-nums" aria-live="polite">
           {t("nights", { count: nights, n: n(nights) })}
         </span>

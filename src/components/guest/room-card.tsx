@@ -15,7 +15,7 @@ export function RoomCard({ room, priority = false, className }: { room: Localize
 
   return (
     <article className={cn("group flex flex-col", className)}>
-      <PhotoSwiper images={room.images} name={room.name} href={`/rooms/${room.slug}`} priority={priority} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" className="aspect-[4/5]" />
+      <PhotoSwiper images={room.images} name={room.name} href={`/rooms/${room.slug}`} priority={priority} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" className="g-arch aspect-[4/5]" />
       <div className="flex flex-1 flex-col pt-5">
         <div className="flex items-baseline justify-between gap-4">
           <h3 className="g-h4">

@@ -8,6 +8,7 @@ import { getSiteContent, safePublicSettings } from "@/components/guest/data";
 import { localizeRoom } from "@/components/guest/lib";
 import { getRoomTypes } from "@/lib/bk/catalogue";
 import { WhatsAppButton } from "@/components/guest/whatsapp-button";
+import { PageFade } from "@/components/guest/opening";
 import { AnalyticsTracker } from "@/components/guest/analytics-tracker";
 
 // Guest-site chrome: fixed header (transparent over a page hero), page,
@@ -31,6 +32,7 @@ export default async function GuestLayout({ children, params }: { children: Reac
       <Suspense fallback={null}>
         <WhatsAppButton phone={settings.contact.whatsapp} rooms={roomNames} />
       </Suspense>
+      <PageFade />
       <AnalyticsTracker />
     </div>
   );

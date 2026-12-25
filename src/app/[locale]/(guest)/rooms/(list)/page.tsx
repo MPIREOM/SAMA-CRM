@@ -57,7 +57,7 @@ export default async function RoomsPage({ params }: { params: { locale: string }
         <Reveal className="g-frame aspect-[4/3] sm:aspect-[21/9]">
           <Image src={siteImage(site, "rooms_hero")} alt="" fill priority sizes="(min-width: 84rem) 1248px, 100vw" className="object-cover" />
         </Reveal>
-        <Reveal delay={150} className="relative z-10 mx-auto -mt-10 w-[calc(100%-2rem)] rounded-[4px] shadow-float sm:-mt-14 sm:w-[calc(100%-4rem)] lg:-mt-16 lg:w-[calc(100%-6rem)]">
+        <Reveal delay={150} className="relative z-10 mx-auto -mt-10 w-[calc(100%-2rem)] rounded-[30px] shadow-float sm:-mt-14 sm:w-[calc(100%-4rem)] lg:-mt-16 lg:w-[calc(100%-6rem)]">
           <AvailabilityWidget
             today={muscatToday()}
             maxNights={settings.booking.max_nights}
@@ -84,7 +84,7 @@ export default async function RoomsPage({ params }: { params: { locale: string }
             ].filter((x): x is string => Boolean(x));
             return (
               <Reveal as="li" key={room.id} className="grid items-center gap-8 border-t border-ink-line py-10 sm:py-14 lg:grid-cols-12 lg:gap-x-14 lg:py-16 xl:gap-x-20">
-                <PhotoSwiper images={room.images} name={room.name} href={`/rooms/${room.slug}`} priority={i === 0} sizes="(min-width: 1024px) 58vw, 100vw" className={cn("aspect-[3/2] lg:col-span-7", flip && "lg:order-2")} />
+                <PhotoSwiper images={room.images} name={room.name} href={`/rooms/${room.slug}`} priority={i === 0} sizes="(min-width: 1024px) 58vw, 100vw" className={cn("g-arch aspect-[3/2] lg:col-span-7", flip && "lg:order-2")} />
 
                 <div className={cn("lg:col-span-5", flip && "lg:order-1")}>
                   <h2 className="g-h2 [text-wrap:balance]">

@@ -20,10 +20,10 @@ export function RoomGallery({ images, name }: { images: string[]; name: string }
 
   return (
     <div>
-      <PhotoSwiper images={images} name={name} index={active} onChange={setActive} priority dots={false} sizes="(min-width: 1024px) 1248px, 100vw" className="aspect-[4/3] sm:aspect-[16/10]">
+      <PhotoSwiper images={images} name={name} index={active} onChange={setActive} priority dots={false} sizes="(min-width: 1024px) 1248px, 100vw" className="g-arch aspect-[4/3] sm:aspect-[16/10]">
         {/* Only a hint: the whole photo opens the viewer. */}
         <span className="g-tag-dark absolute bottom-4 end-4 gap-2 sm:bottom-5 sm:end-5" aria-hidden="true">
-          <Maximize2 className="h-3 w-3" strokeWidth={1.75} />
+          <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span dir="ltr" className="tabular-nums">
             {n(current + 1)} / {n(total)}
           </span>
@@ -40,7 +40,7 @@ export function RoomGallery({ images, name }: { images: string[]; name: string }
                 aria-label={t("showPhoto", { n: n(i + 1) })}
                 aria-pressed={i === current}
                 className={cn(
-                  "g-frame g-press g-focus block aspect-[4/3] w-[4.75rem] sm:w-24",
+                  "g-frame g-press g-focus block aspect-[4/3] w-[4.75rem] rounded-[14px] sm:w-24",
                   i === current ? "opacity-100 ring-1 ring-ink ring-offset-2 ring-offset-paper" : "opacity-55 hover:opacity-100"
                 )}
               >

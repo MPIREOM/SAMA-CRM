@@ -39,7 +39,7 @@ export function LanguageSwitcher({ tone = "auto", className, tabIndex }: { tone?
       dir={target === "ar" ? "rtl" : "ltr"}
       aria-label={`${t("language")}: ${label}`}
       className={cn(
-        "g-nav-link inline-flex min-h-9 items-center rounded-sm px-1 transition-[color,opacity] duration-300 active:opacity-70",
+        "g-nav-link rounded-sm px-2 transition-[color,opacity] duration-300 active:opacity-70",
         tone === "light" && "text-paper/85 hover:text-paper",
         tone === "dark" && "text-ink-soft hover:text-ink",
         pending && "opacity-50",

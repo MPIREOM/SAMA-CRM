@@ -28,13 +28,13 @@ export default function RoomsLoading() {
         <ul className="border-b border-ink-line">
           {[0, 1, 2].map((i) => (
             <li key={i} className="grid items-center gap-8 border-t border-ink-line py-10 sm:py-14 lg:grid-cols-12 lg:gap-x-14 lg:py-16 xl:gap-x-20">
-              <div className={i % 2 === 1 ? "g-skeleton aspect-[3/2] lg:order-2 lg:col-span-7" : "g-skeleton aspect-[3/2] lg:col-span-7"} />
+              <div className={i % 2 === 1 ? "g-skeleton g-arch aspect-[3/2] lg:order-2 lg:col-span-7" : "g-skeleton g-arch aspect-[3/2] lg:col-span-7"} />
               <div className={i % 2 === 1 ? "lg:order-1 lg:col-span-5" : "lg:col-span-5"}>
                 <div className="g-skeleton h-10 w-4/5 sm:h-12" />
                 <div className="g-skeleton mt-6 h-3 w-2/3" />
                 <div className="g-skeleton mt-6 h-5 w-full max-w-lg" />
                 <div className="g-skeleton mt-7 h-9 w-36" />
-                <div className="g-skeleton mt-8 h-10 w-32" />
+                <div className="g-skeleton mt-8 h-[46px] w-32 rounded-full" />
               </div>
             </li>
           ))}

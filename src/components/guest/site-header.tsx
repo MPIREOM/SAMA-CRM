@@ -54,7 +54,7 @@ export function SiteHeader({ logo, announcement }: { logo: string; announcement?
     <header className={cn("g-header fixed inset-x-0 top-0 z-40", scrolled && "is-scrolled", open && "is-open")}>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-3 focus:z-50 focus:rounded-[3px] focus:bg-gold-500 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:uppercase focus:tracking-caps focus:text-ink"
+        className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-gold-500 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink"
       >
         {t("skipToContent")}
       </a>
@@ -89,10 +89,10 @@ export function SiteHeader({ logo, announcement }: { logo: string; announcement?
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-4">
-          <Suspense fallback={<span className="inline-block h-9 w-14" aria-hidden="true" />}>
+          <Suspense fallback={<span className="inline-block h-[46px] w-14" aria-hidden="true" />}>
             <LanguageSwitcher className="hidden sm:inline-flex" />
           </Suspense>
-          <Link href={{ pathname: "/", hash: "availability" }} className="g-header-cta g-btn g-btn-sm hidden sm:inline-flex">
+          <Link href={{ pathname: "/", hash: "availability" }} className="g-btn-gold g-btn-sm hidden sm:inline-flex">
             {t("bookNow")}
           </Link>
           <button
@@ -144,7 +144,7 @@ export function SiteHeader({ logo, announcement }: { logo: string; announcement?
           )}
           style={{ transitionDelay: open ? "420ms" : "0ms" }}
         >
-          <Suspense fallback={<span className="h-9 w-14" aria-hidden="true" />}>
+          <Suspense fallback={<span className="h-[46px] w-14" aria-hidden="true" />}>
             <LanguageSwitcher tone="light" tabIndex={open ? 0 : -1} />
           </Suspense>
           <Link href={{ pathname: "/", hash: "availability" }} tabIndex={open ? 0 : -1} className="g-btn-gold g-btn-sm">

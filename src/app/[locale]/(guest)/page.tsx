@@ -255,7 +255,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
         {rooms ? (
           <ul className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {rooms.map((room, i) => (
-              <Reveal as="li" key={room.id} delay={(i % 3) * 120}>
+              <Reveal as="li" key={room.id} className="g-reveal-quick">
                 <RoomCard room={room} priority={i < 3} className="h-full" />
               </Reveal>
             ))}
@@ -284,7 +284,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
             <ul className="mt-14 grid gap-12 md:grid-cols-3 md:gap-8 lg:gap-12">
               {experiences.map((x, i) => (
                 <Reveal as="li" key={x.key} delay={i * 140} className={x.tall ? "md:pt-16" : undefined}>
-                  <Link href={x.href} className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 rounded-[4px]">
+                  <Link href={x.href} className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 rounded-[26px]">
                     <div className={`g-frame g-zoom ${x.tall ? "aspect-[3/4]" : "aspect-[4/3]"}`}>
                       <Image src={siteImage(site, x.slot)} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
                     </div>

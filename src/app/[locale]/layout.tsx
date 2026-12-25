@@ -7,6 +7,7 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { notFound } from "next/navigation";
 import { routing, isLocale } from "@/i18n/routing";
 import { siteImage } from "@/lib/bk/site-content";
+import { PressFeedback } from "@/components/guest/press-feedback";
 import { SplashScreen } from "@/components/guest/splash-screen";
 import { getSiteContent } from "@/components/guest/data";
 import "../globals.css";
@@ -96,6 +97,7 @@ export default async function LocaleLayout({
             </noscript>
           </>
         )}
+        <PressFeedback />
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
         </NextIntlClientProvider>

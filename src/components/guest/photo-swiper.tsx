@@ -11,7 +11,7 @@ import { n } from "./lib";
 
 // A room's photos in one frame that follows the finger (native scroll with
 // snap points, so it feels like the phone's own photo app and mirrors itself
-// in Arabic). A mouse gets two arrows on hover. A tap opens the room page
+// in Arabic), with two round arrows over it. A tap opens the room page
 // when `href` is set, else the full-screen viewer. Only the photo on show and
 // the one after it are fetched.
 
@@ -89,8 +89,11 @@ export function PhotoSwiper({
     if (i !== shown.current) report(i);
   }
 
-  const arrow =
-    "g-press g-focus-inset absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-paper/90 text-ink opacity-0 hover:bg-paper focus-visible:opacity-100 group-hover/photos:opacity-100 disabled:hidden [@media(hover:hover)]:flex";
+  // On a card a finger swipes and a tap opens the room, so only a mouse gets arrows there.
+  const arrow = cn(
+    "g-icon absolute top-1/2 z-10 -mt-6 disabled:hidden",
+    href && "hidden opacity-0 focus-visible:opacity-100 group-hover/photos:opacity-100 [@media(hover:hover)]:inline-flex"
+  );
 
   return (
     <div className={cn("g-frame g-zoom group/photos", className)}>
@@ -131,7 +134,7 @@ export function PhotoSwiper({
         {dots && total > 1 && (
           <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1.5 bg-gradient-to-t from-ink/45 to-transparent pb-3.5 pt-8" aria-hidden="true">
             {images.map((src, i) => (
-              <span key={src} className={cn("h-1.5 rounded-full transition-[width,background-color] duration-300", i === current ? "w-4 bg-paper" : "w-1.5 bg-paper/60")} />
+              <span key={src} className={cn("h-[9px] w-[9px] rounded-full border-[1.5px] border-white transition-colors duration-300", i === current && "bg-white")} />
             ))}
           </div>
         )}
@@ -139,11 +142,11 @@ export function PhotoSwiper({
 
       {total > 1 && (
         <>
-          <button type="button" tabIndex={href ? -1 : 0} aria-hidden={href ? true : undefined} aria-label={t("prevPhoto")} disabled={current === 0} onClick={() => scrollTo(current - 1)} className={cn(arrow, "start-3")}>
-            <ArrowLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+          <button type="button" tabIndex={href ? -1 : 0} aria-hidden={href ? true : undefined} aria-label={t("prevPhoto")} disabled={current === 0} onClick={() => scrollTo(current - 1)} className={cn(arrow, "start-3 sm:start-4")}>
+            <ArrowLeft className="h-5 w-5 rtl:rotate-180" strokeWidth={1.7} aria-hidden="true" />
           </button>
-          <button type="button" tabIndex={href ? -1 : 0} aria-hidden={href ? true : undefined} aria-label={t("nextPhoto")} disabled={current === total - 1} onClick={() => scrollTo(current + 1)} className={cn(arrow, "end-3")}>
-            <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+          <button type="button" tabIndex={href ? -1 : 0} aria-hidden={href ? true : undefined} aria-label={t("nextPhoto")} disabled={current === total - 1} onClick={() => scrollTo(current + 1)} className={cn(arrow, "end-3 sm:end-4")}>
+            <ArrowRight className="h-5 w-5 rtl:rotate-180" strokeWidth={1.7} aria-hidden="true" />
           </button>
         </>
       )}

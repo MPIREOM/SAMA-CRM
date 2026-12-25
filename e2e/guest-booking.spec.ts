@@ -49,7 +49,7 @@ test.describe("guest booking", () => {
     const widget = page.locator("form#availability");
     await widget.locator('input[type="date"]').nth(0).fill(checkin);
     await widget.locator('input[type="date"]').nth(1).fill(checkout);
-    await widget.locator("select").nth(0).selectOption("2");
+    await expect(widget.getByRole("group", { name: "Adults" }).locator("output")).toHaveText("2");
     await widget.locator('button[type="submit"]').click();
     await page.waitForURL(/\/en\/book\?/);
     expect(new URL(page.url()).searchParams.get("checkin")).toBe(checkin);
@@ -58,7 +58,7 @@ test.describe("guest booking", () => {
     // Results
     await expect(page.getByRole("heading", { name: "Available for your dates" })).toBeVisible();
     await expect(page.getByText("Pay at the hotel — nothing is charged now")).toBeVisible();
-    const chaletCard = page.locator("li.g-card").filter({ has: page.getByRole("heading", { name: "Chalet", exact: true }) });
+    const chaletCard = page.getByTestId("room-result").filter({ has: page.getByRole("heading", { name: "Chalet", exact: true }) });
     await expect(chaletCard).toHaveCount(1);
     await expect(chaletCard.getByText("Total for your stay")).toBeVisible();
     await chaletCard.getByRole("link", { name: "Select" }).click();
@@ -230,7 +230,7 @@ test.describe("guest booking", () => {
     await page.goto(`/ar/book?${searchQuery(15, 1)}`);
     await expect(page.getByRole("heading", { name: "المتاح لتواريخكم" })).toBeVisible();
     await expectNoRawKeys(page);
-    const card = page.locator("li.g-card").filter({ has: page.getByRole("heading", { name: "شاليه", exact: true }) });
+    const card = page.getByTestId("room-result").filter({ has: page.getByRole("heading", { name: "شاليه", exact: true }) });
     await card.getByRole("link", { name: "اختيار" }).click();
     await page.waitForURL(/\/ar\/book\/chalet\?/);
 
@@ -339,7 +339,7 @@ test.describe("guest booking", () => {
     await expect(family.getByRole("link", { name: "Select" })).toHaveCount(0);
 
     // Other types are still bookable.
-    const deluxe = page.locator("li.g-card").filter({ has: page.getByRole("heading", { name: /Deluxe Room — City/ }) });
+    const deluxe = page.getByTestId("room-result").filter({ has: page.getByRole("heading", { name: /Deluxe Room — City/ }) });
     await expect(deluxe.getByRole("link", { name: "Select" })).toBeVisible();
     await expectNoRawKeys(page);
 

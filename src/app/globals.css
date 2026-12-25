@@ -61,6 +61,8 @@
     scroll-behavior: smooth;
     scroll-padding-top: 6rem;
     --g-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --g-round: cubic-bezier(0.3, 0.7, 0.1, 1);
+    --g-tick: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.6 4.6L19 7.5'/%3E%3C/svg%3E");
     --g-header: 4.5rem;
   }
   html.guest body {
@@ -185,79 +187,266 @@
     @apply block h-px w-10 bg-gold-500;
   }
 
-  /* ---- Buttons ------------------------------------------------------- */
-  .g-btn {
-    @apply relative inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[3px] px-7 text-[12px] font-semibold uppercase tracking-caps;
-    @apply transition-all duration-400 ease-out;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper;
-    @apply disabled:pointer-events-none disabled:opacity-50;
-    @apply active:scale-[0.985];
-  }
-  [dir="rtl"] .g-btn {
-    letter-spacing: 0;
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-  .g-btn-primary {
-    @apply g-btn bg-ink text-paper hover:bg-maroon-800;
-  }
-  .g-btn-gold {
-    @apply g-btn bg-gold-500 text-ink hover:bg-gold-400;
-  }
-  .g-btn-outline {
-    @apply g-btn border border-ink/40 bg-transparent text-ink hover:border-ink hover:bg-ink hover:text-paper;
-  }
-  .g-btn-ghost {
-    @apply g-btn px-4 text-ink-soft hover:text-ink;
-  }
-  .g-btn-light {
-    @apply g-btn border border-paper/60 bg-transparent text-paper hover:border-paper hover:bg-paper hover:text-ink;
-  }
+  /* ---- Buttons: Round (owner, 25 Dec 2026) --------------------------- */
+  /* Full curves, like the hotel's arched windows. Colour spreads from the
+     fingertip: press-feedback.tsx sets --g-x / --g-y and [data-dn] the moment
+     a finger lands. One main (gold) action per card or screen. Loading is
+     aria-busy, a mistake is data-bad; neither fades the button. */
+  .g-btn,
+  .g-btn-primary,
+  .g-btn-gold,
+  .g-btn-outline,
+  .g-btn-light,
+  .g-btn-ghost,
   .g-btn-danger {
-    @apply g-btn bg-crimson-700 text-white hover:bg-crimson-600;
+    @apply relative isolate inline-flex items-center justify-center gap-2.5 rounded-full text-center font-display font-semibold text-ink;
+    min-height: 62px;
+    padding: 0.5rem 2rem;
+    font-size: 1.4375rem;
+    line-height: 1.15;
+    font-variant-numeric: lining-nums;
+    transition: color 200ms, background-color 300ms, filter 300ms, width 360ms var(--g-round), padding 360ms var(--g-round);
   }
-  .g-btn-sm {
-    @apply min-h-10 px-5 text-[11px];
+  [dir="rtl"] :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline, .g-btn-light, .g-btn-ghost, .g-btn-danger) {
+    @apply font-display-ar font-bold;
+    font-size: 1.3125rem;
+    line-height: 1.5;
   }
-  [dir="rtl"] .g-btn-sm {
-    font-size: 0.875rem;
+  /* The colour that spreads. */
+  :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline, .g-btn-light, .g-btn-ghost, .g-btn-danger, .g-link, .g-icon, .g-whatsapp)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 999px;
+    background: var(--g-sweep, #e6cd8f);
+    opacity: 0;
+    clip-path: circle(0 at var(--g-x, 50%) var(--g-y, 50%));
+    transition: opacity 350ms ease 100ms, clip-path 0s linear 500ms;
+    pointer-events: none;
   }
-  .g-btn .g-btn-arrow {
-    @apply h-3.5 w-3.5 transition-transform duration-400 ease-out rtl:rotate-180;
+  :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline, .g-btn-light, .g-btn-ghost, .g-btn-danger, .g-link, .g-icon, .g-whatsapp)[data-dn]::before {
+    opacity: 1;
+    clip-path: circle(150% at var(--g-x, 50%) var(--g-y, 50%));
+    transition: clip-path 420ms var(--g-round), opacity 0s;
   }
-  .g-btn:hover .g-btn-arrow {
-    transform: translateX(3px);
+  :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline, .g-btn-light, .g-btn-ghost, .g-btn-danger, .g-link, .g-icon, .g-toggle, .g-whatsapp):focus-visible {
+    outline: 2px solid theme("colors.ink.DEFAULT");
+    outline-offset: 3px;
   }
-  [dir="rtl"] .g-btn:hover .g-btn-arrow {
-    transform: translateX(-3px) rotate(180deg);
+  @media (hover: hover) {
+    :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-danger, .g-icon):hover {
+      filter: brightness(1.06);
+    }
+    :is(.g-btn-outline, .g-toggle):hover {
+      background-color: rgba(34, 20, 22, 0.05);
+    }
+    .g-btn-light:hover {
+      background-color: rgba(247, 243, 236, 0.14);
+    }
   }
 
-  /* Text link with a sweeping underline. */
+  /* Main: gold, with the arrow in an ink circle at its end. */
+  .g-btn-primary,
+  .g-btn-gold {
+    background-color: theme("colors.gold.500");
+    max-width: 420px;
+  }
+  :is(.g-btn-primary, .g-btn-gold).w-full {
+    margin-inline: auto;
+  }
+  :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm):has(> :is(.g-btn-arrow, .g-arrow-ext)) {
+    padding-inline: 62px;
+  }
+  :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm) > :is(.g-btn-arrow, .g-arrow-ext) {
+    position: absolute;
+    inset-inline-end: 7px;
+    top: 50%;
+    width: 48px;
+    height: 48px;
+    margin-top: -24px;
+    padding: 14px;
+    border-radius: 50%;
+    background: theme("colors.ink.DEFAULT");
+    color: theme("colors.gold.500");
+    transition: transform 360ms var(--g-round), background-color 200ms;
+  }
+  .g-btn-arrow {
+    @apply rtl:rotate-180;
+  }
+  :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm)[data-dn] > .g-btn-arrow {
+    transform: translateX(-5px) scale(0.9);
+  }
+  [dir="rtl"] :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm)[data-dn] > .g-btn-arrow {
+    transform: translateX(5px) rotate(180deg) scale(0.9);
+  }
+  /* Only the main button carries the arrow. */
+  :is(.g-btn-outline, .g-btn-light, .g-btn-sm) > .g-btn-arrow {
+    display: none;
+  }
+  :is(.g-btn-outline, .g-btn-sm) > .g-arrow-ext {
+    width: 18px;
+    height: 18px;
+  }
+  @media (max-width: 359.98px) {
+    :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm):has(> :is(.g-btn-arrow, .g-arrow-ext)) {
+      padding-inline: 1.25rem 62px;
+      font-size: 1.3125rem;
+    }
+  }
+
+  /* Second: a line around it, ink spreads. */
+  .g-btn-outline {
+    --g-sweep: theme("colors.ink.DEFAULT");
+    border: 1.5px solid theme("colors.ink.DEFAULT");
+  }
+  .g-btn-outline[data-dn] {
+    color: theme("colors.paper.DEFAULT");
+  }
+  .g-btn-light {
+    --g-sweep: theme("colors.paper.DEFAULT");
+    border: 1.5px solid theme("colors.paper.DEFAULT");
+    color: theme("colors.paper.DEFAULT");
+  }
+  .g-btn-light[data-dn] {
+    color: theme("colors.ink.DEFAULT");
+  }
+  .g-btn-light:focus-visible {
+    outline-color: theme("colors.gold.500");
+  }
+  .g-btn-ghost {
+    --g-sweep: theme("colors.gold.200");
+    min-height: 50px;
+    padding-inline: 1.25rem;
+    font-size: 1.25rem;
+    text-decoration: underline;
+    text-decoration-color: theme("colors.gold.500");
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  .g-btn-danger {
+    --g-sweep: theme("colors.crimson.600");
+    background-color: theme("colors.crimson.700");
+    color: #fff;
+  }
+  .g-btn-outline-danger {
+    --g-sweep: theme("colors.crimson.700");
+    border-color: theme("colors.crimson.700");
+    color: theme("colors.crimson.700");
+  }
+  .g-btn-outline-danger[data-dn] {
+    color: #fff;
+  }
+  /* Small places: the header, the phone menu, a row of dates. */
+  :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline).g-btn-sm {
+    min-height: 46px;
+    padding: 0.25rem 1.5rem;
+    font-size: 1.1875rem;
+  }
+  [dir="rtl"] :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline).g-btn-sm {
+    font-size: 1.125rem;
+  }
+
+  /* Loading: the button closes to a circle with a turning ring. */
+  :is(.g-btn-primary, .g-btn-gold, .g-btn-danger)[aria-busy="true"] {
+    width: 62px;
+    min-width: 62px;
+    padding-inline: 0;
+    margin-inline: auto;
+    overflow: hidden;
+    white-space: nowrap;
+    color: transparent;
+    pointer-events: none;
+  }
+  :is(.g-btn-primary, .g-btn-gold, .g-btn-danger)[aria-busy="true"] > * {
+    opacity: 0;
+  }
+  :is(.g-btn-primary, .g-btn-gold, .g-btn-danger)[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 28px;
+    height: 28px;
+    border: 2px solid theme("colors.ink.DEFAULT");
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: g-spin 800ms linear infinite;
+  }
+  .g-btn-danger[aria-busy="true"]::after {
+    border-color: #fff transparent #fff #fff;
+  }
+  /* Something is missing or went wrong: "Try again" for a moment. */
+  :is(.g-btn-primary, .g-btn-gold)[data-bad] {
+    --g-sweep: theme("colors.crimson.200");
+    background-color: theme("colors.crimson.100");
+    color: theme("colors.crimson.700");
+  }
+  :is(.g-btn-primary, .g-btn-gold)[data-bad] > .g-btn-arrow {
+    background: theme("colors.crimson.700");
+    color: #fff;
+  }
+  /* Can't be pressed: plain and muted, never faded. */
+  :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline, .g-btn-danger, .g-btn-ghost):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+    background-color: theme("colors.paper.300");
+    border-color: transparent;
+    color: theme("colors.ink.mute");
+    pointer-events: none;
+  }
+  :is(.g-btn-primary, .g-btn-gold):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) > .g-btn-arrow {
+    background: theme("colors.ink.mute");
+    color: theme("colors.paper.300");
+  }
+
+  /* Round icon button: ink with a gold icon. */
+  .g-icon {
+    --g-sweep: theme("colors.gold.500");
+    @apply relative isolate inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-gold-500;
+    transition: color 200ms, opacity 300ms, filter 300ms;
+  }
+  .g-icon[data-dn] {
+    color: theme("colors.ink.DEFAULT");
+  }
+  .g-icon.g-icon-light {
+    background-color: rgba(247, 243, 236, 0.14);
+  }
+  .g-icon.g-icon-light:focus-visible {
+    outline-color: theme("colors.gold.500");
+  }
+
+  /* Text link: serif, a gold line under it, a full finger's height to tap. */
   .g-link {
-    @apply relative inline-flex items-center gap-1.5 self-start text-[12px] font-semibold uppercase tracking-caps text-ink;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 rounded-sm;
-    background-image: linear-gradient(currentColor, currentColor);
-    background-repeat: no-repeat;
-    background-position: 0 100%;
-    background-size: 100% 1px;
-    padding-bottom: 3px;
-    transition: background-size 600ms var(--g-ease), color 300ms;
+    --g-sweep: theme("colors.gold.200");
+    @apply relative isolate inline-flex items-center gap-2 self-start rounded-full font-display text-xl font-semibold leading-tight text-ink;
+    font-variant-numeric: lining-nums;
+    text-decoration: underline;
+    text-decoration-color: theme("colors.gold.500");
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    transition: color 300ms;
   }
   [dir="rtl"] .g-link {
-    letter-spacing: 0;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    background-position: 100% 100%;
+    @apply font-display-ar text-lg font-bold leading-normal;
   }
-  .g-link:hover {
-    background-size: 0% 1px;
-    background-position: 100% 100%;
+  .g-link::before,
+  .g-link::after {
+    inset: -10px -14px;
   }
-  [dir="rtl"] .g-link:hover {
-    background-position: 0 100%;
+  .g-link::after {
+    content: "";
+    position: absolute;
+    border-radius: 999px;
   }
-  .g-link-light {
-    @apply g-link text-paper/85 hover:text-paper;
+  .g-link > .g-arrow {
+    display: none;
+  }
+  .g-link > :is(.g-arrow-back, .g-arrow-ext) {
+    width: 18px;
+    height: 18px;
+  }
+  .g-link.g-link-light {
+    --g-sweep: rgba(247, 243, 236, 0.16);
+    color: theme("colors.paper.DEFAULT");
   }
   /* Plain inline link in running text. */
   .g-inline {
@@ -267,20 +456,16 @@
 
   /* ---- Surfaces ------------------------------------------------------ */
   .g-card {
-    @apply rounded-[4px] border border-ink-line bg-white;
+    @apply rounded-[30px] border border-ink-line bg-white;
   }
   .g-card-soft {
-    @apply rounded-[4px] bg-paper-200;
+    @apply rounded-[30px] bg-paper-200;
   }
   .g-frame {
-    @apply relative overflow-hidden rounded-[4px] bg-paper-200;
+    @apply relative overflow-hidden rounded-[26px] bg-paper-200;
   }
   .g-tag {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-line bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide2 text-ink-soft backdrop-blur;
-  }
-  [dir="rtl"] .g-tag {
-    letter-spacing: 0;
-    font-size: 0.8125rem;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-line bg-white/80 px-3.5 py-1 text-sm font-semibold text-ink-soft backdrop-blur;
   }
   .g-tag-dark {
     @apply g-tag border-transparent bg-ink/85 text-paper;
@@ -289,7 +474,7 @@
     @apply g-tag border-transparent bg-gold-500 text-ink;
   }
   .g-note {
-    @apply rounded-[4px] border border-ink-line bg-paper-50 px-5 py-4 text-sm leading-relaxed text-ink-soft;
+    @apply rounded-[22px] border border-ink-line bg-paper-50 px-5 py-4 text-sm leading-relaxed text-ink-soft;
   }
   .g-note-gold {
     @apply g-note border-gold-300 bg-gold-50 text-ink;
@@ -327,53 +512,192 @@
 
   /* ---- Forms --------------------------------------------------------- */
   .g-label {
-    @apply mb-2 block text-[11px] font-semibold uppercase tracking-wide2 text-ink-soft;
+    @apply mb-2 block ps-[22px] text-[15px] font-semibold text-ink-soft;
   }
   [dir="rtl"] .g-label {
-    letter-spacing: 0;
-    font-size: 0.875rem;
     font-weight: 500;
   }
+  /* The name over a value in the booking box. */
+  .g-cell-label {
+    @apply text-sm font-semibold text-ink-soft;
+  }
   .g-input {
-    @apply block h-12 w-full rounded-[3px] border border-ink/25 bg-white px-3.5 text-base text-ink placeholder:text-ink-mute/70;
+    @apply block h-[54px] w-full rounded-full border border-ink/40 bg-white px-[22px] text-[17px] text-ink placeholder:text-ink-mute/80;
     @apply transition-[border-color,box-shadow] duration-300;
-    @apply focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink;
+    @apply focus:border-gold-800 focus:outline-none focus:ring-2 focus:ring-gold-500;
     @apply disabled:cursor-not-allowed disabled:bg-paper-200;
-    @apply aria-[invalid=true]:border-crimson-600 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-crimson-400;
+    @apply aria-[invalid=true]:border-crimson-700 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-crimson-300;
   }
   .g-select {
-    @apply g-input cursor-pointer appearance-none bg-no-repeat pe-10;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23221416' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 0.9rem center;
-    background-size: 1rem;
+    @apply g-input cursor-pointer appearance-none bg-no-repeat pe-11;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23221416' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 1.1rem center;
+    background-size: 1.1rem;
   }
   [dir="rtl"] .g-select {
-    background-position: left 0.9rem center;
+    background-position: left 1.1rem center;
   }
   .g-textarea {
-    @apply g-input h-auto min-h-28 resize-y py-3;
+    @apply g-input h-auto min-h-28 resize-y rounded-[26px] py-3.5;
   }
   .g-hint {
-    @apply mt-2 text-sm leading-relaxed text-ink-mute;
+    @apply mt-2 ps-[22px] text-sm leading-relaxed text-ink-mute;
   }
   .g-error {
-    @apply mt-2 text-sm font-semibold text-crimson-700;
+    @apply mt-2 ps-[22px] text-[15px] font-semibold text-crimson-700;
   }
+  /* Round tick: gold fills inward. The whole line beside it takes the tap. */
   .g-check {
-    @apply h-5 w-5 shrink-0 rounded-[3px] border-ink/40 text-ink accent-ink focus:ring-2 focus:ring-gold-400;
+    @apply grid h-7 w-7 shrink-0 cursor-pointer appearance-none place-items-center rounded-full bg-white;
+    border: 1.5px solid theme("colors.ink.DEFAULT");
+    box-shadow: inset 0 0 0 0 theme("colors.gold.500");
+    transition: box-shadow 360ms var(--g-round);
   }
-  /* Segmented choice (language, bed layout). */
+  .g-check::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: theme("colors.ink.DEFAULT");
+    -webkit-mask: var(--g-tick) center / contain no-repeat;
+    mask: var(--g-tick) center / contain no-repeat;
+    opacity: 0;
+    transition: opacity 200ms ease 120ms;
+  }
+  .g-check:checked {
+    box-shadow: inset 0 0 0 15px theme("colors.gold.500");
+  }
+  .g-check:checked::before {
+    opacity: 1;
+  }
+  [data-dn] > .g-check:not(:checked) {
+    box-shadow: inset 0 0 0 5px theme("colors.gold.500");
+  }
+  .g-check[aria-invalid="true"] {
+    border-color: theme("colors.crimson.700");
+  }
+  .g-check:focus-visible {
+    outline: 2px solid theme("colors.ink.DEFAULT");
+    outline-offset: 3px;
+  }
+
+  /* One choice out of a few: a track with a sliding ink thumb. --g-n is the
+     number of choices, --g-i the chosen one; no --g-i, no thumb. */
+  .g-track {
+    @apply relative isolate flex rounded-full bg-paper-300 p-[5px];
+  }
+  .g-track::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 5px;
+    inset-inline-start: 5px;
+    width: calc((100% - 10px) / var(--g-n, 2));
+    border-radius: 999px;
+    background: theme("colors.ink.DEFAULT");
+    transform: translateX(calc(var(--g-i, 0) * 100%));
+    opacity: 0;
+    transition: transform 420ms var(--g-round), opacity 200ms;
+  }
+  [dir="rtl"] .g-track::before {
+    transform: translateX(calc(var(--g-i, 0) * -100%));
+  }
+  .g-track[data-on]::before {
+    opacity: 1;
+  }
+  .g-track[data-invalid] {
+    box-shadow: 0 0 0 2px theme("colors.crimson.700");
+  }
   .g-choice {
-    @apply flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] border border-ink/25 bg-white px-4 text-sm font-semibold text-ink;
-    @apply transition-colors duration-300 focus-within:ring-2 focus-within:ring-gold-400 hover:border-ink;
+    @apply flex min-h-[50px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-center text-base font-semibold leading-tight text-ink;
+    transition: color 300ms, background-color 300ms;
   }
-  .g-choice-on {
-    @apply border-ink bg-ink text-paper hover:border-ink;
+  .g-choice[data-dn] {
+    background-color: rgba(197, 160, 79, 0.35);
+  }
+  .g-choice-on,
+  .g-choice-on[data-dn] {
+    @apply bg-transparent text-gold-200;
+  }
+  .g-choice:focus-within:has(:focus-visible) {
+    outline: 2px solid theme("colors.ink.DEFAULT");
+    outline-offset: 3px;
+  }
+  /* Add / Added. */
+  .g-toggle {
+    @apply inline-flex min-h-[50px] min-w-[8.5rem] items-center justify-center gap-2 rounded-full px-5 font-display text-xl font-semibold text-ink;
+    border: 1.5px solid theme("colors.ink.DEFAULT");
+    transition: background-color 300ms, color 300ms, border-color 300ms;
+  }
+  [dir="rtl"] .g-toggle {
+    @apply font-display-ar text-lg font-bold;
+  }
+  .g-toggle[data-dn] {
+    background-color: theme("colors.gold.200");
+  }
+  .g-toggle[aria-pressed="true"] {
+    background-color: theme("colors.gold.500");
+    border-color: theme("colors.gold.500");
+  }
+  /* Minus and plus. */
+  .g-stepper {
+    @apply inline-flex shrink-0 items-center rounded-full bg-paper-300 p-1;
+  }
+  .g-stepper > button {
+    @apply flex h-12 w-12 items-center justify-center rounded-full bg-ink text-gold-500;
+    transition: background-color 300ms, color 300ms;
+  }
+  .g-stepper > button[data-dn] {
+    @apply bg-gold-500 text-ink;
+  }
+  .g-stepper > button:is(:disabled, [aria-disabled="true"]) {
+    @apply bg-transparent text-ink-mute;
+  }
+  .g-stepper > button:focus-visible {
+    outline: 2px solid theme("colors.ink.DEFAULT");
+    outline-offset: 2px;
+  }
+  .g-stepper > output {
+    @apply w-10 overflow-hidden text-center text-xl font-bold leading-8 text-ink tabular-nums;
+  }
+  .g-stepper > output > b {
+    display: block;
+  }
+  .g-stepper > output[data-dir="up"] > b {
+    animation: g-roll-up 300ms var(--g-round) both;
+  }
+  .g-stepper > output[data-dir="down"] > b {
+    animation: g-roll-down 300ms var(--g-round) both;
+  }
+  /* A line that opens: the arrow turns in its gold circle. */
+  .g-line {
+    @apply flex min-h-[46px] cursor-pointer list-none items-center justify-between gap-4 rounded-full tabular-nums;
+    transition: background-color 300ms, box-shadow 300ms;
+  }
+  .g-line[data-dn] {
+    background-color: theme("colors.gold.200");
+    box-shadow: 0 0 0 8px theme("colors.gold.200");
+  }
+  .g-line:focus-visible {
+    outline: 2px solid theme("colors.ink.DEFAULT");
+    outline-offset: 3px;
+  }
+  .g-line-arrow {
+    @apply h-7 w-7 shrink-0 rounded-full bg-gold-200 p-[5px] text-ink;
+    transition: transform 420ms var(--g-round);
+  }
+  details[open] > summary .g-line-arrow,
+  [aria-expanded="true"] > .g-line-arrow {
+    transform: rotate(180deg);
   }
 
   /* ---- Skeletons ----------------------------------------------------- */
   .g-skeleton {
-    @apply animate-pulse rounded-[4px] bg-paper-300/70;
+    @apply animate-pulse rounded-[14px] bg-paper-300/70;
+  }
+
+  /* A room's photo: arched like the hotel's windows. */
+  .g-arch {
+    border-radius: 50% 50% 26px 26px / 30% 30% 26px 26px;
   }
 
   /* ---- Motion primitives ------------------------------------------- */
@@ -392,6 +716,11 @@
       transform 1200ms var(--g-ease);
     transition-delay: var(--g-delay, 0ms);
     will-change: opacity, transform;
+  }
+  /* Cards a guest is about to press arrive fast, so Select never looks switched off. */
+  .g-reveal-quick {
+    transition-duration: 300ms;
+    transition-delay: 0ms;
   }
   .g-reveal.is-in {
     opacity: 1;
@@ -516,7 +845,7 @@
   /* Custom-styled controls (thumbnails, steppers, overlay buttons): eased
      colour / opacity changes and a quiet press. */
   .g-press {
-    @apply transition-[transform,opacity,color,background-color,border-color] duration-300 ease-out active:scale-[0.96];
+    @apply transition-[transform,opacity,color,background-color,border-color] duration-300 ease-out active:opacity-80;
   }
   /* The one focus ring: gold, offset 2 (inset variant for edge-to-edge
      controls such as the stepper or a photo overlay). */
@@ -541,7 +870,7 @@
   }
   /* Header nav item: hairline grows from the start edge. */
   .g-nav-link {
-    @apply relative rounded-sm py-1 text-[11px] font-semibold uppercase tracking-caps transition-colors duration-300;
+    @apply relative inline-flex min-h-[46px] items-center rounded-sm text-[15px] font-semibold transition-colors duration-300;
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper;
   }
   [dir="rtl"] .g-nav-link {
@@ -551,7 +880,7 @@
   }
   .g-nav-link::after {
     content: "";
-    @apply absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-current transition-transform duration-600 ease-out;
+    @apply absolute inset-x-0 bottom-2.5 h-0.5 origin-left scale-x-0 bg-gold-500 transition-transform duration-600 ease-out;
   }
   [dir="rtl"] .g-nav-link::after {
     transform-origin: right;
@@ -565,18 +894,24 @@
   /* Bottom right in both languages (physical side, on purpose). --g-lift is
      set by the component when a box it must not cover peeks in. */
   .g-whatsapp {
-    @apply fixed z-30 flex h-14 w-14 items-center justify-center rounded-full shadow-float;
-    right: 1rem;
-    bottom: max(1rem, env(safe-area-inset-bottom));
-    background: #25d366;
+    --g-sweep: theme("colors.gold.500");
+    @apply fixed isolate z-30 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-gold-500;
+    right: calc(1rem + env(safe-area-inset-right));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    box-shadow: 0 0 0 1px rgba(197, 160, 79, 0.45), 0 18px 40px -18px rgba(34, 20, 22, 0.55);
     transform: translateY(var(--g-lift, 0));
     transition: transform 400ms var(--g-ease), opacity 300ms var(--g-ease), filter 300ms var(--g-ease);
   }
-  .g-whatsapp:hover {
-    filter: brightness(0.94);
+  .g-whatsapp[data-dn] {
+    @apply text-ink;
   }
-  .g-whatsapp:active {
-    transform: translateY(var(--g-lift, 0)) scale(0.94);
+  .g-whatsapp-mark {
+    width: 30px;
+    height: 30px;
+    background: currentColor;
+    -webkit-mask: url("/images/brand/whatsapp.svg") center / contain no-repeat;
+    mask: url("/images/brand/whatsapp.svg") center / contain no-repeat;
+    transition: background-color 200ms;
   }
   .g-whatsapp[data-aside] {
     opacity: 0;
@@ -590,7 +925,7 @@
   }
   @media (max-width: 767.98px) {
     body[data-bottom-bar] .g-whatsapp {
-      bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.75rem);
+      bottom: calc(1.75rem + 62px + env(safe-area-inset-bottom));
     }
   }
 
@@ -599,9 +934,6 @@
     @apply bg-paper/90 text-ink backdrop-blur-md;
     box-shadow: 0 1px 0 0 rgba(34, 20, 22, 0.1);
     transition: background-color 600ms var(--g-ease), color 600ms var(--g-ease), box-shadow 600ms var(--g-ease);
-  }
-  .g-header .g-header-cta {
-    @apply bg-ink text-paper hover:bg-maroon-800;
   }
   .g-header .g-header-mark {
     filter: none;
@@ -615,9 +947,6 @@
     color: theme("colors.paper.DEFAULT");
     box-shadow: none;
     backdrop-filter: none;
-  }
-  body:has([data-hero]) .g-header:not(.is-scrolled):not(.is-open) .g-header-cta {
-    @apply border border-paper/70 bg-transparent text-paper hover:border-paper hover:bg-paper hover:text-ink;
   }
   body:has([data-hero]) .g-header:not(.is-scrolled):not(.is-open) .g-header-mark {
     filter: brightness(0) invert(1);
@@ -680,7 +1009,22 @@
       transform: none;
     }
     .g-btn,
+    .g-btn-primary,
+    .g-btn-gold,
+    .g-btn-outline,
+    .g-btn-light,
+    .g-btn-ghost,
+    .g-btn-danger,
+    .g-btn-arrow,
     .g-link,
+    .g-icon,
+    .g-check,
+    .g-check::before,
+    .g-track::before,
+    .g-choice,
+    .g-toggle,
+    .g-line,
+    .g-line-arrow,
     .g-nav-link,
     .g-nav-link::after,
     .g-collapse,
@@ -696,6 +1040,32 @@
     .g-burger,
     .g-burger-line {
       transition: none;
+    }
+    /* Colour and words still answer; nothing moves, spreads or closes to a circle. */
+    :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline, .g-btn-light, .g-btn-ghost, .g-btn-danger, .g-link, .g-icon, .g-whatsapp)::before,
+    :is(.g-btn, .g-btn-primary, .g-btn-gold, .g-btn-outline, .g-btn-light, .g-btn-ghost, .g-btn-danger, .g-link, .g-icon, .g-whatsapp)[data-dn]::before {
+      clip-path: none;
+      transition: none;
+    }
+    :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm)[data-dn] > .g-btn-arrow {
+      transform: none;
+    }
+    [dir="rtl"] :is(.g-btn-primary, .g-btn-gold):not(.g-btn-sm)[data-dn] > .g-btn-arrow {
+      transform: rotate(180deg);
+    }
+    :is(.g-btn-primary, .g-btn-gold)[aria-busy="true"] {
+      width: 100%;
+      color: theme("colors.ink.DEFAULT");
+    }
+    :is(.g-btn-primary, .g-btn-gold)[aria-busy="true"] > * {
+      opacity: 1;
+    }
+    :is(.g-btn-primary, .g-btn-gold)[aria-busy="true"]::after,
+    .g-stepper > output[data-dir] > b {
+      animation: none;
+    }
+    :is(.g-btn-primary, .g-btn-gold)[aria-busy="true"]::after {
+      display: none;
     }
   }
 }
@@ -739,6 +1109,21 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+@keyframes g-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes g-roll-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes g-roll-down {
+  from {
+    transform: translateY(-100%);
   }
 }
 @keyframes g-fade-out {

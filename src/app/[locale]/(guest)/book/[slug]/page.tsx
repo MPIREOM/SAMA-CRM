@@ -8,6 +8,7 @@ import { getPublicSettings } from "@/lib/bk/settings";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { logger } from "@/lib/logger";
 import { BookingFlow } from "@/components/guest/booking-flow";
+import { OpeningGate } from "@/components/guest/opening";
 import { Reveal } from "@/components/guest/reveal";
 import { pageMetadata } from "@/components/guest/metadata";
 import { localizeAddon, localizeRoom, n } from "@/components/guest/lib";
@@ -106,6 +107,8 @@ export default async function BookRoomPage({ params, searchParams }: Props) {
           </div>
         )}
       </div>
+      {/* This page opens out of the Select button on the results page. */}
+      <OpeningGate />
     </div>
   );
 }

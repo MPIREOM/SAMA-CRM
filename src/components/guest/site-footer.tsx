@@ -40,7 +40,7 @@ export async function SiteFooter() {
           <div>
             <h2 className={columnTitle}>{t("visit")}</h2>
             <p className="mt-5 text-sm leading-relaxed text-paper/80">{ar ? contact.address_ar : contact.address_en}</p>
-            <a href={contact.maps_link} target="_blank" rel="noopener noreferrer" className="g-link-light mt-4">
+            <a href={contact.maps_link} target="_blank" rel="noopener noreferrer" className="g-link g-link-light mt-4">
               {t("directions")}
               <ArrowUpRight className="g-arrow-ext h-3.5 w-3.5" aria-hidden="true" />
             </a>

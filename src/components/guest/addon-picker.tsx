@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
+import { Stepper } from "./stepper";
 import { ADDON_NOTE_MAX, addonFieldName } from "./schemas";
 
 // "Add to your stay" — one hairline row per active add-on with a − / +
@@ -19,9 +20,6 @@ export interface AddonChoice {
 }
 
 export type AddonSelectionMap = Record<string, AddonChoice>;
-
-const stepBtn =
-  "g-press g-focus-inset flex h-11 w-11 items-center justify-center text-ink hover:bg-paper-200 active:bg-paper-300 disabled:pointer-events-none disabled:opacity-30";
 
 export function AddonPicker({
   addons,
@@ -65,7 +63,7 @@ export function AddonPicker({
               {/* A gold bar draws in the margin once something is picked; the row itself never reflows. */}
               <span aria-hidden="true" className={cn("g-select-bar", selected && "is-on")} />
               <div className="flex gap-5">
-                <div className="g-frame hidden h-20 w-24 shrink-0 sm:block">
+                <div className="g-frame hidden h-20 w-24 rounded-[14px] shrink-0 sm:block">
                   <Image src={addon.image} alt="" fill sizes="96px" className={cn("object-cover transition-[filter] duration-600", !selected && "saturate-[0.85]")} />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -76,7 +74,7 @@ export function AddonPicker({
                     <p className="shrink-0 whitespace-nowrap">
                       <span className="g-price text-lg">{tc("omrAmount", { amount: formatRate(addon.price) })}</span>{" "}
                       <span className="g-small">{t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}</span>
-                      {addon.taxable && <span className="g-small block text-start text-xs">{t("beforeTaxes")}</span>}
+                      {addon.taxable && <span className="g-small block text-start">{t("beforeTaxes")}</span>}
                     </p>
                   </div>
                   {addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
@@ -101,40 +99,21 @@ export function AddonPicker({
                         aria-pressed={selected}
                         aria-label={t("toggle", { name: addon.name })}
                         onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1 })}
-                        className={cn("g-choice min-w-[8.5rem] flex-none gap-2", selected && "g-choice-on")}
+                        className="g-toggle"
                       >
-                        {selected ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                        {selected ? <Check className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" /> : <Plus className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />}
                         {selected ? t("added") : t("add")}
                       </button>
                     ) : (
-                    <div role="group" aria-labelledby={`${uid}-${addon.slug}-name`} className="inline-flex items-center overflow-hidden rounded-[3px] border border-ink/25 bg-white" dir="ltr">
-                      <button
-                        type="button"
-                        onClick={() => onChange(addon.slug, { ...choice, quantity: Math.max(0, choice.quantity - 1) })}
-                        disabled={choice.quantity <= 0}
-                        aria-label={t("decrease", { name: addon.name })}
-                        className={stepBtn}
-                      >
-                        <Minus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <output
+                      <Stepper
                         id={qtyId}
-                        aria-live="polite"
-                        aria-label={t("quantityLabel", { name: addon.name })}
-                        className="w-11 border-x border-ink-line text-center text-base font-semibold leading-[2.75rem] text-ink tabular-nums"
-                      >
-                        {choice.quantity}
-                      </output>
-                      <button
-                        type="button"
-                        onClick={() => onChange(addon.slug, { ...choice, quantity: Math.min(addon.maxQuantity, choice.quantity + 1) })}
-                        disabled={choice.quantity >= addon.maxQuantity}
-                        aria-label={t("increase", { name: addon.name })}
-                        className={stepBtn}
-                      >
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
+                        labelledBy={`${uid}-${addon.slug}-name`}
+                        value={choice.quantity}
+                        min={0}
+                        max={addon.maxQuantity}
+                        onChange={(quantity) => onChange(addon.slug, { ...choice, quantity })}
+                        labels={{ less: t("decrease", { name: addon.name }), more: t("increase", { name: addon.name }), value: t("quantityLabel", { name: addon.name }) }}
+                      />
                     )}
                   </div>
 
@@ -142,7 +121,7 @@ export function AddonPicker({
                       The 4px inset keeps the input's focus ring clear of the clipping wrapper. */}
                   {addon.requiresNote && (
                     <div className={cn("g-collapse -mx-1", selected && "is-open")}>
-                      <div className="px-1">
+                      <div className="px-1 pb-1">
                         <div className="mt-5">
                           <label htmlFor={noteId} className="g-label">
                             {t("noteLabel")}

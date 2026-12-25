@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { ChevronDown } from "lucide-react";
 import type { Locale } from "@/i18n/routing";
 import { formatLongDate } from "@/lib/booking-engine/dates";
 import { formatOmr, formatTotal, lineFormat, nightlyPrice, taxesAndFees, type Quote, type TaxSettings } from "@/lib/booking-engine/pricing";
@@ -6,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { n, pct, type AddonPriceLine } from "./lib";
 
 // How guests read a price (owner, 25 Dec): the room, one "Taxes and fees"
-// line, the total. The underlined words open what is behind them — the rate of
+// line, the total. The lines with an arrow open what is behind them — the rate of
 // each night, and every tax line exactly, with the rounding that makes the
 // total a whole rial. Works in server and client components (useTranslations is
 // isomorphic; <details> needs no script). Tax percentages come from settings so
@@ -78,7 +79,7 @@ export function PriceSummary({
 
   return (
     <div className={cn("text-sm text-ink-soft", className)}>
-      <div className={cn("space-y-4", stay && "rounded-[4px] border border-ink-line p-5 sm:p-6")}>
+      <div className={cn("space-y-4", stay && "rounded-[26px] border border-ink-line p-5 sm:p-6")}>
         <div>
           <Row
             label={stay ? stay.roomName : t("roomSubtotal")}
@@ -185,14 +186,15 @@ function TotalLine({ total, hint, large, className }: { total: number; hint?: st
   );
 }
 
-/** A line whose underlined words open the figures behind it. Native <details>, so it works by tap, keyboard and without script. */
+/** A line that opens the figures behind it; the whole line takes the tap. Native <details>, so it works by tap, keyboard and without script. */
 function OpenLine({ label, hint, amount, testId, children }: { label: string; hint?: string; amount?: string; testId?: string; children: React.ReactNode }) {
   const tc = useTranslations("common");
   return (
     <details data-testid={testId}>
-      <summary className="group/line -my-1.5 flex cursor-pointer list-none items-baseline justify-between gap-4 rounded-sm py-1.5 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 [&::-webkit-details-marker]:hidden">
-        <span className="border-b border-ink-mute pb-0.5 text-ink-soft transition-colors duration-300 group-hover/line:border-ink group-hover/line:text-ink">
+      <summary className="g-line -my-2.5 text-ink-soft [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2">
           {label}
+          <ChevronDown className="g-line-arrow" strokeWidth={1.7} aria-hidden="true" />
           {hint && <span className="sr-only"> · {hint}</span>}
         </span>
         {amount !== undefined && (
@@ -204,7 +206,7 @@ function OpenLine({ label, hint, amount, testId, children }: { label: string; hi
       {/* .g-details-body eases the list open (grid rows 0fr → 1fr); the summary stays native. */}
       <div className="g-details-body">
         <div>
-          <div className="mt-3 space-y-1.5 border-s border-ink-line ps-4">{children}</div>
+          <div className="mt-4 space-y-1.5 border-s border-ink-line ps-4">{children}</div>
         </div>
       </div>
     </details>
