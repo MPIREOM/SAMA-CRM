@@ -11,6 +11,29 @@ import { mobileOf } from "@/lib/guest-upload/report";
 
 const at11 = (d: string) => `${d}T07:00:00Z`;
 
+/** Hands the page a made-up report, laid out like the hotel's: wrong headings, two days of check-outs. */
+function loadExample(today: string) {
+  const d = (n: number) => addDays(today, n);
+  const lines = [
+    ["Guest ID", "Guest Name", "Dept Date", "Firm Name", "Telephone 2", "Mobile 2", "Fax 2", "Email ID 2", "", "", "", "", "", ""],
+    ["900001", "MR SALIM AL EXAMPLE", d(-1), "101", "OM", "", "", "", "", d(0), "", "96890000001", "", ""],
+    ["900002", "MR SALIM AL EXAMPLE", d(-1), "102", "OM", "", "", "", "", d(0), "", "96890000001", "", ""],
+    ["900003", "MS MARYAM AL EXAMPLE", d(-1), "105", "OM", "", "", "", "", d(0), "", "+96890000003", "", ""],
+    ["900004", "MR JOHN SAMPLE", d(-2), "347", "GB", "", "", "", "", d(0), "", "+447700900001", "", ""],
+    ["900005", "MR RAVI SAMPLE", d(-1), "231", "IN", "", "", "", "", d(0), "", "968900001", "", ""],
+    ["900006", "MS ANNA BEISPIEL", d(-3), "348", "DE", "", "", "", "", d(-1), "", "+491700000001", "", ""],
+    ["900007", "MR PAUL BEISPIEL", d(-3), "350", "DE", "", "", "", "", d(-1), "", "", "", ""],
+    ["900008", "MR STILL HERE", d(-1), "351", "FR", "", "", "", "", d(2), "", "", "", ""],
+    ["900009", "MR LONG GONE", d(-12), "352", "FR", "", "", "", "", d(-10), "", "", "", ""],
+  ];
+  const files = new DataTransfer();
+  files.items.add(new File([lines.map((l) => l.join(",")).join("\n")], "made-up report.csv", { type: "text/csv" }));
+  const input = document.querySelector<HTMLInputElement>('main input[type="file"]');
+  if (!input) return;
+  input.files = files.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 export function UploadDemo({ today }: { today: string }) {
   const make = (id: string, name: string, room: string, inn: string, out: string, phone: string | null, file: string | null, status = "pending", reason: string | null = null): SavedStay => ({
     id, stay_key: id, guest_name: name, phone, phone_by_desk: false, file_phone: file, nationality: null, preferred_lang: "en", room_number: room, company: null,
@@ -59,6 +82,9 @@ export function UploadDemo({ today }: { today: string }) {
   };
   return (
     <AppShell role="reservation_desk" fullName="Example">
+      <button type="button" className="mb-4 underline" onClick={() => loadExample(today)}>
+        Load the made-up report
+      </button>
       <GuestUploadView today={today} hotelRooms={[]} stays={stays} schedule={{ post_stay_days_after: 1, post_stay_time: "11:00" }} actions={actions} />
     </AppShell>
   );
