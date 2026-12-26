@@ -7,7 +7,7 @@ import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Lang, type Localized, type Strings } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { addDays } from "@/lib/booking-engine/pricing";
-import { computeSendAt, DEFAULT_SCHEDULE, type MessagingSchedule } from "@/lib/booking-engine/dates";
+import { computeSendAt, DEFAULT_SCHEDULE } from "@/lib/booking-engine/dates";
 import { guestLanguage, hasLeft, sharedNumbers } from "@/lib/guest-upload/plan";
 import {
   columnChoices,
@@ -111,7 +111,11 @@ export interface GuestUploadActions {
   remove: (input: unknown) => Promise<ActionResult>;
 }
 
-type ThankYouSchedule = Pick<MessagingSchedule, "post_stay_days_after" | "post_stay_time">;
+interface ThankYouSchedule {
+  post_stay_days_after: number;
+  /** HH:MM in Muscat. */
+  post_stay_time: string;
+}
 
 const thankYouAt = (checkOut: string, schedule: ThankYouSchedule) => computeSendAt("post_stay", checkOut, checkOut, { ...DEFAULT_SCHEDULE, ...schedule });
 
