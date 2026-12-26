@@ -102,12 +102,8 @@ export async function SiteFooter() {
             <p>{t("rights", { year: String(year) })}</p>
             <p>{t("legal")}</p>
           </div>
-          <p className="flex items-center gap-5">
-            <span>{t("payAtHotel")}</span>
-            <a href="/login" className="rounded-sm transition-colors duration-300 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500">
-              {t("staffLogin")}
-            </a>
-          </p>
+          {/* No staff login here (owner, 26 Dec 2026): staff open /login themselves. */}
+          <p>{t("payAtHotel")}</p>
         </div>
       </div>
     </footer>
