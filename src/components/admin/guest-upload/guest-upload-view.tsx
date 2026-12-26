@@ -33,6 +33,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { InlineAlert } from "../load-error";
 import { fmtDate, fmtDateShort, type ActionResult } from "../shared";
 
+const COMMA = { en: ",", ar: "،" } as const;
+
 const STR = {
   title: { en: "Upload guests", ar: "رفع الضيوف" },
   subtitle: {
@@ -386,7 +388,7 @@ function ReviewCard({
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>
-            {STR.arriving[lang]}, {fmtDateShort(today, lang)}
+            {`${STR.arriving[lang]}${COMMA[lang]} ${fmtDateShort(today, lang)}`}
           </CardTitle>
           <span className="inline-flex items-center gap-1.5 text-xs text-maroon-500">
             <FileSpreadsheet className="h-4 w-4 text-gold-600" />
@@ -502,7 +504,7 @@ function RowMessage({ row, bad, speaks, on }: { row: Row; bad: boolean; speaks: 
     <Badge variant="red">{STR.checkNumber[lang]}</Badge>
   ) : speaks ? (
     <Badge variant="green">
-      {STR.thanksOn[lang]}, {fmtDateShort(on, lang)}
+      {`${STR.thanksOn[lang]}${COMMA[lang]} ${fmtDateShort(on, lang)}`}
     </Badge>
   ) : row.number.trim() ? (
     <Badge variant="gray">{STR.sameNumber[lang]}</Badge>
@@ -669,7 +671,7 @@ function SavedMessage({ stay, withOther }: { stay: SavedStay; withOther: boolean
   if (m.status === "pending" || m.status === "sending")
     return (
       <Badge variant="green">
-        {STR.thanksOn[lang]}, {fmtDateShort(new Date(Date.parse(m.send_at) + 4 * 3600_000).toISOString(), lang)}
+        {`${STR.thanksOn[lang]}${COMMA[lang]} ${fmtDateShort(new Date(Date.parse(m.send_at) + 4 * 3600_000).toISOString(), lang)}`}
       </Badge>
     );
   if (m.status === "sent") return <Badge variant="green">{STR.sent[lang]}</Badge>;
