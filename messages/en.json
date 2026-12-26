@@ -677,7 +677,7 @@
       },
       "company": {
         "title": "Companies and government",
-        "body": "A calm, cool place for workshops, training and team days. Meet in the banquet hall and eat together in the restaurant."
+        "body": "A calm, cool place for workshops, training and team days. Meet in the banquet hall, which seats 150, and eat together in the restaurant."
       },
       "day": {
         "title": "Meals and events for the day",
@@ -693,7 +693,7 @@
       },
       "hall": {
         "name": "Banquet hall",
-        "body": "For meetings, training and celebrations, with or without rooms."
+        "body": "Seats 150 people for meetings, training and celebrations, with or without rooms."
       },
       "majlis": {
         "name": "Majlis",
