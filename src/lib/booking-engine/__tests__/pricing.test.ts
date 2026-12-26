@@ -286,7 +286,7 @@ describe("what guests read: a night, one taxes line, the total", () => {
   });
 });
 
-describe("municipality fee (0023)", () => {
+describe("municipality fee (0024)", () => {
   const ON = { ...DEFAULT_TAXES, municipality_fee_enabled: true };
   const night = (rate: number) => [{ date: "2027-01-10", rate }];
 

@@ -216,7 +216,7 @@ function rooms(): Row[] {
 const MEALS: Row[] = (
   [
     ["breakfast", "Breakfast", "الإفطار", "7 AM to 10 AM at Sama Restaurant", "من 7 إلى 10 صباحاً في مطعم سما", 5, "restaurant-view"],
-    ["lunch", "Lunch", "الغداء", "12 PM to 3 PM at Sama Restaurant", "من 12 ظهراً إلى 3 عصراً في مطعم سما", 7, "restaurant-new"],
+    ["lunch", "Lunch", "الغداء", "12:30 PM to 3 PM at Sama Restaurant", "من 12:30 ظهراً إلى 3 عصراً في مطعم سما", 7, "restaurant-new"],
     ["dinner", "Dinner", "العشاء", "7 PM to 10 PM at Sama Restaurant", "من 7 إلى 10 مساءً في مطعم سما", 7, "restaurant-detail"],
   ] as const
 ).map(([slug, name_en, name_ar, tagline_en, tagline_ar, price_omr, photo], i) => ({

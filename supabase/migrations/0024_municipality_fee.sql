@@ -1,5 +1,5 @@
 -- ============================================================================
--- SAMA — Migration 0023 — Municipality fee (owner, 26 Dec 2026)
+-- SAMA — Migration 0024 — Municipality fee (owner, 26 Dec 2026)
 -- A fourth tax line, on the same base as the tourism fee, counted in the VAT
 -- base like the other fees. One new column (0 on every booking already made,
 -- which keeps its price) and three functions: bk_quote (body of 0019),

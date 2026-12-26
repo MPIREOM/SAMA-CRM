@@ -13,7 +13,7 @@ export interface TaxSettings {
   service_charge_enabled: boolean;
   tourism_fee_pct: number;
   tourism_fee_enabled: boolean;
-  /** On the same base as the tourism fee. Off until staff (or the go-live step of 0023) switch it on. */
+  /** On the same base as the tourism fee. Off until staff (or the go-live step of 0024) switch it on. */
   municipality_fee_pct: number;
   municipality_fee_enabled: boolean;
   vat_pct: number;
