@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { bulkSetRate, saveRatePlan, stopSell } from "@/app/(crm)/(app)/rates/actions";
+import { bulkSetRate, saveRatePlan, stopSell } from "@/components/admin/demo/actions";
 import { InlineAlert } from "../load-error";
 import { WEEKDAYS, fmtDate, localName } from "../shared";
 import type { RatePlanRow, RateType } from "./rates-view";

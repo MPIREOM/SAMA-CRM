@@ -11,7 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { removeChannel, saveChannel } from "@/app/(crm)/(app)/rates/actions";
+import { removeChannel, saveChannel } from "@/components/admin/demo/actions";
 import { InlineAlert } from "../load-error";
 
 const STR = {

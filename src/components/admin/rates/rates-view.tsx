@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { deleteRatePlan, setBaseRate } from "@/app/(crm)/(app)/rates/actions";
+import { deleteRatePlan, setBaseRate } from "@/components/admin/demo/actions";
 import { InlineAlert } from "../load-error";
 import { WEEKDAYS, WEEKEND_DAYS, fmtDate, fmtMoney, fmtWeekday, localName } from "../shared";
 import { RatePlanDialog, BulkRateDialog, StopSellDialog, type BulkStart } from "./rate-dialogs";
