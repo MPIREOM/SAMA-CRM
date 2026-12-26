@@ -6,7 +6,7 @@ import { NoAccess } from "@/components/admin/no-access";
 import { LoadError } from "@/components/admin/load-error";
 import { AnalyticsView } from "@/components/admin/analytics/analytics-view";
 import { loadBookingsMade, loadCatalog, loadStays, loadWebEvents, resolveRange } from "@/lib/analytics/load";
-import { bookingFunnel, patternStats, revenueStats, trafficStats } from "@/lib/analytics/stats";
+import { bookingFunnel, patternStats, revenueStats, sourceResults, trafficStats } from "@/lib/analytics/stats";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         to={to}
         traffic={trafficStats(events, from, to)}
         funnel={bookingFunnel(events)}
+        results={sourceResults(events, made.bookings)}
         revenue={revenueStats(stays, catalog.roomsByType, from, to)}
         patterns={patternStats(made.bookings, made.addons)}
         types={catalog.types}

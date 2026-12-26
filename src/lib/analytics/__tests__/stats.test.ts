@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingFunnel, patternStats, revenueStats, trafficStats, type BookingRow, type WebEvent } from "../stats";
+import { bookingFunnel, patternStats, revenueStats, sourceResults, trafficStats, type BookingRow, type WebEvent } from "../stats";
 
 function ev(p: Partial<WebEvent>): WebEvent {
   return {
@@ -11,10 +11,12 @@ function ev(p: Partial<WebEvent>): WebEvent {
     page_type: "home",
     locale: "en",
     source: "direct",
+    utm_campaign: null,
     country: "OM",
     device: "mobile",
     browser: "Safari",
     room_slug: null,
+    booking_ref: null,
     ...p,
   };
 }
@@ -23,6 +25,7 @@ function bk(p: Partial<BookingRow>): BookingRow {
   return {
     id: "b1",
     ref: "SAMA-26-AAAAAA",
+    group_id: null,
     status: "confirmed",
     source: "website",
     room_type_id: "t1",
@@ -130,5 +133,63 @@ describe("patternStats", () => {
     expect(p.addons).toEqual([{ addon_id: "zip", quantity: 2, revenue: 10, bookings: 1 }]);
     expect(p.promos).toEqual([{ code: "SAMA10", bookings: 1, discount: 5 }]);
     expect(p.nationalities).toEqual([{ key: "OM", value: 2 }]);
+  });
+});
+
+describe("sourceResults", () => {
+  const ad = { source: "instagram", utm_campaign: "long-weekend-view" };
+  const at = (n: number) => `2026-11-01T08:0${n}:00Z`;
+
+  it("credits visits, steps, WhatsApp and bookings to the ad that brought them", () => {
+    const events = [
+      ev({ ...ad, session_id: "a1", page_type: "results", path: "/ar/book" }),
+      ev({ ...ad, session_id: "a1", page_type: "booking", path: "/ar/book/chalet", created_at: at(1) }),
+      ev({ ...ad, session_id: "a1", page_type: "confirmation", booking_ref: "SAMA-26-AAAAAA", created_at: at(2) }),
+      ev({ ...ad, session_id: "a2", page_type: "results", path: "/ar/book" }),
+      ev({ ...ad, session_id: "a2", page_type: "results", kind: "whatsapp_click", created_at: at(3) }),
+      ev({ ...ad, session_id: "a2", page_type: "results", kind: "whatsapp_click", created_at: at(4) }),
+      ev({ source: "instagram", session_id: "s3" }),
+    ];
+    const r = sourceResults(events, [bk({})]);
+    expect(r).toEqual([
+      { key: "instagram|long-weekend-view", source: "instagram", campaign: "long-weekend-view", visits: 2, searched: 2, choseRoom: 1, whatsapp: 1, bookings: 1, value: 123 },
+      { key: "instagram|", source: "instagram", campaign: null, visits: 1, searched: 0, choseRoom: 0, whatsapp: 0, bookings: 0, value: 0 },
+    ]);
+  });
+
+  it("keeps a booking with its first visit when the guest reopens it from an email", () => {
+    const r = sourceResults(
+      [
+        ev({ session_id: "later", source: "direct", page_type: "confirmation", booking_ref: "SAMA-26-AAAAAA", created_at: at(9) }),
+        ev({ ...ad, session_id: "a1", page_type: "confirmation", booking_ref: "SAMA-26-AAAAAA", created_at: at(2) }),
+      ],
+      [bk({})],
+    );
+    expect(r.find((x) => x.campaign)).toMatchObject({ bookings: 1, value: 123 });
+    expect(r.find((x) => !x.campaign)).toMatchObject({ bookings: 0 });
+  });
+
+  it("counts several rooms as one booking and leaves out cancelled rooms and desk bookings", () => {
+    const seen = (ref: string, n: number) => ev({ ...ad, session_id: `s${n}`, page_type: "confirmation", booking_ref: ref });
+    const events = [seen("G1", 1), seen("C1", 2), seen("D1", 3)];
+    const r = sourceResults(events, [
+      bk({ id: "g", ref: "G1", group_id: "g", total_omr: 100 }),
+      bk({ id: "g2", ref: "G2", group_id: "g", total_omr: 60 }),
+      bk({ id: "g3", ref: "G3", group_id: "g", total_omr: 40, status: "cancelled" }),
+      bk({ id: "c", ref: "C1", status: "cancelled" }),
+      bk({ id: "d", ref: "D1", source: "front_desk" }),
+    ]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ visits: 3, bookings: 1, value: 160 });
+  });
+
+  it("never cuts an ad off the list, however few visits it has", () => {
+    const events = [
+      ...Array.from({ length: 20 }, (_, i) => ev({ session_id: `p${i}`, source: `site${i}` })),
+      ev({ ...ad, session_id: "a1" }),
+    ];
+    const r = sourceResults(events, [], 5);
+    expect(r).toHaveLength(6);
+    expect(r.some((x) => x.campaign === "long-weekend-view")).toBe(true);
   });
 });

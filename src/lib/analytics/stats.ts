@@ -56,10 +56,12 @@ export interface WebEvent {
   page_type: string;
   locale: string | null;
   source: string;
+  utm_campaign: string | null;
   country: string | null;
   device: string | null;
   browser: string | null;
   room_slug: string | null;
+  booking_ref: string | null; // confirmation page
 }
 
 export interface TrafficStats {
@@ -162,6 +164,66 @@ export function bookingFunnel(events: WebEvent[]): { steps: FunnelStep[]; roomIn
   };
 }
 
+export interface SourceResult {
+  key: string;
+  source: string;
+  campaign: string | null; // utm_campaign of the link, e.g. an ad
+  visits: number;
+  searched: number; // saw rooms for their dates, or got further
+  choseRoom: number;
+  whatsapp: number; // visits that opened a WhatsApp chat
+  bookings: number; // website bookings, cancelled ones left out
+  value: number; // OMR, what those guests pay
+}
+
+/**
+ * What each source, and each ad or campaign within it, brought: visits, steps
+ * and bookings with their value. A booking belongs to the first visit that saw
+ * its confirmation page, so reopening the link from an email changes nothing.
+ * `bookings` are the ones made in the same period.
+ */
+export function sourceResults(events: WebEvent[], bookings: BookingRow[], limit = 15): SourceResult[] {
+  const ordered = [...events].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const sessions = new Map<string, { row: string; searched: boolean; chose: boolean; whatsapp: boolean }>();
+  const rows = new Map<string, SourceResult>();
+  const firstSeen = new Map<string, string>(); // booking ref → session
+  for (const e of ordered) {
+    let s = sessions.get(e.session_id);
+    if (!s) {
+      const key = `${e.source}|${e.utm_campaign ?? ""}`;
+      s = { row: key, searched: false, chose: false, whatsapp: false };
+      sessions.set(e.session_id, s);
+      if (!rows.has(key)) rows.set(key, { key, source: e.source, campaign: e.utm_campaign, visits: 0, searched: 0, choseRoom: 0, whatsapp: 0, bookings: 0, value: 0 });
+    }
+    if (e.kind === "whatsapp_click") s.whatsapp = true;
+    else if (e.kind === "booking_review" || e.page_type === "booking") s.chose = true;
+    else if (e.page_type === "results") s.searched = true;
+    else if (e.page_type === "confirmation" && e.booking_ref && !firstSeen.has(e.booking_ref)) firstSeen.set(e.booking_ref, e.session_id);
+  }
+  Array.from(sessions.values()).forEach((s) => {
+    const r = rows.get(s.row)!;
+    r.visits++;
+    if (s.searched || s.chose) r.searched++;
+    if (s.chose) r.choseRoom++;
+    if (s.whatsapp) r.whatsapp++;
+  });
+  for (const b of bookings) {
+    // The first room of a booking carries the ref; the others join it by group.
+    if (b.source !== "website" || (b.group_id && b.group_id !== b.id)) continue;
+    const session = firstSeen.get(b.ref.toUpperCase());
+    const r = session ? rows.get(sessions.get(session)!.row) : undefined;
+    if (!r) continue;
+    const rooms = (b.group_id ? bookings.filter((x) => x.group_id === b.group_id) : [b]).filter((x) => LIVE(x.status));
+    if (rooms.length === 0) continue;
+    r.bookings++;
+    r.value = roundOmr(r.value + rooms.reduce((a, x) => a + Number(x.total_omr), 0));
+  }
+  // Campaigns are never cut: an ad with few visits is exactly what one looks for.
+  const all = Array.from(rows.values()).sort((a, b) => b.bookings - a.bookings || b.visits - a.visits || a.key.localeCompare(b.key));
+  let plain = 0;
+  return all.filter((r) => r.campaign !== null || r.bookings > 0 || plain++ < limit);
+}
+
 // ---------------------------------------------------------------------------
 // Revenue & occupancy (stays) and booking patterns (bookings made)
 // ---------------------------------------------------------------------------
@@ -169,6 +231,7 @@ export function bookingFunnel(events: WebEvent[]): { steps: FunnelStep[]; roomIn
 export interface BookingRow {
   id: string;
   ref: string;
+  group_id: string | null; // rooms booked together share it; the guest's link carries the first room's ref
   status: string;
   source: string;
   room_type_id: string;

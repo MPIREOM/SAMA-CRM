@@ -30,6 +30,8 @@ describe("classifyPath", () => {
 describe("traffic source", () => {
   it("prefers utm_source, then known channels, then the host, else direct", () => {
     expect(trafficSource("Newsletter", "google.com")).toBe("newsletter");
+    expect(trafficSource("ig", null)).toBe("instagram");
+    expect(trafficSource("FB", "l.facebook.com")).toBe("facebook");
     expect(trafficSource(null, referrerHost("https://www.google.com/search?q=sama"))).toBe("google");
     expect(trafficSource(null, referrerHost("https://l.instagram.com/?u=x"))).toBe("instagram");
     expect(trafficSource(null, referrerHost("https://m.facebook.com/"))).toBe("facebook");

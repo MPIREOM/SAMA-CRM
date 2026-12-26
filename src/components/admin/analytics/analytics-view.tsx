@@ -6,7 +6,7 @@ import { useLang } from "@/components/providers/lang-provider";
 import type { Lang, Strings } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatOmr } from "@/lib/booking-engine/pricing";
-import type { FunnelStep, PatternStats, RevenueStats, TrafficStats } from "@/lib/analytics/stats";
+import type { FunnelStep, PatternStats, RevenueStats, SourceResult, TrafficStats } from "@/lib/analytics/stats";
 import type { RangePreset } from "@/lib/analytics/load";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,15 @@ const STR = {
   conversion: { en: "Conversion rate", ar: "معدل التحويل" },
   ofPrev: { en: "of previous step", ar: "من الخطوة السابقة" },
   roomInterest: { en: "Rooms chosen on the website", ar: "الغرف المختارة على الموقع" },
+  // results per source
+  results: { en: "What each source and ad brought", ar: "ما جلبه كل مصدر وإعلان" },
+  resultsHint: {
+    en: "Counted on this website only, nothing is shared with Meta or Google. A guest who comes back later, or books by WhatsApp or phone, is not counted as a booking here.",
+    ar: "يُحسب في هذا الموقع فقط ولا يُشارك شيء مع ميتا أو جوجل. الضيف الذي يعود لاحقاً أو يحجز عبر الواتساب أو الهاتف لا يُحسب هنا كحجز.",
+  },
+  source: { en: "Source", ar: "المصدر" },
+  whatsapp: { en: "Opened WhatsApp", ar: "فتح الواتساب" },
+  resBookings: { en: "Bookings", ar: "الحجوزات" },
   // revenue
   revenue: { en: "Revenue & occupancy", ar: "الإيرادات والإشغال" },
   revenueHint: { en: "Nights stayed in the period (future dates = on the books). Room revenue is net of discounts, before taxes.", ar: "الليالي المقيمة في الفترة (التواريخ المستقبلية = حجوزات مؤكدة). إيراد الغرف بعد الخصم وقبل الضرائب." },
@@ -112,6 +121,7 @@ interface Props {
   to: string;
   traffic: TrafficStats;
   funnel: { steps: FunnelStep[]; roomInterest: { key: string; value: number }[] };
+  results: SourceResult[];
   revenue: RevenueStats;
   patterns: PatternStats;
   types: { id: string; slug: string; name_en: string; name_ar: string }[];
@@ -134,7 +144,7 @@ function titleCase(s: string): string {
   return s.replace(/(^|[\s_-])\w/g, (m) => m.toUpperCase()).replace(/_/g, " ");
 }
 
-export function AnalyticsView({ preset, from, to, traffic, funnel, revenue, patterns, types, addons }: Props) {
+export function AnalyticsView({ preset, from, to, traffic, funnel, results, revenue, patterns, types, addons }: Props) {
   const { lang } = useLang();
   const [cf, setCf] = useState({ from, to });
   const typeName = (id: string) => {
@@ -264,6 +274,45 @@ export function AnalyticsView({ preset, from, to, traffic, funnel, revenue, patt
             <BarList rows={funnel.roomInterest.map((r) => ({ key: r.key, label: typeName(r.key), value: r.value }))} format={int} empty={STR.none[lang]} />
           </Panel>
         </div>
+      </Section>
+
+      {/* ---------------- Results per source / ad ---------------- */}
+      <Section title={STR.results[lang]} hint={STR.resultsHint[lang]}>
+        <Panel flush>
+          {results.length === 0 ? (
+            <p className="py-8 text-center text-sm text-maroon-400">{STR.none[lang]}</p>
+          ) : (
+            <Table>
+              <THead>
+                <tr>
+                  <TH>{STR.source[lang]}</TH>
+                  <TH className="text-end">{STR.sessions[lang]}</TH>
+                  <TH className="text-end">{STR.fresults[lang]}</TH>
+                  <TH className="text-end">{STR.fbooking[lang]}</TH>
+                  <TH className="text-end">{STR.whatsapp[lang]}</TH>
+                  <TH className="text-end">{STR.resBookings[lang]}</TH>
+                  <TH className="text-end">{STR.value[lang]}</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {results.map((r) => (
+                  <TR key={r.key}>
+                    <TD className="font-semibold text-maroon-900">
+                      {titleCase(r.source)}
+                      {r.campaign && <span className="block text-xs font-normal text-maroon-500">{r.campaign}</span>}
+                    </TD>
+                    <TD className="text-end tabular-nums">{int(r.visits)}</TD>
+                    <TD className="text-end tabular-nums">{int(r.searched)}</TD>
+                    <TD className="text-end tabular-nums">{int(r.choseRoom)}</TD>
+                    <TD className="text-end tabular-nums">{int(r.whatsapp)}</TD>
+                    <TD className="text-end tabular-nums">{int(r.bookings)}</TD>
+                    <TD className="text-end tabular-nums">{r.bookings ? omr(r.value) : "—"}</TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </Panel>
       </Section>
 
       {/* ---------------- Revenue & occupancy ---------------- */}

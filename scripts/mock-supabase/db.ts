@@ -299,12 +299,12 @@ export const TABLES: Record<string, TableSpec> = {
     },
     unique: [["id"]],
   },
-  // Migration 0014: first-party website analytics (service role only).
+  // Migrations 0014, 0023: first-party website analytics (service role only).
   bk_web_events: {
     columns: {
       id: col("int", { default: (() => { let n = 0; return () => ++n; })() }),
       created_at: ts(),
-      kind: col("text", { default: () => "pageview", enum: ["pageview", "booking_review"] }),
+      kind: col("text", { default: () => "pageview", enum: ["pageview", "booking_review", "whatsapp_click"] }),
       visitor_id: col("text", { required: true }),
       session_id: col("text", { required: true }),
       path: col("text", { required: true }),

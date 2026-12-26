@@ -32,7 +32,7 @@ function landing(): Landing | null {
 }
 
 /** Send one event. Safe to call anywhere on the guest site; never throws. */
-export function trackEvent(kind: "pageview" | "booking_review", extra: { path?: string; room?: string } = {}): void {
+export function trackEvent(kind: "pageview" | "booking_review" | "whatsapp_click", extra: { path?: string; room?: string } = {}): void {
   try {
     const l = landing();
     if (!l) return;
@@ -51,5 +51,14 @@ export function AnalyticsTracker() {
   useEffect(() => {
     if (pathname) trackEvent("pageview", { path: pathname });
   }, [pathname]);
+  // One listener for every WhatsApp link on the guest site: a guest who asks
+  // there instead of booking is a result of the ad or page that brought them.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest('a[href^="https://wa.me/"]')) trackEvent("whatsapp_click");
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
   return null;
 }

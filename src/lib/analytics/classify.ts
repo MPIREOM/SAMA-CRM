@@ -58,6 +58,9 @@ const CHANNELS: [RegExp, string][] = [
   [/(^|\.)(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com)$/, "ai assistant"],
 ];
 
+/** The short names Meta puts in a link by itself ({{site_source_name}}, the link in an Instagram bio). */
+const UTM_ALIASES: Record<string, string> = { ig: "instagram", fb: "facebook" };
+
 /**
  * Where the visit came from: an explicit utm_source wins; otherwise a known
  * channel derived from the referrer host; otherwise the host itself; "direct"
@@ -65,7 +68,7 @@ const CHANNELS: [RegExp, string][] = [
  */
 export function trafficSource(utmSource: string | null | undefined, refHost: string | null, ownHosts: string[] = []): string {
   const utm = utmSource?.trim().toLowerCase().slice(0, 60);
-  if (utm) return utm;
+  if (utm) return UTM_ALIASES[utm] ?? utm;
   if (!refHost || ownHosts.some((h) => refHost === h.replace(/^www\./, ""))) return "direct";
   for (const [re, name] of CHANNELS) if (re.test(refHost)) return name;
   return refHost;
