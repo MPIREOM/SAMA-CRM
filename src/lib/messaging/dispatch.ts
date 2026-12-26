@@ -5,7 +5,8 @@ import "server-only";
 //
 // Rows in bk_scheduled_messages are created by the database
 // (bk_schedule_booking_messages) — one per booking × channel × kind — or, for
-// guests of a booking channel, by channel-guests.ts. This
+// guests of a booking channel, by channel-guests.ts, or for guests from the
+// front-desk report by bk_guest_stays (stay_id instead of booking_id). This
 // module turns due rows into real sends:
 //
 //   dispatchDueMessages(limit)  — cron safety net (/api/cron/dispatch, every 10–15 min)
@@ -20,6 +21,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBookingById, type BookingWithRelations } from "@/lib/bk/bookings";
+import { alreadyReached, getGuestStay, stayAsBooking, staysTogether } from "@/lib/bk/guest-stays";
 import { getSettings } from "@/lib/bk/settings";
 import type { AllSettings } from "@/lib/bk/types";
 import type { GroupRow } from "@/lib/booking-engine/groups";
@@ -180,13 +182,13 @@ async function writeLog(
 /** Mirror real sends (sent or failed — never stubbed/test) into the CRM inbox. */
 async function writeCrmMessage(
   admin: Admin,
-  booking: BookingWithRelations,
+  owner: { contact_id: string | null; booking_id: string | null },
   channel: Channel,
   outcome: SendOutcome
 ): Promise<void> {
   const { error } = await admin.from("messages").insert({
-    contact_id: booking.contact_id,
-    booking_id: booking.id,
+    contact_id: owner.contact_id,
+    booking_id: owner.booking_id,
     direction: "outbound",
     channel,
     status: outcome.ok ? "sent" : "failed",
@@ -194,7 +196,7 @@ async function writeCrmMessage(
     provider_msg_id: outcome.messageId,
     sent_at: new Date().toISOString(),
   });
-  if (error) logger.warn(SCOPE, "CRM messages insert failed", { error: error.message, booking_id: booking.id });
+  if (error) logger.warn(SCOPE, "CRM messages insert failed", { error: error.message, booking_id: owner.booking_id });
 }
 
 /**
@@ -243,7 +245,7 @@ async function updateRow(admin: Admin, id: string, patch: Partial<BkScheduledMes
 // ---------------------------------------------------------------------------
 
 async function processRow(admin: Admin, row: BkScheduledMessage, settings: AllSettings, summary: DispatchSummary): Promise<void> {
-  const tag = `${row.kind}/${row.channel} ${row.booking_id}`;
+  const tag = `${row.kind}/${row.channel} ${row.booking_id ?? `stay ${row.stay_id}`}`;
   try {
     if (!isMessageKind(row.kind) || !isChannel(row.channel)) {
       await updateRow(admin, row.id, { status: "skipped", last_error: `unknown_kind_or_channel:${row.kind}/${row.channel}`, locked_at: null });
@@ -253,9 +255,14 @@ async function processRow(admin: Admin, row: BkScheduledMessage, settings: AllSe
     const kind: MessageKind = row.kind;
     const channel: Channel = row.channel;
 
-    const booking = await getBookingById(row.booking_id);
+    const stay = row.stay_id ? await getGuestStay(admin, row.stay_id) : null;
+    const booking = stay ? stayAsBooking(stay) : row.booking_id ? await getBookingById(row.booking_id) : null;
     const consent = booking && isMarketingMessage(kind, channel) ? await marketingConsent(admin, booking.contact_id, Boolean(booking.channel)) : { marketing: null };
-    const skip = shouldSkip(booking && { ...booking, group: await channelRooms(admin, booking) }, settings, row, consent);
+    let skip = shouldSkip(booking && { ...booking, group: stay ? await staysTogether(admin, stay) : await channelRooms(admin, booking) }, settings, row, consent);
+    if (stay && !skip.skip) {
+      const reached = await alreadyReached(admin, stay, kind);
+      if (reached) skip = { skip: true, reason: reached };
+    }
     if (skip.skip || !booking) {
       const reason = skip.skip ? skip.reason : "booking_not_found";
       await updateRow(admin, row.id, { status: "skipped", last_error: reason, locked_at: null });
@@ -271,15 +278,15 @@ async function processRow(admin: Admin, row: BkScheduledMessage, settings: AllSe
     const attempts = row.attempts + 1;
 
     if (outcome.stubbed) {
-      await writeLog(admin, { booking_id: booking.id, scheduled_id: row.id, channel, kind }, outcome, "stubbed");
+      await writeLog(admin, { booking_id: row.booking_id, scheduled_id: row.id, channel, kind }, outcome, "stubbed");
       await updateRow(admin, row.id, { status: "stubbed", attempts, last_error: outcome.reason, locked_at: null });
       summary.stubbed++;
       logger.info(SCOPE, "stubbed (provider not configured)", { id: row.id, tag });
       return;
     }
 
-    await writeLog(admin, { booking_id: booking.id, scheduled_id: row.id, channel, kind }, outcome, outcome.ok ? "sent" : "failed");
-    await writeCrmMessage(admin, booking, channel, outcome);
+    await writeLog(admin, { booking_id: row.booking_id, scheduled_id: row.id, channel, kind }, outcome, outcome.ok ? "sent" : "failed");
+    await writeCrmMessage(admin, { contact_id: booking.contact_id, booking_id: row.booking_id }, channel, outcome);
 
     if (outcome.ok) {
       await updateRow(admin, row.id, {

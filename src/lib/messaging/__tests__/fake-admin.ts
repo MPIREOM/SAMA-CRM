@@ -22,6 +22,8 @@ export interface FakeTables {
   bk_bookings?: Row[];
   /** Settings rows — the staff-alert catch-up keeps its lock in one of them. */
   bk_settings?: Row[];
+  /** Guests from the front-desk report. */
+  bk_guest_stays?: Row[];
 }
 
 function cmp(a: unknown, b: unknown): number {

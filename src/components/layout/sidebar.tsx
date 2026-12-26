@@ -26,6 +26,7 @@ import {
   BarChart3,
   FileSpreadsheet,
   ListChecks,
+  UserPlus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/components/providers/lang-provider";
@@ -61,6 +62,7 @@ const SECTIONS: NavSection[] = [
       { href: "/calendar", label: COMMON.calendar, icon: CalendarDays, roles: BOTH },
       { href: "/reservations", label: COMMON.reservations, icon: ClipboardList, roles: BOTH },
       { href: "/daily-lists", label: { en: "Arrivals & departures", ar: "الوصول والمغادرة" }, icon: ListChecks, roles: BOTH },
+      { href: "/guest-upload", label: { en: "Upload guests", ar: "رفع الضيوف" }, icon: UserPlus, roles: BOTH },
       { href: "/blocks", label: COMMON.blocks, icon: Ban, roles: BOTH },
       { href: "/messaging", label: COMMON.messaging, icon: Send, roles: BOTH },
       { href: "/rooms", label: COMMON.rooms, icon: BedDouble, roles: BOTH },
