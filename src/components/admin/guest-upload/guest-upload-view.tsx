@@ -208,11 +208,12 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
           const website = r.data.website[g.key] ?? null;
           return { ...g, include: !website, number, edited: false, shared: isShared, lang: guestLanguage({ ...g, phone: own }), saved: g.key in r.data.saved, website };
         })
-        .sort((a, b) => (a.room ?? "~").localeCompare(b.room ?? "~", "en", { numeric: true }) || a.name.localeCompare(b.name)),
+        .sort((a, b) => Number(!a.room) - Number(!b.room) || (a.room ?? "").localeCompare(b.room ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name)),
     });
   }
 
   function patch(key: string, change: Partial<Row>) {
+    setError(null);
     setReview((v) => v && { ...v, rows: v.rows.map((r) => (r.key === key ? { ...r, ...change } : r)) });
   }
 
@@ -248,7 +249,7 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
   return (
     <div className="space-y-6">
       <PageHeader title={STR.title[lang]} subtitle={STR.subtitle[lang]} />
-      <InlineAlert kind="error" message={error} />
+      {!review && <InlineAlert kind="error" message={error} />}
       {done && (
         <InlineAlert
           kind="success"
@@ -321,6 +322,7 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
           today={today}
           thankYouDays={thankYouDays}
           saving={busy === "save"}
+          error={error}
           onPatch={patch}
           onSave={save}
           onCancel={reset}
@@ -340,6 +342,7 @@ function ReviewCard({
   today,
   thankYouDays,
   saving,
+  error,
   onPatch,
   onSave,
   onCancel,
@@ -349,6 +352,8 @@ function ReviewCard({
   today: string;
   thankYouDays: number;
   saving: boolean;
+  /** Shown beside Save: with a full house the top of the page is out of sight. */
+  error: string | null;
   onPatch: (key: string, change: Partial<Row>) => void;
   onSave: () => void;
   onCancel: () => void;
@@ -481,6 +486,7 @@ function ReviewCard({
         <Button variant="outline" onClick={onCancel} disabled={saving}>
           {STR.another[lang]}
         </Button>
+        <InlineAlert kind="error" message={error} />
         <Button onClick={onSave} loading={saving} disabled={chosen.length === 0}>
           {STR.save[lang]} ({chosen.length})
         </Button>
