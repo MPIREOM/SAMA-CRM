@@ -634,7 +634,7 @@ function SavedGuests({ stays, actions }: { stays: SavedStay[]; actions: GuestUpl
                   <bdi dir="ltr">{s.phone ?? "—"}</bdi>
                 </TD>
                 <TD>
-                  <SavedMessage stay={s} />
+                  <SavedMessage stay={s} withOther={stays.some((o) => carriesFor(o, s))} />
                 </TD>
                 <TD className="whitespace-nowrap ltr:text-right rtl:text-left">
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(s)} aria-label={`${COMMON.edit[lang]}: ${s.guest_name}`}>
@@ -654,11 +654,18 @@ function SavedGuests({ stays, actions }: { stays: SavedStay[]; actions: GuestUpl
   );
 }
 
-function SavedMessage({ stay }: { stay: SavedStay }) {
+/** `other` is on the same number at the same time and its message goes out for both, as the sender picks it (staysTogether, groupSpeaker). */
+function carriesFor(other: SavedStay, s: SavedStay): boolean {
+  if (other.id === s.id || !s.phone || other.phone !== s.phone || other.check_in > s.check_out || other.check_out < s.check_in) return false;
+  return other.check_out > s.check_out || (other.check_out === s.check_out && other.id < s.id);
+}
+
+function SavedMessage({ stay, withOther }: { stay: SavedStay; withOther: boolean }) {
   const { lang } = useLang();
   const m = stay.thank_you;
   if (!stay.phone) return <Badge variant="gold">{stay.file_phone ? STR.companyNumber[lang] : STR.noNumber[lang]}</Badge>;
   if (!m) return <Badge variant="gray">{STR.skipOther[lang]}</Badge>;
+  if (m.status === "pending" && withOther) return <Badge variant="gray">{STR.sameNumber[lang]}</Badge>;
   if (m.status === "pending" || m.status === "sending")
     return (
       <Badge variant="green">
