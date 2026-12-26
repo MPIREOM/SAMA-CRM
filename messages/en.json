@@ -21,7 +21,9 @@
     "apexTitle": "APEX Zipline — 310 m over the canyon",
     "apexDescription": "Fly 310 m over the Jabal Al Akhdar canyon at up to 80 km/h. The launch platform is inside Sama Hotel. Book your ride at www.apexzipline.com.",
     "homeShareTitle": "Sama Hotel | Your stay in Jabal Al Akhdar",
-    "homeShareDescription": "At 2,000 metres, with a pool heated in winter. Book now and pay on arrival."
+    "homeShareDescription": "At 2,000 metres, with a pool heated in winter. Book now and pay on arrival.",
+    "groupsTitle": "Groups & companies",
+    "groupsDescription": "Rooms, meals and a banquet hall for tour groups, companies and government teams at Sama Hotel, Jabal Al Akhdar, about two hours from Muscat. Ask for a quotation."
   },
   "nav": {
     "home": "Home",
@@ -40,7 +42,8 @@
     "brandWordmark": "Sama Hotel",
     "brandSub": "Jabal Al Akhdar",
     "primaryNav": "Main navigation",
-    "mobileNav": "Mobile navigation"
+    "mobileNav": "Mobile navigation",
+    "groups": "Groups"
   },
   "home": {
     "heroEyebrow": "Jabal Al Akhdar · 2,000 m",
@@ -603,7 +606,8 @@
     "legal": "Sama Hotel is operated by Riyadh Al Jabal Al Akhdhar Trading LLC · CR No. 5138892",
     "visit": "Visit",
     "talk": "Talk to us",
-    "directions": "Directions"
+    "directions": "Directions",
+    "groups": "Groups & companies"
   },
   "errors": {
     "notFoundTitle": "This page has wandered off the mountain",
@@ -659,5 +663,124 @@
   "reviews": {
     "label": "Rated {rating} out of 5 from {n} Google reviews. Read them on Google Maps",
     "count": "{n} Google reviews"
+  },
+  "groups": {
+    "heroAlt": "Sama Hotel, its chalets and pool from the air",
+    "eyebrow": "Groups & companies",
+    "title": "Bring everyone up the mountain",
+    "intro": "Rooms, meals and a hall in one place on the edge of the canyon, about two hours from Muscat.",
+    "cta": "Ask for a quotation",
+    "who": {
+      "tour": {
+        "title": "Tour groups",
+        "body": "Rooms for your guests, guides and drivers, with breakfast or dinner included, and packed meals for the road."
+      },
+      "company": {
+        "title": "Companies and government",
+        "body": "A calm, cool place for workshops, training and team days. Meet in the banquet hall and eat together in the restaurant."
+      },
+      "day": {
+        "title": "Meals and events for the day",
+        "body": "Book the hall and a buffet for your group, even if nobody is staying the night."
+      }
+    },
+    "hereEyebrow": "At the hotel",
+    "hereTitle": "What your group can use",
+    "here": {
+      "meals": {
+        "name": "Meals",
+        "body": "Breakfast, lunch and dinner at Sama Restaurant, or a buffet for your group."
+      },
+      "hall": {
+        "name": "Banquet hall",
+        "body": "For meetings, training and celebrations, with or without rooms."
+      },
+      "majlis": {
+        "name": "Majlis",
+        "body": "A traditional place to sit together in the evening."
+      },
+      "pool": {
+        "name": "Pool",
+        "body": "Outdoors on the cliff edge, heated in winter."
+      },
+      "peak": {
+        "name": "The Peak",
+        "body": "Our coffee shop on the terrace, open every day from 07:00 to 22:00."
+      },
+      "outside": {
+        "name": "Outside",
+        "body": "The walk through the three terraced villages, and sunset over the canyon."
+      },
+      "zipline": {
+        "name": "APEX Zipline",
+        "body": "It starts inside the hotel. Rides are booked at www.apexzipline.com."
+      }
+    },
+    "stepsTitle": "How it works",
+    "steps": {
+      "ask": "Send us your dates, the number of people and what you need.",
+      "quote": "We check the rooms and reply with a quotation for your group.",
+      "confirm": "You confirm in writing and we book your group in."
+    },
+    "roadTitle": "Getting your group here",
+    "roadBody": "Only 4WD cars may go up past the police checkpoint at Birkat Al Mouz. If your group comes by bus or without a 4WD, tell us in your request and we will talk through cars from the checkpoint.",
+    "times": "Check-in is from {checkIn} and check-out is by {checkOut}.",
+    "form": {
+      "eyebrow": "Your request",
+      "title": "Tell us about your group",
+      "intro": "Fill in what you know. If the dates are not fixed yet, leave them empty.",
+      "fewRooms": "Only a few rooms? Book online",
+      "kind": "Who is coming",
+      "name": "Your name",
+      "organisation": "Company or organisation (optional)",
+      "from": "Arrival",
+      "to": "Departure",
+      "people": "How many people",
+      "rooms": "How many rooms (optional)",
+      "needs": "What you need",
+      "needLabels": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "hall": "Banquet hall",
+        "cars": "4WD cars from the checkpoint",
+        "quotation": "Official quotation for a purchase order"
+      },
+      "notes": "Anything else (optional)",
+      "whatsappCta": "Send on WhatsApp",
+      "emailCta": "Send by email",
+      "sendNote": "Your request opens in WhatsApp or your email, already written. It reaches us once you press send there.",
+      "errorName": "Please add your name.",
+      "errorSize": "Please add the number of people or rooms.",
+      "errorDates": "The departure is before the arrival."
+    },
+    "message": {
+      "subject": "Group request: Sama Hotel",
+      "hello": "Hello Sama Hotel, we would like a quotation for a group.",
+      "kind": "Type",
+      "kinds": {
+        "tour": "Tour group",
+        "company": "Company or government",
+        "other": "Family, club or other"
+      },
+      "organisation": "Organisation",
+      "name": "Name",
+      "dates": "Dates",
+      "dateRange": "{from} to {to}",
+      "datesOpen": "not fixed yet",
+      "rooms": "Rooms",
+      "people": "People",
+      "needs": "We also need",
+      "needNames": {
+        "breakfast": "breakfast",
+        "lunch": "lunch",
+        "dinner": "dinner",
+        "hall": "banquet hall",
+        "cars": "4WD cars from the checkpoint",
+        "quotation": "an official quotation for a purchase order"
+      },
+      "comma": ", ",
+      "notes": "Notes"
+    }
   }
 }

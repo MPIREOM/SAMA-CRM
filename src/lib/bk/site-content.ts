@@ -10,7 +10,7 @@
 
 import type { Localized } from "@/lib/i18n";
 
-export type SitePage = "brand" | "home" | "rooms" | "peak" | "apex" | "contact" | "policies" | "share";
+export type SitePage = "brand" | "home" | "rooms" | "peak" | "apex" | "groups" | "contact" | "policies" | "share";
 
 export interface SiteImageSlot {
   key: string;
@@ -56,6 +56,12 @@ export const SITE_IMAGE_SLOTS: readonly SiteImageSlot[] = [
   // APEX Zipline
   { key: "apex_hero", page: "apex", label: { en: "Hero photo", ar: "صورة الواجهة" }, hint: { en: "Leave the default to use the add-on's own image from Add-ons.", ar: "اتركوا الافتراضي لاستخدام صورة الإضافة من صفحة الإضافات." }, default: "", ratio: "16:9" },
 
+  // Groups and companies
+  { key: "groups_hero", page: "groups", label: { en: "Hero photo", ar: "صورة الواجهة" }, default: "/images/hotel/aerial-hotel.jpg", ratio: "16:9" },
+  { key: "groups_tour", page: "groups", label: { en: "Tour groups", ar: "المجموعات السياحية" }, default: "/images/hotel/viewpoint.jpg", ratio: "4:3" },
+  { key: "groups_company", page: "groups", label: { en: "Companies and government", ar: "الشركات والجهات الحكومية" }, default: "/images/hotel/restaurant-new.jpg", ratio: "4:3" },
+  { key: "groups_day", page: "groups", label: { en: "Meals and events for the day", ar: "الوجبات والفعاليات ليوم واحد" }, default: "/images/hotel/buffet.jpg", ratio: "4:3" },
+
   // Contact
   { key: "contact_1", page: "contact", label: { en: "Photo 1 (large)", ar: "الصورة 1 (كبيرة)" }, default: "/images/hotel/hotel-pool.jpg", ratio: "3:2" },
   { key: "contact_2", page: "contact", label: { en: "Photo 2", ar: "الصورة 2" }, default: "/images/hotel/chalets-courtyard.jpg", ratio: "1:1" },
@@ -92,6 +98,7 @@ export const SITE_PAGES: { key: SitePage; label: Localized }[] = [
   { key: "rooms", label: { en: "Rooms", ar: "الغرف" } },
   { key: "peak", label: { en: "The Peak", ar: "ذا بيك" } },
   { key: "apex", label: { en: "APEX Zipline", ar: "أبكس زيبلاين" } },
+  { key: "groups", label: { en: "Groups", ar: "المجموعات" } },
   { key: "contact", label: { en: "Contact", ar: "التواصل" } },
   { key: "policies", label: { en: "Policies", ar: "السياسات" } },
   { key: "share", label: { en: "Sharing", ar: "المشاركة" } },
@@ -132,6 +139,8 @@ export const SITE_COPY_FIELDS = [
   { key: "rooms_page_intro", page: "rooms", label: { en: "Rooms page — intro", ar: "صفحة الغرف — المقدمة" }, multiline: true },
   // The Peak
   { key: "peak_intro", page: "peak", label: { en: "Intro paragraph", ar: "فقرة المقدمة" }, multiline: true },
+  // Groups and companies
+  { key: "groups_intro", page: "groups", label: { en: "Line under the title", ar: "السطر تحت العنوان" }, multiline: true },
   // Contact
   { key: "contact_intro", page: "contact", label: { en: "Intro paragraph", ar: "فقرة المقدمة" }, multiline: true },
 ] as const;

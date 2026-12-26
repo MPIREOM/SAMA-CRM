@@ -82,6 +82,7 @@ export async function SiteFooter() {
                   ["/rooms", tNav("rooms")],
                   ["/the-peak", tNav("peak")],
                   ["/apex-zipline", tNav("apex")],
+                  ["/groups", t("groups")],
                   ["/contact", tNav("contact")],
                   ["/policies", t("policies")],
                 ] as const

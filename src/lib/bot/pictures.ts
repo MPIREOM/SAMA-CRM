@@ -183,7 +183,7 @@ const SLOT_SECTION: [prefix: string, section: SiteSectionKey][] = [
   ["home_closing", "closing"],
 ];
 
-const PAGE_PATH: Record<string, string> = { home: "", rooms: "rooms", peak: "the-peak", apex: "apex-zipline", contact: "contact", policies: "policies" };
+const PAGE_PATH: Record<string, string> = { home: "", rooms: "rooms", peak: "the-peak", apex: "apex-zipline", groups: "groups", contact: "contact", policies: "policies" };
 
 /** Uploads are known by their storage path, whatever the host in front of it. */
 function knownAs(src: string): Known | undefined {

@@ -10,7 +10,7 @@ import { logger } from "@/lib/logger";
 // Generated per request (cached by the CDN) so room slugs are never frozen at build time.
 export const dynamic = "force-dynamic";
 
-const STATIC_PATHS = ["", "/rooms", "/the-peak", "/apex-zipline", "/contact", "/policies"] as const;
+const STATIC_PATHS = ["", "/rooms", "/the-peak", "/apex-zipline", "/groups", "/contact", "/policies"] as const;
 
 function base(): string {
   return appOrigin();

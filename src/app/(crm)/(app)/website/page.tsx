@@ -43,6 +43,7 @@ const COPY_SOURCE: Record<(typeof SITE_COPY_FIELDS)[number]["key"], string | nul
   announcement: null,
   rooms_page_intro: "rooms.intro",
   peak_intro: "peak.intro",
+  groups_intro: "groups.intro",
   contact_intro: "contact.intro",
 };
 

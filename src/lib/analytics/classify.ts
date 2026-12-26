@@ -25,7 +25,7 @@ export function classifyPath(path: string): { locale: string | null; pageType: P
   } else if (a === "booking" && b) {
     pageType = c === "manage" ? "manage" : "confirmation";
     bookingRef = b.toUpperCase().slice(0, 32);
-  } else if (["the-peak", "apex-zipline", "contact", "policies"].includes(a)) pageType = "content";
+  } else if (["the-peak", "apex-zipline", "groups", "contact", "policies"].includes(a)) pageType = "content";
   return { locale, pageType, roomSlug: roomSlug?.slice(0, 80) ?? null, bookingRef };
 }
 
