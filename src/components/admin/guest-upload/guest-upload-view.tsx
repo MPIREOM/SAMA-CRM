@@ -7,7 +7,8 @@ import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Lang, type Localized, type Strings } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { addDays } from "@/lib/booking-engine/pricing";
-import { guestLanguage, sharedNumbers } from "@/lib/guest-upload/plan";
+import { computeSendAt, DEFAULT_SCHEDULE, type MessagingSchedule } from "@/lib/booking-engine/dates";
+import { guestLanguage, hasLeft, sharedNumbers } from "@/lib/guest-upload/plan";
 import {
   columnChoices,
   findColumns,
@@ -38,35 +39,37 @@ const COMMA = { en: ",", ar: "،" } as const;
 const STR = {
   title: { en: "Upload guests", ar: "رفع الضيوف" },
   subtitle: {
-    en: "Once a day, after the last check-in: choose the front-desk report, look over today's guests, save.",
-    ar: "مرة كل يوم بعد آخر تسجيل وصول: اختاروا تقرير نظام الاستقبال، راجعوا ضيوف اليوم، ثم احفظوا.",
+    en: "Once a day, after the last check-out: choose the front-desk report, look over the guests who left, save.",
+    ar: "مرة كل يوم بعد آخر مغادرة: اختاروا تقرير نظام الاستقبال، راجعوا الضيوف المغادرين، ثم احفظوا.",
   },
   drop: { en: "Choose the report, or drop it here", ar: "اختاروا ملف التقرير، أو أفلتوه هنا" },
   dropHint: {
-    en: "Excel (.xls, .xlsx) or .csv. Only guests arriving today are saved.",
-    ar: "ملف Excel ‏(‎.xls أو ‎.xlsx) أو ‎.csv. يُحفظ ضيوف اليوم فقط.",
+    en: "Excel (.xls, .xlsx) or .csv. Guests who checked out in the last 7 days are saved.",
+    ar: "ملف Excel ‏(‎.xls أو ‎.xlsx) أو ‎.csv. يُحفظ من غادر خلال آخر 7 أيام.",
   },
   badType: { en: "This is not an Excel or CSV file. Export the report as Excel and try again.", ar: "هذا ليس ملف Excel أو CSV. صدّروا التقرير بصيغة Excel وحاولوا مرة أخرى." },
   unreadable: { en: "This file could not be read. Export it again and retry.", ar: "تعذّرت قراءة الملف. صدّروه مرة أخرى وأعيدوا المحاولة." },
   noGuests: { en: "No guests with an arrival and a departure date were found in this file.", ar: "لم نجد في الملف ضيوفاً لهم تاريخ وصول وتاريخ مغادرة." },
-  noneToday: { en: "No guest in this file arrives today", ar: "لا يوجد في الملف ضيوف يصلون اليوم" },
-  covers: { en: "Arrivals in it", ar: "الوصول فيه" },
+  noneLeft: { en: "No guest in this file checked out in the last 7 days", ar: "لا يوجد في الملف ضيوف غادروا خلال آخر 7 أيام" },
+  covers: { en: "Check-outs in it", ar: "المغادرة فيه" },
   another: { en: "Choose another file", ar: "اختيار ملف آخر" },
-  arriving: { en: "Arriving today", ar: "يصلون اليوم" },
+  left: { en: "Checked out", ar: "غادروا" },
   willGet: { en: "Get a thank-you", ar: "تصلهم رسالة الشكر" },
   need: { en: "Need a number", ar: "ينقصهم رقم" },
   onWebsite: { en: "On the website already", ar: "محجوزون عبر الموقع" },
-  otherDays: { en: "Other days, left out", ar: "أيام أخرى، لم تُحفظ" },
+  staying: { en: "Not checked out yet, left out", ar: "لم يغادروا بعد، لم يُحفظوا" },
+  older: { en: "Left more than 7 days ago, left out", ar: "غادروا قبل أكثر من 7 أيام، لم يُحفظوا" },
   takenOff: { en: "Taken off earlier", ar: "أُزيلوا سابقاً" },
   save: { en: "Save guests", ar: "حفظ الضيوف" },
   guest: { en: "Guest", ar: "الضيف" },
   room: { en: "Room", ar: "الغرفة" },
-  arrives: { en: "Arrives", ar: "الوصول" },
-  leaves: { en: "Leaves", ar: "المغادرة" },
+  arrives: { en: "Check-in", ar: "الوصول" },
+  leaves: { en: "Check-out", ar: "المغادرة" },
   number: { en: "WhatsApp number", ar: "رقم الواتساب" },
   language: { en: "Message language", ar: "لغة الرسالة" },
   message: { en: "Message", ar: "الرسالة" },
   thanksOn: { en: "Thank-you", ar: "رسالة الشكر" },
+  tooLate: { en: "No message, its time has passed", ar: "بلا رسالة، فات وقتها" },
   sameNumber: { en: "One message for this number", ar: "رسالة واحدة لهذا الرقم" },
   noNumber: { en: "No mobile number", ar: "بلا رقم جوال" },
   companyNumber: { en: "Company number, type the guest's own", ar: "رقم شركة، اكتبوا رقم الضيف نفسه" },
@@ -77,20 +80,19 @@ const STR = {
   savedBefore: { en: "Saved already", ar: "محفوظ مسبقاً" },
   include: { en: "Save this guest", ar: "حفظ هذا الضيف" },
   websiteOnly: {
-    en: "Also arriving today, booked on the website. If one of them is in the list under another spelling, untick them there:",
-    ar: "يصلون اليوم أيضاً وحجزوا عبر الموقع. إن ظهر أحدهم في القائمة بكتابة مختلفة فألغوا تحديده:",
+    en: "Also checked out, booked on the website. If one of them is in the list under another spelling, untick them there:",
+    ar: "غادروا أيضاً وكانوا قد حجزوا عبر الموقع. إن ظهر أحدهم في القائمة بكتابة مختلفة فألغوا تحديده:",
   },
   done: { en: "Saved", ar: "تم الحفظ" },
   added: { en: "new", ar: "جديد" },
   updated: { en: "updated", ar: "محدّث" },
-  moved: { en: "with a new departure date", ar: "بتاريخ مغادرة جديد" },
   columnsTitle: { en: "Which column is which?", ar: "ما محتوى كل عمود؟" },
   columnsHint: { en: "This report looks different. Point out the columns once and the list appears.", ar: "يبدو هذا التقرير مختلفاً. حدّدوا الأعمدة لتظهر القائمة." },
   columnsWrong: { en: "Columns look wrong?", ar: "الأعمدة غير صحيحة؟" },
   showList: { en: "Show the list", ar: "عرض القائمة" },
   notInFile: { en: "Not in the file", ar: "غير موجود في الملف" },
   saved: { en: "Saved guests", ar: "الضيوف المحفوظون" },
-  savedHint: { en: "Staying now, arriving today or gone since yesterday", ar: "المقيمون حالياً ومن يصل اليوم ومن غادر منذ الأمس" },
+  savedHint: { en: "Checked out in the last 7 days", ar: "غادروا خلال آخر 7 أيام" },
   empty: { en: "No guests saved yet", ar: "لا يوجد ضيوف محفوظون بعد" },
   emptyHint: { en: "They appear here after the first upload.", ar: "سيظهرون هنا بعد أول رفع." },
   editTitle: { en: "Change this guest", ar: "تعديل بيانات الضيف" },
@@ -109,12 +111,16 @@ export interface GuestUploadActions {
   remove: (input: unknown) => Promise<ActionResult>;
 }
 
+type ThankYouSchedule = Pick<MessagingSchedule, "post_stay_days_after" | "post_stay_time">;
+
+const thankYouAt = (checkOut: string, schedule: ThankYouSchedule) => computeSendAt("post_stay", checkOut, checkOut, { ...DEFAULT_SCHEDULE, ...schedule });
+
 interface Props {
   today: string;
   hotelRooms: string[];
   stays: SavedStay[];
-  /** Days after departure the thank-you goes out. */
-  thankYouDays: number;
+  /** When the thank-you goes out after a check-out. */
+  schedule: ThankYouSchedule;
   actions: GuestUploadActions;
 }
 
@@ -128,19 +134,21 @@ interface Row extends ReportGuest {
   shared: boolean;
   lang: Lang;
   saved: boolean;
+  /** Left so long ago that the thank-you's time has passed: saved, never thanked late. */
+  late: boolean;
   website: { ref: string; name: string } | null;
 }
 
 interface Review {
   file: string;
   rows: Row[];
-  otherDays: number;
+  staying: number;
+  older: number;
   takenOff: number;
-  departures: { key: string; checkOut: string }[];
   websiteOnly: UploadCheck["websiteOnly"];
 }
 
-export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, actions }: Props) {
+export function GuestUploadView({ today, hotelRooms, stays, schedule, actions }: Props) {
   const { lang } = useLang();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -183,12 +191,13 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
   async function prepare(file: string, rows: Sheet, columns: Columns) {
     const all = readGuests(rows, columns);
     if (all.length === 0) return setError(STR.noGuests[lang]);
-    const arriving = all.filter((g) => g.checkIn === today);
-    if (arriving.length === 0) {
-      const days = all.map((g) => g.checkIn).sort();
-      return setError(`${STR.noneToday[lang]} (${fmtDate(today, lang)}). ${STR.covers[lang]}: ${fmtDate(days[0], lang)} – ${fmtDate(days[days.length - 1], lang)}.`);
+    // The front-desk system lists a guest once they have checked out.
+    const left = all.filter((g) => hasLeft(g.checkOut, today));
+    if (left.length === 0) {
+      const days = all.map((g) => g.checkOut).sort();
+      return setError(`${STR.noneLeft[lang]}. ${STR.covers[lang]}: ${fmtDate(days[0], lang)} – ${fmtDate(days[days.length - 1], lang)}.`);
     }
-    const r = await actions.check({ guests: arriving.map(({ key, name, checkIn, phone }) => ({ key, name, checkIn, phone })) });
+    const r = await actions.check({ guests: left.map(({ key, name, checkIn, checkOut, phone }) => ({ key, name, checkIn, checkOut, phone })) });
     if (!r.ok) return setError(r.error);
     if (r.data.today !== today) return setError("not_today");
     const shared = sharedNumbers(all.flatMap((g) => (g.phone ? [{ phone: g.phone, name: g.name, checkIn: g.checkIn }] : [])));
@@ -197,20 +206,20 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
     setAsking(false);
     setReview({
       file,
-      otherDays: all.length - arriving.length,
-      takenOff: arriving.filter((g) => removed.has(g.key)).length,
-      departures: all.filter((g) => g.checkIn < today && g.checkOut >= addDays(today, -1)).slice(0, 3000).map(({ key, checkOut }) => ({ key, checkOut })),
+      staying: all.filter((g) => g.checkOut > today).length,
+      older: all.filter((g) => g.checkOut <= today && !hasLeft(g.checkOut, today)).length,
+      takenOff: left.filter((g) => removed.has(g.key)).length,
       websiteOnly: r.data.websiteOnly,
-      rows: arriving
+      rows: left
         .filter((g) => !removed.has(g.key))
         .map((g) => {
           const isShared = Boolean(g.phone && shared.has(g.phone));
           const own = isShared ? null : g.phone;
           const number = r.data.saved[g.key] ?? own ?? "";
           const website = r.data.website[g.key] ?? null;
-          return { ...g, include: !website, number, edited: false, shared: isShared, lang: guestLanguage({ ...g, phone: own }), saved: g.key in r.data.saved, website };
+          return { ...g, include: !website, number, edited: false, shared: isShared, lang: guestLanguage({ ...g, phone: own }), saved: g.key in r.data.saved, late: thankYouAt(g.checkOut, schedule).getTime() <= Date.now(), website };
         })
-        .sort((a, b) => Number(!a.room) - Number(!b.room) || (a.room ?? "").localeCompare(b.room ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name)),
+        .sort((a, b) => b.checkOut.localeCompare(a.checkOut) || Number(!a.room) - Number(!b.room) || (a.room ?? "").localeCompare(b.room ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name)),
     });
   }
 
@@ -239,7 +248,6 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
         phoneByDesk: g.edited,
         filePhone: g.phone,
       })),
-      departures: review.departures,
     });
     setBusy(null);
     if (!r.ok) return setError(r.error);
@@ -258,7 +266,6 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
           message={`${STR.done[lang]}: ${[
             `${done.added} ${STR.added[lang]}`,
             ...(done.updated ? [`${done.updated} ${STR.updated[lang]}`] : []),
-            ...(done.moved ? [`${done.moved} ${STR.moved[lang]}`] : []),
           ].join(lang === "ar" ? "، " : ", ")}`}
         />
       )}
@@ -321,8 +328,7 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
       {review && !asking && (
         <ReviewCard
           review={review}
-          today={today}
-          thankYouDays={thankYouDays}
+          schedule={schedule}
           saving={busy === "save"}
           error={error}
           onPatch={patch}
@@ -332,7 +338,7 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
         />
       )}
 
-      <SavedGuests stays={stays} actions={actions} />
+      <SavedGuests stays={stays} schedule={schedule} actions={actions} />
     </div>
   );
 }
@@ -341,8 +347,7 @@ export function GuestUploadView({ today, hotelRooms, stays, thankYouDays, action
 
 function ReviewCard({
   review,
-  today,
-  thankYouDays,
+  schedule,
   saving,
   error,
   onPatch,
@@ -351,8 +356,7 @@ function ReviewCard({
   onColumns,
 }: {
   review: Review;
-  today: string;
-  thankYouDays: number;
+  schedule: ThankYouSchedule;
   saving: boolean;
   /** Shown beside Save: with a full house the top of the page is out of sight. */
   error: string | null;
@@ -370,17 +374,20 @@ function ReviewCard({
       const n = r.include ? mobileOf(r.number) : null;
       if (n && (!last.has(n) || r.checkOut > last.get(n)!.checkOut)) last.set(n, r);
     }
-    return new Set(Array.from(last.values()).map((r) => r.key));
+    return new Set(Array.from(last.values()).filter((r) => !r.late).map((r) => r.key));
   }, [rows]);
 
   const chosen = rows.filter((r) => r.include);
+  // Latest check-out first in the list: first and last row are the ends of the period.
+  const days = Array.from(new Set(rows.length > 0 ? [rows[rows.length - 1].checkOut, rows[0].checkOut] : []));
   const counts: [Localized, number, "green" | "gold" | "gray" | "maroon"][] = [
-    [STR.arriving, rows.length, "maroon"],
+    [STR.left, rows.length, "maroon"],
     [STR.willGet, speakers.size, "green"],
-    [STR.need, chosen.filter((r) => !mobileOf(r.number)).length, "gold"],
+    [STR.need, chosen.filter((r) => !r.late && !mobileOf(r.number)).length, "gold"],
     [STR.onWebsite, rows.filter((r) => r.website).length, "gray"],
     [STR.takenOff, review.takenOff, "gray"],
-    [STR.otherDays, review.otherDays, "gray"],
+    [STR.staying, review.staying, "gray"],
+    [STR.older, review.older, "gray"],
   ];
 
   return (
@@ -388,7 +395,7 @@ function ReviewCard({
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>
-            {`${STR.arriving[lang]}${COMMA[lang]} ${fmtDateShort(today, lang)}`}
+            {`${STR.left[lang]}${COMMA[lang]} ${days.map((d) => fmtDateShort(d, lang)).join(" – ")}`}
           </CardTitle>
           <span className="inline-flex items-center gap-1.5 text-xs text-maroon-500">
             <FileSpreadsheet className="h-4 w-4 text-gold-600" />
@@ -477,7 +484,7 @@ function ReviewCard({
                   </div>
                 </TD>
                 <TD>
-                  <RowMessage row={r} bad={bad} speaks={speakers.has(r.key)} on={addDays(r.checkOut, thankYouDays)} />
+                  <RowMessage row={r} bad={bad} speaks={speakers.has(r.key)} on={addDays(r.checkOut, schedule.post_stay_days_after)} />
                 </TD>
               </TR>
             );
@@ -502,6 +509,8 @@ function RowMessage({ row, bad, speaks, on }: { row: Row; bad: boolean; speaks: 
   if (!row.include) return <Badge variant="gray">{row.website ? `${STR.websiteRow[lang]} (${row.website.ref})` : STR.notSaved[lang]}</Badge>;
   const badge = bad ? (
     <Badge variant="red">{STR.checkNumber[lang]}</Badge>
+  ) : row.late ? (
+    <Badge variant="gray">{STR.tooLate[lang]}</Badge>
   ) : speaks ? (
     <Badge variant="green">
       {`${STR.thanksOn[lang]}${COMMA[lang]} ${fmtDateShort(on, lang)}`}
@@ -583,7 +592,7 @@ function ColumnPicker({ sheet, columns, onPick, onCancel }: { sheet: Sheet; colu
 
 // ---------------------------------------------------------------------------
 
-function SavedGuests({ stays, actions }: { stays: SavedStay[]; actions: GuestUploadActions }) {
+function SavedGuests({ stays, schedule, actions }: { stays: SavedStay[]; schedule: ThankYouSchedule; actions: GuestUploadActions }) {
   const { lang } = useLang();
   const router = useRouter();
   const [editing, setEditing] = useState<SavedStay | null>(null);
@@ -636,7 +645,7 @@ function SavedGuests({ stays, actions }: { stays: SavedStay[]; actions: GuestUpl
                   <bdi dir="ltr">{s.phone ?? "—"}</bdi>
                 </TD>
                 <TD>
-                  <SavedMessage stay={s} withOther={stays.some((o) => carriesFor(o, s))} />
+                  <SavedMessage stay={s} late={thankYouAt(s.check_out, schedule).getTime() <= Date.now()} withOther={stays.some((o) => carriesFor(o, s))} />
                 </TD>
                 <TD className="whitespace-nowrap ltr:text-right rtl:text-left">
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(s)} aria-label={`${COMMON.edit[lang]}: ${s.guest_name}`}>
@@ -662,9 +671,10 @@ function carriesFor(other: SavedStay, s: SavedStay): boolean {
   return other.check_out > s.check_out || (other.check_out === s.check_out && other.id < s.id);
 }
 
-function SavedMessage({ stay, withOther }: { stay: SavedStay; withOther: boolean }) {
+function SavedMessage({ stay, late, withOther }: { stay: SavedStay; late: boolean; withOther: boolean }) {
   const { lang } = useLang();
   const m = stay.thank_you;
+  if (late && (!m || m.status === "cancelled")) return <Badge variant="gray">{STR.tooLate[lang]}</Badge>;
   if (!stay.phone) return <Badge variant="gold">{stay.file_phone ? STR.companyNumber[lang] : STR.noNumber[lang]}</Badge>;
   if (!m) return <Badge variant="gray">{STR.skipOther[lang]}</Badge>;
   if (m.status === "pending" && withOther) return <Badge variant="gray">{STR.sameNumber[lang]}</Badge>;

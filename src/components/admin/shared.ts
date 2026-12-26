@@ -498,6 +498,10 @@ export const WEEKEND_DAYS = [4, 5];
 /** Human-readable message for the errors thrown by requireStaff / RPCs. */
 export const ERROR_MESSAGES: Record<string, Localized> = {
   not_today: { en: "The day has changed. Reload this page and choose the file again.", ar: "تغيّر اليوم. أعيدوا تحميل الصفحة واختاروا الملف مرة أخرى." },
+  not_left: {
+    en: "Only guests who checked out in the last 7 days can be saved. Reload this page and choose the file again.",
+    ar: "يمكن حفظ من غادر خلال آخر 7 أيام فقط. أعيدوا تحميل الصفحة واختاروا الملف مرة أخرى.",
+  },
   unauthorized: { en: "Please sign in again.", ar: "يرجى تسجيل الدخول مرة أخرى." },
   assistant_no_key: {
     en: "The assistant cannot be switched on yet: the AI key (ANTHROPIC_API_KEY) is not set on this deployment.",

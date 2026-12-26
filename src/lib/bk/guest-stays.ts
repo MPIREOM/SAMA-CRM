@@ -1,12 +1,14 @@
 import "server-only";
 
 // Guests copied from the hotel's front-desk system (bk_guest_stays, migration
-// 0022). Not bookings: they hold no room and have no price.
+// 0022). Not bookings: they hold no room and have no price. That system lists a
+// guest once they have checked out, so every one of them has left (0025).
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { BkGuestStay } from "@/lib/database.types";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { addDays } from "@/lib/booking-engine/pricing";
+import { LEFT_DAYS } from "@/lib/guest-upload/plan";
 import type { GroupRow } from "@/lib/booking-engine/groups";
 import type { BookingWithRelations } from "./bookings";
 
@@ -110,14 +112,14 @@ export async function alreadyReached(admin: Admin, s: BkGuestStay, kind: string,
   return (sent.data ?? []).length > 0 ? "sent_recently" : null;
 }
 
-/** Website (and staff) bookings arriving around `date`; a day either side, as the desk may enter a late arrival under the next day. */
-export async function bookingsArriving(admin: Admin, date: string) {
+/** Website (and staff) bookings that left between two days; a day either side, as the two systems may differ by one. */
+export async function bookingsLeaving(admin: Admin, from: string, to: string) {
   const { data, error } = await admin
     .from("bk_bookings")
     .select("id, ref, guest_name, guest_phone, check_in, check_out")
     .in("status", LIVE)
-    .gte("check_in", addDays(date, -1))
-    .lte("check_in", addDays(date, 1))
+    .gte("check_out", addDays(from, -1))
+    .lte("check_out", addDays(to, 1))
     .order("check_in");
   if (error) throw new Error(`bookings read failed: ${error.message}`);
   return data ?? [];
@@ -128,14 +130,14 @@ export interface SavedStay extends BkGuestStay {
   thank_you: { status: string; send_at: string; last_error: string | null } | null;
 }
 
-/** Guests staying now, arriving today or gone since yesterday: the ones whose number or dates can still matter. */
+/** Guests who left in the last days, as many as an upload takes. */
 export async function currentStays(admin: Admin, now: Date = new Date()): Promise<SavedStay[]> {
   const { data, error } = await admin
     .from("bk_guest_stays")
     .select("*, messages:bk_scheduled_messages(kind, status, send_at, last_error)")
     .is("removed_at", null)
-    .gte("check_out", addDays(muscatToday(now), -1))
-    .order("check_in", { ascending: false })
+    .gte("check_out", addDays(muscatToday(now), -LEFT_DAYS))
+    .order("check_out", { ascending: false })
     .order("room_number")
     .limit(500);
   if (error) throw new Error(`guest stays read failed: ${error.message}`);

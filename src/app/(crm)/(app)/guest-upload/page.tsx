@@ -23,7 +23,7 @@ export default async function GuestUploadPage() {
         today={muscatToday()}
         hotelRooms={(rooms.data ?? []).map((r) => r.room_number)}
         stays={stays}
-        thankYouDays={messaging.post_stay_days_after}
+        schedule={{ post_stay_days_after: messaging.post_stay_days_after, post_stay_time: messaging.post_stay_time }}
         actions={{ check: checkUpload, save: saveUpload, update: updateStay, remove: removeStay }}
       />
     );
