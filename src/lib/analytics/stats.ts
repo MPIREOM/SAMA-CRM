@@ -183,6 +183,7 @@ export interface BookingRow {
   addons_omr: number;
   service_charge_omr: number;
   tourism_fee_omr: number;
+  municipality_fee_omr: number;
   vat_omr: number;
   total_omr: number;
   promo_code: string | null;
@@ -210,6 +211,7 @@ export interface RevenueStats {
   /** Taxes and add-ons attributed to the nights in range (pro-rata by nights). */
   serviceCharge: number;
   tourismFee: number;
+  municipalityFee: number;
   vat: number;
   addons: number;
   /** What guests pay: the lines above plus the whole-rial rounding of each booking. */
@@ -252,6 +254,7 @@ export function revenueStats(bookings: BookingRow[], roomsByType: Map<string, nu
   const cat = new Map<string, { sold: number; rev: number }>();
   let service = 0,
     tourism = 0,
+    municipality = 0,
     vat = 0,
     addons = 0,
     rounding = 0,
@@ -275,6 +278,7 @@ export function revenueStats(bookings: BookingRow[], roomsByType: Map<string, nu
       const share = inRange / b.nights;
       service += Number(b.service_charge_omr) * share;
       tourism += Number(b.tourism_fee_omr) * share;
+      municipality += Number(b.municipality_fee_omr) * share;
       vat += Number(b.vat_omr) * share;
       addons += Number(b.addons_omr) * share;
       rounding += bookingRounding(b) * share;
@@ -303,9 +307,10 @@ export function revenueStats(bookings: BookingRow[], roomsByType: Map<string, nu
     revpar: total.revpar,
     serviceCharge: roundOmr(service),
     tourismFee: roundOmr(tourism),
+    municipalityFee: roundOmr(municipality),
     vat: roundOmr(vat),
     addons: roundOmr(addons),
-    totalRevenue: roundOmr(roomRevenue + service + tourism + vat + addons + rounding),
+    totalRevenue: roundOmr(roomRevenue + service + tourism + municipality + vat + addons + rounding),
     guests: guestNights,
     daily,
     monthly: Array.from(months.entries()).map(([month, v]) => ({ month, ...agg(v.a, v.s, v.r) })),

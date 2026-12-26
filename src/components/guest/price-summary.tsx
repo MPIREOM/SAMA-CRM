@@ -22,6 +22,7 @@ export interface PriceLines {
   discount?: number;
   service_charge: number;
   tourism_fee: number;
+  municipality_fee: number;
   vat: number;
   /** Whole-rial rounding of the total (0 or absent = no line). */
   rounding?: number;
@@ -129,6 +130,10 @@ export function PriceSummary({
             )}
             {(taxes.tourism_fee_enabled || quote.tourism_fee > 0) && (
               <Row label={t("tourismFee", { pct: pct(taxes.tourism_fee_pct) })} amount={formatOmr(quote.tourism_fee)} muted />
+            )}
+            {/* Only when charged: guests who booked before this fee keep a price without it. */}
+            {quote.municipality_fee > 0 && (
+              <Row label={t("municipalityFee", { pct: pct(taxes.municipality_fee_pct) })} amount={formatOmr(quote.municipality_fee)} muted />
             )}
             {(taxes.vat_enabled || quote.vat > 0) && <Row label={t("vat", { pct: pct(taxes.vat_pct) })} amount={formatOmr(quote.vat)} muted />}
             {!!quote.rounding && (

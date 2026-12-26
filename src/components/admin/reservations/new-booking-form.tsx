@@ -51,6 +51,7 @@ const STR = {
   discount: { en: "Discount", ar: "الخصم" },
   service: { en: "Service charge", ar: "رسوم الخدمة" },
   tourism: { en: "Tourism fee", ar: "رسوم السياحة" },
+  municipality: { en: "Municipality fee", ar: "رسوم البلدية" },
   vat: { en: "VAT", ar: "ضريبة القيمة المضافة" },
   rounding: { en: "Rounding", ar: "التقريب" },
   payAtHotel: { en: "Pay at the hotel", ar: "الدفع في الفندق" },
@@ -651,6 +652,12 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
                       <dt className="text-maroon-500">{STR.tourism[lang]}</dt>
                       <dd>{fmtMoney(quote.tourism_fee, lang)}</dd>
                     </div>
+                    {quote.municipality_fee > 0 && (
+                      <div className="flex justify-between">
+                        <dt className="text-maroon-500">{STR.municipality[lang]}</dt>
+                        <dd>{fmtMoney(quote.municipality_fee, lang)}</dd>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <dt className="text-maroon-500">{STR.vat[lang]}</dt>
                       <dd>{fmtMoney(quote.vat, lang)}</dd>

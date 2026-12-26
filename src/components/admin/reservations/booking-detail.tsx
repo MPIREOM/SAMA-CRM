@@ -94,6 +94,7 @@ const STR = {
   discount: { en: "Discount", ar: "الخصم" },
   service: { en: "Service charge", ar: "رسوم الخدمة" },
   tourism: { en: "Tourism fee", ar: "رسوم السياحة" },
+  municipality: { en: "Municipality fee", ar: "رسوم البلدية" },
   vat: { en: "VAT", ar: "ضريبة القيمة المضافة" },
   rounding: { en: "Rounding", ar: "التقريب" },
   payAtHotel: { en: "Pay at the hotel", ar: "الدفع في الفندق" },
@@ -143,7 +144,7 @@ const STR = {
 
 type Money = Pick<
   BookingWithRelations,
-  "room_subtotal_omr" | "discount_omr" | "service_charge_omr" | "tourism_fee_omr" | "vat_omr" | "total_omr" | "addons_omr"
+  "room_subtotal_omr" | "discount_omr" | "service_charge_omr" | "tourism_fee_omr" | "municipality_fee_omr" | "vat_omr" | "total_omr" | "addons_omr"
 >;
 
 type BookingProps = Omit<BookingWithRelations, keyof Money | "addons"> & { [K in keyof Money]: number } & { addons: BookingAddonLine[] };
@@ -593,6 +594,12 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
                   <dt className="text-maroon-500">{STR.tourism[lang]}</dt>
                   <dd>{fmtMoney(booking.tourism_fee_omr, lang)}</dd>
                 </div>
+                {booking.municipality_fee_omr > 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-maroon-500">{STR.municipality[lang]}</dt>
+                    <dd>{fmtMoney(booking.municipality_fee_omr, lang)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <dt className="text-maroon-500">{STR.vat[lang]}</dt>
                   <dd>{fmtMoney(booking.vat_omr, lang)}</dd>

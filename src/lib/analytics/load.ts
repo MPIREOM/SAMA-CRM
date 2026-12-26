@@ -46,7 +46,7 @@ export function resolveRange(params: { range?: string; from?: string; to?: strin
 }
 
 const BOOKING_COLS =
-  "id, ref, status, source, room_type_id, check_in, check_out, nights, adults, children, nightly_rates, room_subtotal_omr, discount_omr, addons_omr, service_charge_omr, tourism_fee_omr, vat_omr, total_omr, promo_code, nationality, created_at";
+  "id, ref, status, source, room_type_id, check_in, check_out, nights, adults, children, nightly_rates, room_subtotal_omr, discount_omr, addons_omr, service_charge_omr, tourism_fee_omr, municipality_fee_omr, vat_omr, total_omr, promo_code, nationality, created_at";
 
 export async function loadWebEvents(admin: Admin, from: string, to: string): Promise<WebEvent[]> {
   return fetchAll<WebEvent>((a, b) =>

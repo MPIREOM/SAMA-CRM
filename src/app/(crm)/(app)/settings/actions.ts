@@ -22,6 +22,8 @@ const SCHEMAS = {
     service_charge_enabled: z.boolean(),
     tourism_fee_pct: z.number().min(0).max(100),
     tourism_fee_enabled: z.boolean(),
+    municipality_fee_pct: z.number().min(0).max(100),
+    municipality_fee_enabled: z.boolean(),
     vat_pct: z.number().min(0).max(100),
     vat_enabled: z.boolean(),
     vat_on_fees: z.boolean(),

@@ -68,6 +68,7 @@ export interface MoneyParts {
   discount: number;
   service_charge: number;
   tourism_fee: number;
+  municipality_fee: number;
   vat: number;
   rounding?: number;
   total: number;
@@ -80,6 +81,7 @@ export function moneyOf(b: Parameters<typeof bookingRounding>[0]): Required<Mone
     discount: Number(b.discount_omr),
     service_charge: Number(b.service_charge_omr),
     tourism_fee: Number(b.tourism_fee_omr),
+    municipality_fee: Number(b.municipality_fee_omr ?? 0),
     vat: Number(b.vat_omr),
     rounding: bookingRounding(b),
     total: Number(b.total_omr),
@@ -100,6 +102,7 @@ export function sumMoney(parts: MoneyParts[]): Required<MoneyParts> {
     discount: add("discount"),
     service_charge: add("service_charge"),
     tourism_fee: add("tourism_fee"),
+    municipality_fee: add("municipality_fee"),
     vat: add("vat"),
     rounding: add("rounding"),
     total: add("total"),

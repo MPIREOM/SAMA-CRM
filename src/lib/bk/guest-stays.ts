@@ -48,6 +48,7 @@ export function stayAsBooking(s: BkGuestStay): BookingWithRelations {
     discount_omr: 0,
     service_charge_omr: 0,
     tourism_fee_omr: 0,
+    municipality_fee_omr: 0,
     vat_omr: 0,
     total_omr: 0,
     addons_omr: 0,

@@ -58,7 +58,7 @@ function group(over: Record<number, Partial<BookingWithRelations>> = {}, locale:
       tagline_ar: "من 7 إلى 10 صباحاً",
     },
   };
-  const money = { room_subtotal_omr: 100, discount_omr: 0, addons_omr: 10, service_charge_omr: 8.8, tourism_fee_omr: 4.4, vat_omr: 6.16, total_omr: 129 };
+  const money = { room_subtotal_omr: 100, discount_omr: 0, addons_omr: 10, service_charge_omr: 8.8, tourism_fee_omr: 4.4, municipality_fee_omr: 0, vat_omr: 6.16, total_omr: 129 };
   const rows = [1, 2, 3].map((no) => ({
     ...s,
     ...(no < 3

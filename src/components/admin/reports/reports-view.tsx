@@ -34,7 +34,7 @@ const STR = {
   category: { en: "Room category", ar: "فئة الغرفة" },
   any: { en: "Any", ar: "الكل" },
   revTitle: { en: "Revenue & occupancy", ar: "الإيرادات والإشغال" },
-  revDesc: { en: "Per night, per month and per room category: rooms sold, occupancy, room revenue, ADR, RevPAR, plus service charge, tourism fee and VAT. Excel has every sheet; CSV has the daily sheet.", ar: "لكل ليلة وشهر وفئة: الغرف المباعة، الإشغال، إيراد الغرف، متوسط السعر، الإيراد لكل غرفة، مع رسوم الخدمة والسياحة والضريبة. ملف Excel يحتوي كل الأوراق؛ CSV يحتوي الورقة اليومية." },
+  revDesc: { en: "Per night, per month and per room category: rooms sold, occupancy, room revenue, ADR, RevPAR, plus service charge, tourism fee, municipality fee and VAT. Excel has every sheet; CSV has the daily sheet.", ar: "لكل ليلة وشهر وفئة: الغرف المباعة، الإشغال، إيراد الغرف، متوسط السعر، الإيراد لكل غرفة، مع رسوم الخدمة والسياحة والضريبة. ملف Excel يحتوي كل الأوراق؛ CSV يحتوي الورقة اليومية." },
   guestTitle: { en: "Guests", ar: "الضيوف" },
   guestDesc: { en: "One row per guest who stayed in the period: contact details, stays, nights and total spent.", ar: "صف لكل ضيف أقام في الفترة: بيانات التواصل، عدد الإقامات، الليالي وإجمالي الإنفاق." },
   addonTitle: { en: "Add-ons", ar: "الإضافات" },

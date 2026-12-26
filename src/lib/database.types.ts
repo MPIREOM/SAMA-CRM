@@ -256,6 +256,7 @@ export type Database = {
           special_requests: string | null
           status: string
           total_omr: number
+          municipality_fee_omr: number
           tourism_fee_omr: number
           updated_at: string
           vat_omr: number
@@ -299,6 +300,7 @@ export type Database = {
           special_requests?: string | null
           status?: string
           total_omr?: number
+          municipality_fee_omr?: number
           tourism_fee_omr?: number
           updated_at?: string
           vat_omr?: number
@@ -342,6 +344,7 @@ export type Database = {
           special_requests?: string | null
           status?: string
           total_omr?: number
+          municipality_fee_omr?: number
           tourism_fee_omr?: number
           updated_at?: string
           vat_omr?: number

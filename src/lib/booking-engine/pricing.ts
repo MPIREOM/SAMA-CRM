@@ -13,9 +13,12 @@ export interface TaxSettings {
   service_charge_enabled: boolean;
   tourism_fee_pct: number;
   tourism_fee_enabled: boolean;
+  /** On the same base as the tourism fee. Off until staff (or the go-live step of 0023) switch it on. */
+  municipality_fee_pct: number;
+  municipality_fee_enabled: boolean;
   vat_pct: number;
   vat_enabled: boolean;
-  /** VAT base = room + service charge + tourism fee when true. */
+  /** VAT base = room + service charge + tourism fee + municipality fee when true. */
   vat_on_fees: boolean;
 }
 
@@ -24,6 +27,8 @@ export const DEFAULT_TAXES: TaxSettings = {
   service_charge_enabled: true,
   tourism_fee_pct: 4,
   tourism_fee_enabled: true,
+  municipality_fee_pct: 5,
+  municipality_fee_enabled: false,
   vat_pct: 5,
   vat_enabled: true,
   vat_on_fees: true,
@@ -53,7 +58,7 @@ export interface AddonLineInput {
   unit_price: number;
   /** per_night add-ons multiply by the number of nights. */
   unit?: "per_person" | "per_car" | "per_booking" | "per_night";
-  /** true → joins the taxable base (service charge, tourism fee, VAT apply). */
+  /** true → joins the taxable base (service charge, tourism and municipality fee, VAT apply). */
   taxable: boolean;
 }
 
@@ -71,6 +76,8 @@ export interface Quote {
   addons_total: number;
   service_charge: number;
   tourism_fee: number;
+  /** 0 on bookings made before the fee was charged. */
+  municipality_fee: number;
   vat: number;
   /** total − the sum of the lines above it (between −0.5 and 0.5). */
   rounding: number;
@@ -112,6 +119,8 @@ export interface TotalParts {
   addons_total: number;
   service_charge: number;
   tourism_fee: number;
+  /** 0 on bookings made before the fee was charged. */
+  municipality_fee: number;
   vat: number;
   total: number;
 }
@@ -122,13 +131,13 @@ export interface TotalParts {
  * totals were rounded, and for anything too large to be rounding.
  */
 export function roundingOf(p: TotalParts): number {
-  const diff = roundOmr(p.total - (p.room_subtotal - p.discount + p.addons_total + p.service_charge + p.tourism_fee + p.vat));
+  const diff = roundOmr(p.total - (p.room_subtotal - p.discount + p.addons_total + p.service_charge + p.tourism_fee + p.municipality_fee + p.vat));
   return Math.abs(diff) <= 0.5 ? diff : 0;
 }
 
 /** The one "Taxes and fees" line guests see: every tax line plus the rounding, so room + this = total. */
-export function taxesAndFees(q: { service_charge: number; tourism_fee: number; vat: number; rounding?: number }): number {
-  return roundOmr(q.service_charge + q.tourism_fee + q.vat + (q.rounding ?? 0));
+export function taxesAndFees(q: { service_charge: number; tourism_fee: number; municipality_fee: number; vat: number; rounding?: number }): number {
+  return roundOmr(q.service_charge + q.tourism_fee + q.municipality_fee + q.vat + (q.rounding ?? 0));
 }
 
 /** One money format for lines that are read together: whole rials when all of them are whole, otherwise 3 dp. */
@@ -150,6 +159,7 @@ export function bookingRounding(b: {
   addons_omr: number;
   service_charge_omr: number;
   tourism_fee_omr: number;
+  municipality_fee_omr: number;
   vat_omr: number;
   total_omr: number;
 }): number {
@@ -159,9 +169,20 @@ export function bookingRounding(b: {
     addons_total: Number(b.addons_omr),
     service_charge: Number(b.service_charge_omr),
     tourism_fee: Number(b.tourism_fee_omr),
+    municipality_fee: Number(b.municipality_fee_omr ?? 0),
     vat: Number(b.vat_omr),
     total: Number(b.total_omr),
   });
+}
+
+/**
+ * The tax settings that apply when a stored booking is priced again. A guest
+ * who booked before the municipality fee was charged keeps a price without it,
+ * also after staff change the dates or the add-ons.
+ */
+export function taxesOfBooking(taxes: TaxSettings, b: { municipality_fee_omr: number; service_charge_omr: number; tourism_fee_omr: number; vat_omr: number }): TaxSettings {
+  const taxed = Number(b.service_charge_omr) > 0 || Number(b.tourism_fee_omr) > 0 || Number(b.vat_omr) > 0;
+  return taxed && Number(b.municipality_fee_omr ?? 0) === 0 ? { ...taxes, municipality_fee_enabled: false } : taxes;
 }
 
 /** Format OMR with 3 decimals, e.g. 165.11 → "165.110". */
@@ -273,12 +294,15 @@ export function quoteFromNightly(
   const tourism = taxes.tourism_fee_enabled
     ? roundOmr((taxable * taxes.tourism_fee_pct) / 100)
     : 0;
+  const municipality = taxes.municipality_fee_enabled
+    ? roundOmr((taxable * taxes.municipality_fee_pct) / 100)
+    : 0;
   let vat = 0;
   if (taxes.vat_enabled) {
-    const base = taxes.vat_on_fees ? taxable + service + tourism : taxable;
+    const base = taxes.vat_on_fees ? taxable + service + tourism + municipality : taxable;
     vat = roundOmr((base * taxes.vat_pct) / 100);
   }
-  const exact = roundOmr(taxable + service + tourism + vat + addonsUntaxed);
+  const exact = roundOmr(taxable + service + tourism + municipality + vat + addonsUntaxed);
   const total = roundTotal(exact);
   return {
     nights: nightly.length,
@@ -290,6 +314,7 @@ export function quoteFromNightly(
     addons_total: roundOmr(addonsTaxable + addonsUntaxed),
     service_charge: service,
     tourism_fee: tourism,
+    municipality_fee: municipality,
     vat,
     rounding: roundOmr(total - exact),
     total,

@@ -64,7 +64,7 @@ const STR = {
   adr: { en: "Average daily rate", ar: "متوسط السعر اليومي" },
   revpar: { en: "RevPAR", ar: "الإيراد لكل غرفة متاحة" },
   totalRevenue: { en: "Total incl. taxes & add-ons", ar: "الإجمالي شامل الضرائب والإضافات" },
-  taxes: { en: "Service + tourism + VAT", ar: "الخدمة + السياحة + الضريبة" },
+  taxes: { en: "Service + tourism + municipality + VAT", ar: "الخدمة + السياحة + البلدية + الضريبة" },
   dailyOcc: { en: "Occupancy per night", ar: "الإشغال لكل ليلة" },
   byCategory: { en: "By room category", ar: "حسب فئة الغرفة" },
   byMonth: { en: "By month", ar: "حسب الشهر" },
@@ -273,7 +273,7 @@ export function AnalyticsView({ preset, from, to, traffic, funnel, revenue, patt
           <StatTile label={STR.roomRevenue[lang]} value={omr(revenue.roomRevenue)} />
           <StatTile label={STR.adr[lang]} value={omr(revenue.adr)} />
           <StatTile label={STR.revpar[lang]} value={omr(revenue.revpar)} />
-          <StatTile label={STR.taxes[lang]} value={omr(revenue.serviceCharge + revenue.tourismFee + revenue.vat)} sub={`${formatOmr(revenue.serviceCharge)} + ${formatOmr(revenue.tourismFee)} + ${formatOmr(revenue.vat)}`} />
+          <StatTile label={STR.taxes[lang]} value={omr(revenue.serviceCharge + revenue.tourismFee + revenue.municipalityFee + revenue.vat)} sub={`${formatOmr(revenue.serviceCharge)} + ${formatOmr(revenue.tourismFee)} + ${formatOmr(revenue.municipalityFee)} + ${formatOmr(revenue.vat)}`} />
           <StatTile label={STR.totalRevenue[lang]} value={omr(revenue.totalRevenue)} sub={`${STR.addons[lang]}: ${formatOmr(revenue.addons)}`} />
         </StatGrid>
         <Panel title={STR.dailyOcc[lang]} className="mt-3">

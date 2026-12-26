@@ -89,6 +89,13 @@ export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Bloc
       value: `OMR ${formatOmr(money.tourism_fee)}`,
     });
   }
+  // Only when charged: guests who booked before this fee keep a price without it.
+  if (money.municipality_fee > 0) {
+    rows.push({
+      label: pick(locale, { en: `Municipality fee ${t.municipality_fee_pct} %`, ar: `رسوم البلدية ${t.municipality_fee_pct}٪` }),
+      value: `OMR ${formatOmr(money.municipality_fee)}`,
+    });
+  }
   if (t.vat_enabled || money.vat > 0) {
     rows.push({
       label: pick(locale, { en: `VAT ${t.vat_pct} %`, ar: `ضريبة القيمة المضافة ${t.vat_pct}٪` }),

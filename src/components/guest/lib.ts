@@ -278,10 +278,11 @@ export function prettyPhone(phoneE164: string): string {
 }
 
 /** Tax lines that are enabled, in display order. */
-export function enabledTaxLines(taxes: TaxSettings): Array<"service" | "tourism" | "vat"> {
-  const out: Array<"service" | "tourism" | "vat"> = [];
+export function enabledTaxLines(taxes: TaxSettings): Array<"service" | "tourism" | "municipality" | "vat"> {
+  const out: Array<"service" | "tourism" | "municipality" | "vat"> = [];
   if (taxes.service_charge_enabled) out.push("service");
   if (taxes.tourism_fee_enabled) out.push("tourism");
+  if (taxes.municipality_fee_enabled) out.push("municipality");
   if (taxes.vat_enabled) out.push("vat");
   return out;
 }

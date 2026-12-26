@@ -77,6 +77,7 @@ export default async function ReservationDetailPage({ params, searchParams }: { 
         discount_omr: Number(booking.discount_omr),
         service_charge_omr: Number(booking.service_charge_omr),
         tourism_fee_omr: Number(booking.tourism_fee_omr),
+        municipality_fee_omr: Number(booking.municipality_fee_omr),
         vat_omr: Number(booking.vat_omr),
         total_omr: Number(booking.total_omr),
         addons_omr: Number(booking.addons_omr),

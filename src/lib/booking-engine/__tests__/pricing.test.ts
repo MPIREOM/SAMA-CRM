@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it } from "vitest";
 import {
   DEFAULT_TAXES,
   addDays,
@@ -20,6 +23,7 @@ import {
   roundingOf,
   taxesAndFees,
   type RatePlanLike,
+  taxesOfBooking,
 } from "../pricing";
 
 const CHALET = "11111111-1111-1111-1111-111111111111";
@@ -56,11 +60,11 @@ describe("rounding (OMR, 3 dp, half away from zero like Postgres)", () => {
   });
 
   it("the rounding line is the gap between the exact sum and the total; none on older bookings", () => {
-    const parts = { room_subtotal: 132, discount: 0, addons_total: 25, service_charge: 10.56, tourism_fee: 5.28, vat: 7.392 };
+    const parts = { room_subtotal: 132, discount: 0, addons_total: 25, service_charge: 10.56, tourism_fee: 5.28, municipality_fee: 0, vat: 7.392 };
     expect(roundingOf({ ...parts, total: 180 })).toBe(-0.232);
     expect(roundingOf({ ...parts, total: 180.232 })).toBe(0);
     expect(roundingOf({ ...parts, total: 155.232 })).toBe(0); // not a rounding: something else is off
-    expect(bookingRounding({ room_subtotal_omr: 50, discount_omr: 0, addons_omr: 0, service_charge_omr: 4, tourism_fee_omr: 2, vat_omr: 2.8, total_omr: 59 })).toBe(0.2);
+    expect(bookingRounding({ room_subtotal_omr: 50, discount_omr: 0, addons_omr: 0, service_charge_omr: 4, tourism_fee_omr: 2, municipality_fee_omr: 0, vat_omr: 2.8, total_omr: 59 })).toBe(0.2);
   });
 
   it("every quote adds up: lines + rounding = total", () => {
@@ -279,5 +283,37 @@ describe("what guests read: a night, one taxes line, the total", () => {
     expect(nightlyPrice(stay([65, 65]))).toEqual({ amount: 65, varies: false });
     expect(nightlyPrice(stay([65, 78]))).toEqual({ amount: 72, varies: true }); // 71.5
     expect(nightlyPrice([])).toBe(null);
+  });
+});
+
+describe("municipality fee (0023)", () => {
+  const ON = { ...DEFAULT_TAXES, municipality_fee_enabled: true };
+  const night = (rate: number) => [{ date: "2027-01-10", rate }];
+
+  it("is off until the setting switches it on", () => {
+    const q = quoteFromNightly(night(40), DEFAULT_TAXES);
+    expect(q.municipality_fee).toBe(0);
+    expect(q.total).toBe(47);
+  });
+
+  it("sits on the same base as the tourism fee and inside the VAT base", () => {
+    const q = quoteFromNightly(night(40), ON);
+    expect(q.municipality_fee).toBe(2);
+    expect(q.vat).toBe(2.34); // (40 + 3.2 + 1.6 + 2) × 5 %
+    expect(q.total).toBe(49); // 49.140 exact
+    expect(q.rounding).toBe(-0.14);
+    expect(taxesAndFees(q)).toBe(9);
+  });
+
+  it("the lines still add up to the total with a promo code and a meal", () => {
+    const q = quoteFromNightly(night(65), ON, 10, [{ quantity: 1, unit_price: 5, unit: "per_night", taxable: true }]);
+    expect(roundOmr(q.room_subtotal - q.discount + q.addons_total + taxesAndFees(q))).toBe(q.total);
+  });
+
+  it("a booking made before the fee keeps a price without it, a new one keeps the fee", () => {
+    const old = { service_charge_omr: 3.2, tourism_fee_omr: 1.6, municipality_fee_omr: 0, vat_omr: 2.24 };
+    expect(taxesOfBooking(ON, old).municipality_fee_enabled).toBe(false);
+    expect(taxesOfBooking(ON, { ...old, municipality_fee_omr: 2 }).municipality_fee_enabled).toBe(true);
+    expect(taxesOfBooking(DEFAULT_TAXES, old)).toEqual(DEFAULT_TAXES);
   });
 });

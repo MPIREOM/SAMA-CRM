@@ -180,6 +180,7 @@ export interface QuoteResult {
   addons_total: number;
   service_charge: number;
   tourism_fee: number;
+  municipality_fee: number;
   vat: number;
   /** Whole-rial rounding of the total; worked out in getQuote, not sent by bk_quote. */
   rounding?: number;
