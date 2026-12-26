@@ -97,3 +97,13 @@ export const MARKETING_MARKETS: Market[] = ["Oman", "GCC"];
 export function canReceiveWhatsAppMarketing(market: string | null): boolean {
   return market === "Oman" || market === "GCC";
 }
+
+/**
+ * The number from a country picker and the box beside it. A whole number in the
+ * box ("+34 612 …", "0034 612 …", as Booking.com shows it) wins over the picker.
+ */
+export function joinPhone(country: string, local: string): string | null {
+  const typed = local.trim();
+  if (!typed) return null;
+  return normalizePhone(/^(\+|00|٠٠|۰۰)/.test(typed) ? typed : `${country}${typed}`);
+}

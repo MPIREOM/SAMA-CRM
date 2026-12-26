@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Car, Minus, Plus, Sparkles, UtensilsCrossed, Zap } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
-import { COUNTRY_CODES, normalizePhone } from "@/lib/phone";
+import { COUNTRY_CODES, joinPhone } from "@/lib/phone";
 import { nightsBetween } from "@/lib/booking-engine/pricing";
 import type { QuoteResult } from "@/lib/bk/types";
 import { Button } from "@/components/ui/button";
@@ -79,8 +79,8 @@ const STR = {
     ar: "تصل النزيل على واتساب إرشادات الوصول قبل الإقامة ورسالة شكر بعدها.",
   },
   phoneMissing: {
-    en: "Without a number the guest gets no WhatsApp messages. You can add it later on the booking.",
-    ar: "بدون رقم لا تصل النزيل رسائل واتساب. يمكنك إضافته لاحقاً في صفحة الحجز.",
+    en: "Paste the whole number with its + code. Without it the guest gets no WhatsApp messages; you can add it later.",
+    ar: "الصق الرقم كاملاً مع رمز الدولة. بدونه لا تصل النزيل رسائل واتساب، ويمكنك إضافته لاحقاً.",
   },
   noFreeChannel: {
     en: "No free room of this type. The booking will still be saved, because the channel has already sold it. If you blocked a room for this guest, remove that block.",
@@ -162,9 +162,10 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
   const [langTouched, setLangTouched] = useState(false);
   useEffect(() => {
     if (langTouched) return;
-    const arabic = ["+968", "+966", "+971", "+965", "+974", "+973"].includes(form.country);
+    const number = joinPhone(form.country, form.local) ?? form.country;
+    const arabic = ["+968", "+966", "+971", "+965", "+974", "+973"].some((code) => number.startsWith(code));
     setForm((f) => (f.preferred_lang === (arabic ? "ar" : "en") ? f : { ...f, preferred_lang: arabic ? "ar" : "en" }));
-  }, [form.country, langTouched]);
+  }, [form.country, form.local, langTouched]);
 
   const [quote, setQuote] = useState<QuoteResult | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -249,7 +250,7 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.room_type_id, form.check_in, form.check_out, datesOk]);
 
-  const phone = useMemo(() => normalizePhone(`${form.country}${form.local}`), [form.country, form.local]);
+  const phone = useMemo(() => joinPhone(form.country, form.local), [form.country, form.local]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
