@@ -81,7 +81,7 @@ export function SiteHeader({ logo, announcement }: { logo: string; announcement?
           <span className="font-display text-[1.45rem] leading-none tracking-wide rtl:font-display-ar rtl:text-[1.55rem]">{t("brandWordmark")}</span>
         </Link>
 
-        <nav aria-label={t("primaryNav")} className="hidden items-center gap-8 md:flex">
+        <nav aria-label={t("primaryNav")} className="hidden items-center gap-8 lg:flex">
           {NAV.map((item) => (
             <Link key={item.key} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} className="g-nav-link">
               {t(item.key)}
@@ -98,7 +98,7 @@ export function SiteHeader({ logo, announcement }: { logo: string; announcement?
           </Link>
           <button
             type="button"
-            className="g-burger g-focus relative -me-2 inline-flex h-11 w-11 items-center justify-center rounded-full md:hidden"
+            className="g-burger g-focus relative -me-2 inline-flex h-11 w-11 items-center justify-center rounded-full lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? t("closeMenu") : t("openMenu")}
@@ -115,7 +115,7 @@ export function SiteHeader({ logo, announcement }: { logo: string; announcement?
         id="mobile-nav"
         aria-hidden={!open}
         className={cn(
-          "fixed inset-0 top-[4.5rem] z-40 flex flex-col bg-ink text-paper transition-opacity duration-600 ease-out motion-reduce:transition-none md:hidden",
+          "fixed inset-0 top-[4.5rem] z-40 flex flex-col bg-ink text-paper transition-opacity duration-600 ease-out motion-reduce:transition-none lg:hidden",
           open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         )}
       >
