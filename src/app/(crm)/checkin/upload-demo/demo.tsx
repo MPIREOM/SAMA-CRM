@@ -1,0 +1,65 @@
+"use client";
+// Example page for looks only: made-up guests, nothing is read from or written to the database. Never merge.
+import { useMemo, useState } from "react";
+import { AppShell } from "@/components/layout/app-shell";
+import { GuestUploadView, type GuestUploadActions } from "@/components/admin/guest-upload/guest-upload-view";
+import type { SavedStay } from "@/lib/bk/guest-stays";
+import type { UploadCheck } from "@/app/(crm)/(app)/guest-upload/actions";
+import { addDays } from "@/lib/booking-engine/pricing";
+import { websiteMatch } from "@/lib/guest-upload/plan";
+import { mobileOf } from "@/lib/guest-upload/report";
+
+const at11 = (d: string) => `${d}T07:00:00Z`;
+
+export function UploadDemo({ today }: { today: string }) {
+  const make = (id: string, name: string, room: string, inn: string, out: string, phone: string | null, file: string | null, status = "pending", reason: string | null = null): SavedStay => ({
+    id, stay_key: id, guest_name: name, phone, phone_by_desk: false, file_phone: file, nationality: null, preferred_lang: "en", room_number: room, company: null,
+    check_in: inn, check_out: out, contact_id: null, removed_at: null, created_by: null, created_at: "", updated_at: "",
+    thank_you: phone ? { status, send_at: at11(addDays(out, 1)), last_error: reason } : null,
+  });
+  const [stays, setStays] = useState<SavedStay[]>([
+    make("s1", "Omar Example", "118", addDays(today, -1), addDays(today, 1), "+96890000011", "+96890000011"),
+    make("s2", "Clara Example", "240", addDays(today, -2), addDays(today, -1), "+4915100000012", "+4915100000012", "sent"),
+    make("s3", "Peter Example", "241", addDays(today, -2), addDays(today, 1), null, "+96890000099"),
+  ]);
+  const website = useMemo(() => [{ ref: "SAMA-26-DEMO01", name: "Maryam Said Al Example", phone: "+96890000003" }, { ref: "SAMA-26-DEMO02", name: "Lukas Beispiel", phone: "+4915100000077" }], []);
+  const actions: GuestUploadActions = {
+    check: async (input) => {
+      const { guests } = input as { guests: { key: string; name: string; phone: string | null }[] };
+      const found: UploadCheck["website"] = {};
+      const matched = new Set<string>();
+      for (const g of guests) {
+        const m = websiteMatch(g, website);
+        const w = website.find((x) => x === m);
+        if (!w) continue;
+        found[g.key] = { ref: w.ref, name: w.name, by: w.phone === g.phone ? "phone" : "name" };
+        matched.add(w.ref);
+      }
+      const saved = Object.fromEntries(stays.filter((s) => guests.some((g) => g.key === s.stay_key)).map((s) => [s.stay_key, s.phone]));
+      return { ok: true, data: { today, saved, removed: [], website: found, websiteOnly: website.filter((w) => !matched.has(w.ref)), shared: [] } };
+    },
+    save: async (input) => {
+      const { guests } = input as { guests: { key: string; name: string; room: string | null; checkIn: string; checkOut: string; phone: string | null; filePhone: string | null }[] };
+      const known = new Set(stays.map((s) => s.stay_key));
+      const next = guests.map((g) => make(g.key, g.name, g.room ?? "", g.checkIn, g.checkOut, g.phone, g.filePhone));
+      setStays((v) => [...next, ...v.filter((s) => !next.some((n) => n.id === s.id))]);
+      return { ok: true, data: { added: guests.filter((g) => !known.has(g.key)).length, updated: guests.filter((g) => known.has(g.key)).length, moved: 0 } };
+    },
+    update: async (input) => {
+      const u = input as { id: string; phone: string; checkOut: string; lang: string };
+      const phone = u.phone ? mobileOf(u.phone) : null;
+      if (u.phone && !phone) return { ok: false, error: "invalid_phone" };
+      setStays((v) => v.map((s) => (s.id === u.id ? { ...s, phone, check_out: u.checkOut, preferred_lang: u.lang, thank_you: phone ? { status: "pending", send_at: at11(addDays(u.checkOut, 1)), last_error: null } : null } : s)));
+      return { ok: true };
+    },
+    remove: async (input) => {
+      setStays((v) => v.filter((s) => s.id !== (input as { id: string }).id));
+      return { ok: true };
+    },
+  };
+  return (
+    <AppShell role="reservation_desk" fullName="Example">
+      <GuestUploadView today={today} hotelRooms={[]} stays={stays} thankYouDays={1} actions={actions} />
+    </AppShell>
+  );
+}
