@@ -90,10 +90,10 @@ export function GroupRequestForm({ whatsapp, email }: { whatsapp: string; email:
 
       <div data-keep-clear>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <a href={waLink(whatsapp, text)} target="_blank" rel="noopener noreferrer" onClick={check} className="g-btn-primary w-full sm:w-auto">
+          <a href={waLink(whatsapp, text)} target="_blank" rel="noopener noreferrer" onClick={check} className="g-btn-primary">
             {t("whatsappCta")}
           </a>
-          <a href={mail} onClick={check} className="g-btn-outline w-full sm:w-auto">
+          <a href={mail} onClick={check} className="g-btn-outline">
             {t("emailCta")}
           </a>
         </div>
