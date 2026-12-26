@@ -68,12 +68,20 @@ const STR = {
   increase: { en: "More", ar: "أكثر" },
   max: { en: "max", ar: "الحد الأقصى" },
   channelTitle: { en: "Channel booking", ar: "حجز من قناة" },
-  channelHint: { en: "Copy these from the channel. The guest gets no automatic messages from the hotel.", ar: "انسخ هذه البيانات من القناة. لا تصل النزيل رسائل تلقائية من الفندق." },
+  channelHint: { en: "Copy these from the channel. It sends the guest its own confirmation, so the hotel's is not sent.", ar: "انسخ هذه البيانات من موقع القناة. القناة ترسل للنزيل تأكيدها، لذلك لا يُرسل تأكيد الفندق." },
   channel: { en: "Channel", ar: "القناة" },
   channelRef: { en: "Its booking number", ar: "رقم الحجز لديها" },
   channelTotal: { en: "Total it charged, with taxes (OMR)", ar: "الإجمالي الذي احتسبته شامل الضرائب (ر.ع)" },
   sameRef: { en: "This is another room of the same booking", ar: "هذه غرفة أخرى من الحجز نفسه" },
-  phoneOptional: { en: "Local number (optional)", ar: "الرقم المحلي (اختياري)" },
+  phoneChannel: { en: "WhatsApp number", ar: "رقم الواتساب" },
+  phoneSends: {
+    en: "The guest gets the arrival guide before the stay and a thank-you after it, on WhatsApp.",
+    ar: "تصل النزيل على واتساب إرشادات الوصول قبل الإقامة ورسالة شكر بعدها.",
+  },
+  phoneMissing: {
+    en: "Without a number the guest gets no WhatsApp messages. You can add it later on the booking.",
+    ar: "بدون رقم لا تصل النزيل رسائل واتساب. يمكنك إضافته لاحقاً في صفحة الحجز.",
+  },
   noFreeChannel: {
     en: "No free room of this type. The booking will still be saved, because the channel has already sold it. If you blocked a room for this guest, remove that block.",
     ar: "لا توجد غرفة متاحة من هذا النوع. سيُحفظ الحجز على أي حال لأن القناة باعته بالفعل. إذا أغلقت غرفة لهذا النزيل، أزل ذلك الإغلاق.",
@@ -451,9 +459,10 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
                 </Select>
               </div>
               <div>
-                <Label htmlFor="n-local">{fromChannel ? STR.phoneOptional[lang] : STR.localNumber[lang]}</Label>
+                <Label htmlFor="n-local">{fromChannel ? STR.phoneChannel[lang] : STR.localNumber[lang]}</Label>
                 <Input id="n-local" dir="ltr" inputMode="tel" value={form.local} onChange={(e) => set("local", e.target.value)} placeholder="9XXXXXXX" required={!fromChannel} />
                 {form.local && !phone && <p className="mt-1 text-xs text-crimson-700">{STR.errPhone[lang]}</p>}
+                {fromChannel && (!form.local || phone) && <p className="mt-1 text-xs text-maroon-500">{form.local ? STR.phoneSends[lang] : STR.phoneMissing[lang]}</p>}
               </div>
               <div>
                 <Label htmlFor="n-email">{COMMON.email[lang]}</Label>

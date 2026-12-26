@@ -20,6 +20,13 @@ export const KIND_CHANNELS: Record<MessageKind, readonly Channel[]> = {
 };
 
 /**
+ * What a guest of a booking channel can get, on WhatsApp only: never the
+ * confirmation, whose terms are the website's. The two marketing kinds still
+ * need the guest's own yes.
+ */
+export const CHANNEL_GUEST_KINDS: readonly MessageKind[] = ["pre_arrival", "check_in_day", "post_stay", "return_offer"];
+
+/**
  * Meta template category per kind. Confirmation, pre-arrival and the post-stay
  * thank-you (about one named stay, no offer) are utility. The check-in day
  * guide recommends the zipline and the coffee shop, and the one-month message

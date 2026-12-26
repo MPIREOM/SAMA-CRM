@@ -10,6 +10,7 @@ import { getQuote } from "@/lib/bk/catalogue";
 import { groupSpeaker } from "@/lib/booking-engine/groups";
 import { getSettings } from "@/lib/bk/settings";
 import type { QuoteResult } from "@/lib/bk/types";
+import { scheduleChannelGuestMessages } from "@/lib/messaging/channel-guests";
 import { dispatchForBooking } from "@/lib/messaging/dispatch";
 import { notifyStaffNewBooking } from "@/lib/messaging/staff-notify";
 import { normalizePhone } from "@/lib/phone";
@@ -256,6 +257,12 @@ export async function updateGuest(input: unknown): Promise<ActionResult> {
         .eq("booking_id", data.bookingId)
         .eq("channel", "email")
         .eq("status", "skipped");
+    }
+    // The number of a channel guest often comes later: their messages start then.
+    if (before.channel && phone && !before.guest_phone) {
+      await scheduleChannelGuestMessages({ ...before, ...patch }).catch((e: unknown) => {
+        logger.error("booking.update_guest", "channel guest messages not queued", { bookingId: data.bookingId, error: (e as Error).message });
+      });
     }
     const diff: Record<string, unknown> = {};
     for (const key of Object.keys(patch) as (keyof typeof patch)[]) {
@@ -551,6 +558,7 @@ export async function resendConfirmation(input: unknown): Promise<ActionResult> 
     // Rooms booked together have one confirmation: it goes out from the room that speaks for them.
     const group = booking.group_id ? (await getBookingById(askedId))?.group : undefined;
     const bookingId = (group && groupSpeaker(group, "confirmation")?.id) ?? askedId;
+    if (booking.channel) return { ok: false, error: "The channel sends its own confirmation to this guest." };
     if (channel === "email" && !booking.guest_email) return { ok: false, error: "This booking has no email address." };
     const admin = createAdminClient();
     const { error } = await admin.from("bk_scheduled_messages").upsert(
@@ -758,7 +766,8 @@ const CreateChannelSchema = CreateSchema.omit({ promo_code: true, addons: true, 
 /**
  * A booking the desk copies from a channel. It is already sold, so it is saved
  * even when no room is free ("overbooked" tells the desk to act), at the
- * channel's price, and the guest gets no automatic messages from the hotel.
+ * channel's price. With a phone number the guest gets the hotel's WhatsApp
+ * messages (arrival guide, thank-you), but not its confirmation.
  */
 export async function createStaffChannelBooking(input: unknown): Promise<ActionResult<{ id: string; ref: string; overbooked: boolean }>> {
   return runAction("booking.create_channel", async () => {
@@ -818,6 +827,9 @@ export async function createStaffChannelBooking(input: unknown): Promise<ActionR
       room_id: data.room_id ?? null,
       total_omr: total,
       overbooked: booking.overbooked,
+    });
+    await scheduleChannelGuestMessages(booking).catch((e: unknown) => {
+      logger.error("booking.create_channel", "channel guest messages not queued", { bookingId: booking.id, error: (e as Error).message });
     });
     await notifyStaffNewBooking(booking.id).catch((e: unknown) => {
       logger.warn("booking.create_channel", "staff alert failed; the cron will retry", { error: (e as Error).message });

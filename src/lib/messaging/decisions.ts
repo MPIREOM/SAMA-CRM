@@ -5,11 +5,13 @@ import { nextRetryAt } from "@/lib/booking-engine/dates";
 import type { BkBooking, BkScheduledMessage } from "@/lib/database.types";
 import { muscatDateTime, muscatToday } from "@/lib/booking-engine/dates";
 import { canReceiveWhatsAppMarketing } from "@/lib/phone";
-import { isMarketingMessage } from "./types";
+import { CHANNEL_GUEST_KINDS, isMarketingMessage } from "./types";
 
 /** Minimal shapes so tests (and callers) don't need full rows. */
 export type SkipBooking = Pick<BkBooking, "status" | "guest_email" | "guest_phone" | "check_in"> & {
   id?: string;
+  /** Booking.com and the like; null for the hotel's own bookings. */
+  channel?: string | null;
   /** Rooms booked together with this one, itself included. */
   group?: GroupRow[];
 };
@@ -48,6 +50,14 @@ export function shouldSkip(
   if (booking.group) {
     const speaker = groupSpeaker(booking.group, row.kind);
     if (speaker && speaker.id !== booking.id) return { skip: true, reason: "sent_with_group" };
+  }
+  // The channel confirmed the booking on its own terms; the hotel's confirmation and emails speak of the website's.
+  if (booking.channel) {
+    if (row.channel !== "whatsapp" || !CHANNEL_GUEST_KINDS.some((k) => k === row.kind)) return { skip: true, reason: "channel_booking" };
+    // The desk may copy a booking after the guest has come.
+    if (row.kind === "pre_arrival" && (booking.check_in < muscatToday(now) || booking.status === "checked_in" || booking.status === "checked_out")) {
+      return { skip: true, reason: "already_arrived" };
+    }
   }
   // "Your stay starts today" is only true on that day (late retry, moved dates).
   if (row.kind === "check_in_day" && (booking.check_in !== muscatToday(now) || now >= muscatDateTime(booking.check_in, CHECK_IN_DAY_LATEST))) {

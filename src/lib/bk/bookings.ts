@@ -123,7 +123,7 @@ export interface CreateChannelBookingInput
   money: ChannelMoney;
 }
 
-/** Save a booking the channel has already sold: kept even when the hotel is full, and no guest messages. */
+/** Save a booking the channel has already sold: kept even when the hotel is full. Its guest messages are queued by the caller. */
 export async function createChannelBooking(
   input: CreateChannelBookingInput
 ): Promise<{ booking: BkBooking & { overbooked: boolean }; error: null } | { booking: null; error: CreateBookingError; detail: string }> {

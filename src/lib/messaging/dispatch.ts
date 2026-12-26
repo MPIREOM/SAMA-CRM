@@ -4,7 +4,8 @@ import "server-only";
 // Guest messaging dispatcher.
 //
 // Rows in bk_scheduled_messages are created by the database
-// (bk_schedule_booking_messages) — one per booking × channel × kind. This
+// (bk_schedule_booking_messages) — one per booking × channel × kind — or, for
+// guests of a booking channel, by channel-guests.ts. This
 // module turns due rows into real sends:
 //
 //   dispatchDueMessages(limit)  — cron safety net (/api/cron/dispatch, every 10–15 min)
@@ -21,6 +22,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getBookingById, type BookingWithRelations } from "@/lib/bk/bookings";
 import { getSettings } from "@/lib/bk/settings";
 import type { AllSettings } from "@/lib/bk/types";
+import type { GroupRow } from "@/lib/booking-engine/groups";
 import type { BkScheduledMessage, Json } from "@/lib/database.types";
 import { logger } from "@/lib/logger";
 import { decideRetry, shouldSkip, staleLockCutoff, type SkipConsent } from "./decisions";
@@ -195,15 +197,37 @@ async function writeCrmMessage(
   if (error) logger.warn(SCOPE, "CRM messages insert failed", { error: error.message, booking_id: booking.id });
 }
 
-/** Marketing consent and market of the guest's CRM contact — marketing content needs them. Unreadable counts as not given. */
-async function marketingConsent(admin: Admin, contactId: string | null): Promise<SkipConsent> {
+/**
+ * Marketing consent and market of the guest's CRM contact — marketing content
+ * needs them. Unreadable counts as not given. For a guest of a booking channel
+ * the mark from an old import does not count: only an answer given to the hotel.
+ */
+async function marketingConsent(admin: Admin, contactId: string | null, fromChannel: boolean): Promise<SkipConsent> {
   if (!contactId) return { marketing: null };
-  const { data, error } = await admin.from("contacts").select("consent, market").eq("id", contactId).maybeSingle();
+  const { data, error } = await admin.from("contacts").select("consent, consent_source, market").eq("id", contactId).maybeSingle();
   if (error) {
     logger.warn(SCOPE, "contact consent read failed", { contact_id: contactId, error: error.message });
     return { marketing: null };
   }
+  if (fromChannel && data?.consent_source === "import") return { marketing: null };
   return { marketing: data?.consent ?? null, market: data?.market ?? null };
+}
+
+/**
+ * Rooms a channel sold under one booking number are saved one by one. The same
+ * guest gets each message once, so they count as a group here.
+ */
+async function channelRooms(admin: Admin, b: BookingWithRelations): Promise<GroupRow[] | undefined> {
+  if (!b.channel || !b.channel_ref || !b.guest_phone) return b.group;
+  const { data, error } = await admin
+    .from("bk_bookings")
+    .select("id, status, check_in, check_out, created_at")
+    .eq("channel", b.channel)
+    .eq("channel_ref", b.channel_ref)
+    .eq("guest_phone", b.guest_phone)
+    .order("created_at");
+  if (error) throw new Error(error.message);
+  return (data ?? []).length > 1 ? (data ?? []) : b.group;
 }
 
 async function updateRow(admin: Admin, id: string, patch: Partial<BkScheduledMessage>): Promise<void> {
@@ -230,8 +254,8 @@ async function processRow(admin: Admin, row: BkScheduledMessage, settings: AllSe
     const channel: Channel = row.channel;
 
     const booking = await getBookingById(row.booking_id);
-    const consent = booking && isMarketingMessage(kind, channel) ? await marketingConsent(admin, booking.contact_id) : { marketing: null };
-    const skip = shouldSkip(booking, settings, row, consent);
+    const consent = booking && isMarketingMessage(kind, channel) ? await marketingConsent(admin, booking.contact_id, Boolean(booking.channel)) : { marketing: null };
+    const skip = shouldSkip(booking && { ...booking, group: await channelRooms(admin, booking) }, settings, row, consent);
     if (skip.skip || !booking) {
       const reason = skip.skip ? skip.reason : "booking_not_found";
       await updateRow(admin, row.id, { status: "skipped", last_error: reason, locked_at: null });

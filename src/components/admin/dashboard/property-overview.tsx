@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BedDouble, CalendarDays, Car, Globe, ListChecks, MailWarning, PlaneLanding, PlaneTakeoff, Plus, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BedDouble, CalendarDays, Car, Globe, MailWarning, PlaneLanding, PlaneTakeoff, Plus, type LucideIcon } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -30,8 +30,6 @@ export interface PropertyData {
   inHouse: number;
   occupancy: { today: number; next7: number; next30: number };
   chart: { date: string; occupied: number }[];
-  /** Channels with something still to change by hand. */
-  channelTodos: { id: string; name: string; count: number; urgent: boolean }[];
   pendingMessages: number;
   failedMessages: number;
   arrivals: Movement[];
@@ -73,9 +71,6 @@ const STR = {
   newBooking: { en: "New booking", ar: "حجز جديد" },
   unavailable: { en: "Property data unavailable", ar: "بيانات الفندق غير متاحة" },
   viewAll: { en: "View all", ar: "عرض الكل" },
-  channelTodo: { en: "To change on", ar: "المطلوب تغييره على" },
-  channelUrgent: { en: "It can sell more rooms than you have. Do this first.", ar: "يمكنها بيع غرف أكثر مما لديك. ابدأ بهذا." },
-  channelOpen: { en: "Open the list", ar: "فتح القائمة" },
   pickup: { en: "4WD pickup", ar: "استقبال بالدفع الرباعي" },
   dropoff: { en: "4WD drop-off", ar: "توصيل بالدفع الرباعي" },
 } satisfies Strings;
@@ -177,26 +172,6 @@ export function PropertyOverview({ name, data, error, isAdmin = false }: { name:
         </Card>
       ) : (
         <>
-          {data.channelTodos.map((c) => (
-            <Link
-              key={c.id}
-              href="/rates"
-              data-testid={`dashboard-channel-${c.id}`}
-              className={cn(
-                "mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm",
-                c.urgent ? "border-crimson-200 bg-crimson-50 text-crimson-700" : "border-gold-200 bg-gold-50 text-maroon-800"
-              )}
-            >
-              <ListChecks className="h-5 w-5 shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="font-bold">
-                  {STR.channelTodo[lang]} <bdi>{c.name}</bdi>: {c.count}
-                </span>
-                {c.urgent && <span className="block text-xs">{STR.channelUrgent[lang]}</span>}
-              </span>
-              <span className="font-semibold underline underline-offset-2">{STR.channelOpen[lang]}</span>
-            </Link>
-          ))}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
             <Stat label={STR.arrivals[lang]} value={String(data.arrivals.length)} icon={PlaneLanding} tint="bg-maroon-100 text-maroon-800" href="/reservations?status=confirmed,pending" />
             <Stat label={STR.departures[lang]} value={String(data.departures.length)} icon={PlaneTakeoff} tint="bg-crimson-50 text-crimson-700" href="/reservations?status=checked_in" />

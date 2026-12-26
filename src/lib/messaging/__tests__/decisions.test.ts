@@ -47,6 +47,26 @@ describe("shouldSkip", () => {
     expect(shouldSkip(booking, settings, { channel: "email", kind: "post_stay" }, { marketing: true })).toEqual({ skip: false });
   });
 
+  it("a channel guest gets the hotel's WhatsApp messages, never its confirmation or emails", () => {
+    const b = { ...booking, channel: "Booking.com" };
+    const before = new Date("2026-09-14T06:00:00Z");
+    const no = { skip: true, reason: "channel_booking" };
+    expect(shouldSkip(b, settings, wa, undefined, before)).toEqual(no);
+    for (const kind of ["confirmation", "pre_arrival", "post_stay"]) expect(shouldSkip(b, settings, { channel: "email", kind }, { marketing: true }, before)).toEqual(no);
+    expect(shouldSkip(b, settings, { channel: "whatsapp", kind: "pre_arrival" }, undefined, before)).toEqual({ skip: false });
+    expect(shouldSkip(b, settings, { channel: "whatsapp", kind: "post_stay" }, undefined, before)).toEqual({ skip: false });
+    expect(shouldSkip(b, settings, { channel: "whatsapp", kind: "return_offer" }, { marketing: null }, before)).toEqual({ skip: true, reason: "no_marketing_consent" });
+    expect(shouldSkip({ ...b, guest_phone: "" }, settings, { channel: "whatsapp", kind: "pre_arrival" }, undefined, before)).toEqual({ skip: true, reason: "no_phone" });
+  });
+
+  it("a channel guest who has already come gets no arrival guide", () => {
+    const b = { ...booking, channel: "Booking.com" };
+    const guide = { channel: "whatsapp", kind: "pre_arrival" };
+    expect(shouldSkip(b, settings, guide, undefined, new Date("2026-09-17T08:00:00Z"))).toEqual({ skip: false });
+    expect(shouldSkip({ ...b, status: "checked_in" }, settings, guide, undefined, new Date("2026-09-17T08:00:00Z"))).toEqual({ skip: true, reason: "already_arrived" });
+    expect(shouldSkip(b, settings, guide, undefined, new Date("2026-09-18T08:00:00Z"))).toEqual({ skip: true, reason: "already_arrived" });
+  });
+
   it("WhatsApp marketing goes to Oman and GCC numbers only", () => {
     for (const market of ["International", "Unknown", null]) {
       expect(shouldSkip(booking, settings, { channel: "whatsapp", kind: "return_offer" }, { marketing: true, market })).toEqual({ skip: true, reason: "market_not_allowed" });

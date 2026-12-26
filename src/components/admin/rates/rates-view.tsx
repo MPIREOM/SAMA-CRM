@@ -8,7 +8,7 @@ import { COMMON, type Strings } from "@/lib/i18n";
 import type { BkRatePlan } from "@/lib/database.types";
 import { cn } from "@/lib/utils";
 import { addDays, dayOfWeek, effectiveRate, formatOmr, nightsBetween, type RatePlanLike, type TaxSettings } from "@/lib/booking-engine/pricing";
-import { channelPrice, channelRooms, shortOmr, type BookingChannel } from "@/lib/booking-engine/channels";
+import { channelPrice, shortOmr, type BookingChannel } from "@/lib/booking-engine/channels";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,9 +20,7 @@ import { deleteRatePlan, setBaseRate } from "@/app/(crm)/(app)/rates/actions";
 import { InlineAlert } from "../load-error";
 import { WEEKDAYS, WEEKEND_DAYS, fmtDate, fmtMoney, fmtWeekday, localName } from "../shared";
 import { RatePlanDialog, BulkRateDialog, StopSellDialog, type BulkStart } from "./rate-dialogs";
-import type { ChannelTodo } from "@/lib/bk/channel-nights";
 import { ChannelDialog } from "./channel-dialog";
-import { ChannelTodoCard } from "./channel-todo";
 
 export interface RateType {
   id: string;
@@ -59,13 +57,10 @@ const STR = {
   same: { en: "Same price as the website", ar: "نفس سعر الموقع" },
   above: { en: "above the website's price", ar: "أعلى من سعر الموقع" },
   below: { en: "below the website's price", ar: "أقل من سعر الموقع" },
-  allRooms: { en: "every free room", ar: "كل الغرف المتاحة" },
-  kept: { en: "some rooms kept back", ar: "بعض الغرف محجوبة" },
   withTaxes: { en: "prices with taxes and fees", ar: "الأسعار شاملة الضرائب والرسوم" },
   beforeTaxes: { en: "prices before taxes and fees", ar: "الأسعار قبل الضرائب والرسوم" },
-  typeThem: { en: "These figures are not sent anywhere: type them into the channel's own site. The list at the top says what still has to change there.", ar: "لا تُرسل هذه الأرقام تلقائياً: أدخلها في موقع القناة نفسها. القائمة في الأعلى تبيّن ما يجب تغييره هناك." },
-  notReady: { en: "The list of what to change on each channel starts once this update is live.", ar: "تبدأ قائمة ما يجب تغييره على كل قناة بعد نشر هذا التحديث." },
-  offNote: { en: "This channel is off here, so it shows 0 rooms. Close it on the channel's own site too.", ar: "هذه القناة متوقفة هنا، لذلك تعرض 0 غرف. أغلقها في موقع القناة أيضاً." },
+  typeThem: { en: "These prices are not sent anywhere: type them into the channel's own site.", ar: "لا تُرسل هذه الأسعار تلقائياً: أدخلها في موقع القناة نفسها." },
+  offNote: { en: "This channel is switched off in this list.", ar: "هذه القناة متوقفة في هذه القائمة." },
   freeRooms: { en: "free rooms", ar: "غرف متاحة" },
   changePrice: { en: "Change the price", ar: "تغيير السعر" },
   plans: { en: "Rate plans", ar: "خطط الأسعار" },
@@ -114,7 +109,6 @@ export function RatesView({
   blocks,
   free,
   channels,
-  todos,
   taxes,
 }: {
   month: string;
@@ -125,8 +119,6 @@ export function RatesView({
   /** Free rooms by room type id, then night. */
   free: Record<string, Record<string, number>>;
   channels: BookingChannel[];
-  /** What to change by hand, per channel; null until the database can keep the list. */
-  todos: ChannelTodo[] | null;
   taxes: TaxSettings;
 }) {
   const { lang } = useLang();
@@ -228,15 +220,6 @@ export function RatesView({
         <InlineAlert kind="success" message={notice} />
       </div>
 
-      {/* What to change by hand on Booking.com and the others */}
-      {todos === null ? (
-        <div className="mb-6">
-          <InlineAlert kind="info" message={STR.notReady[lang]} />
-        </div>
-      ) : (
-        todos.map((t) => <ChannelTodoCard key={t.channel_id} todo={t} types={types} />)
-      )}
-
       {/* Base rates */}
       <Card className="mb-6">
         <CardHeader>
@@ -325,8 +308,6 @@ export function RatesView({
                 <p className="font-semibold">
                   {channel.percent === 0 ? STR.same[lang] : `${Math.abs(channel.percent)}% ${channel.percent > 0 ? STR.above[lang] : STR.below[lang]}`}
                   {" · "}
-                  {Object.keys(channel.hold_back).length === 0 ? STR.allRooms[lang] : STR.kept[lang]}
-                  {" · "}
                   {channel.with_taxes ? STR.withTaxes[lang] : STR.beforeTaxes[lang]}
                 </p>
                 <Button size="sm" variant="outline" onClick={() => setChannelDialog(channel)}>
@@ -370,8 +351,7 @@ export function RatesView({
                     const rate = effectiveRate(t.base_rate_omr, planLikes, t.id, d);
                     const stop = stopSellFor(t.id, d);
                     const differs = rate !== t.base_rate_omr;
-                    const freeNow = free[t.id]?.[d] ?? 0;
-                    const rooms = channel ? channelRooms(freeNow, channel, t.id) : freeNow;
+                    const rooms = free[t.id]?.[d] ?? 0;
                     const price = shortOmr(channel ? channelPrice(rate, channel, taxes) : rate);
                     const about = `${localName(t, lang)}, ${fmtDate(d, lang)}: ${price}, ${rooms} ${STR.freeRooms[lang]}${stop ? `, ${STR.stopSell[lang]}${stop.reason ? ` (${stop.reason})` : ""}` : ""}`;
                     const cell = (
@@ -492,7 +472,6 @@ export function RatesView({
       <BulkRateDialog initial={bulk} types={types} onClose={() => setBulk(null)} />
       <ChannelDialog
         channel={channelDialog}
-        types={types}
         taxes={taxes}
         onClose={() => setChannelDialog(null)}
         onSaved={(id) => {

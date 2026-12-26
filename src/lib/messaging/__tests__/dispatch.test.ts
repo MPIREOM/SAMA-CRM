@@ -322,6 +322,44 @@ describe("dispatchDueMessages", () => {
   });
 });
 
+describe("guests of a booking channel", () => {
+  const channelBooking = (id: string, over: Record<string, unknown> = {}) => ({
+    ...sampleBooking("en"),
+    id,
+    contact_id: CONTACT,
+    channel: "Booking.com",
+    channel_ref: "4401",
+    check_in: "2099-01-10",
+    check_out: "2099-01-12",
+    ...over,
+  });
+
+  it("sends the arrival guide, once for two rooms under one number", async () => {
+    const one = channelBooking(B1, { created_at: "2026-12-26T08:00:00Z" });
+    const two = channelBooking(B2, { created_at: "2026-12-26T08:05:00Z" });
+    bookings.set(B1, one);
+    bookings.set(B2, two);
+    tables.bk_bookings = [two, one];
+    tables.bk_scheduled_messages.push(scheduled("c1", B1, "whatsapp", "pre_arrival"), scheduled("c2", B2, "whatsapp", "pre_arrival"));
+    await dispatchDueMessages(50);
+    expect(row("c1").status).toBe("sent");
+    expect(row("c2")).toMatchObject({ status: "skipped", last_error: "sent_with_group" });
+    expect(sendWhatsApp).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not take the mark of an old import as the guest's yes", async () => {
+    bookings.set(B1, channelBooking(B1, { channel_ref: null }));
+    tables.contacts = [{ id: CONTACT, consent: true, consent_source: "import", market: "Oman" }];
+    tables.bk_scheduled_messages.push(scheduled("c3", B1, "whatsapp", "return_offer"));
+    await dispatchDueMessages(50);
+    expect(row("c3")).toMatchObject({ status: "skipped", last_error: "no_marketing_consent" });
+    tables.contacts = [{ id: CONTACT, consent: true, consent_source: "registration", market: "Oman" }];
+    tables.bk_scheduled_messages.push(scheduled("c4", B1, "whatsapp", "return_offer"));
+    await dispatchDueMessages(50);
+    expect(row("c4").status).toBe("sent");
+  });
+});
+
 describe("dispatchForBooking", () => {
   it("processes only this booking's rows of the given kinds that are due within a minute", async () => {
     tables.bk_scheduled_messages.push(

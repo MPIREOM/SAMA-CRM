@@ -1,5 +1,3 @@
-import { loadChannelTodos } from "@/lib/bk/channel-nights";
-import { getSettings } from "@/lib/bk/settings";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -71,10 +69,6 @@ async function loadProperty(today: string): Promise<PropertyData | { error: stri
         .order("created_at", { ascending: false })
         .limit(5),
     ]);
-    // Never let the channel list take the dashboard down with it.
-    const todos = await getSettings()
-      .then((s) => loadChannelTodos(s.channels.list))
-      .catch(() => null);
     const failed = [arrivals, departures, inHouse, window, rooms, pendingMsgs, failedMsgs, recent].find((r) => r.error);
     if (failed?.error) throw new Error(failed.error.message);
 
@@ -102,7 +96,6 @@ async function loadProperty(today: string): Promise<PropertyData | { error: stri
       inHouse: inHouse.count ?? 0,
       occupancy: { today: pct(1), next7: pct(7), next30: pct(30) },
       chart: occupied.slice(0, 14).map((n, i) => ({ date: addDays(today, i), occupied: n })),
-      channelTodos: (todos ?? []).filter((t) => t.tasks.length > 0).map((t) => ({ id: t.channel_id, name: t.name, count: t.tasks.length, urgent: t.tasks.some((x) => x.urgent) })),
       pendingMessages: pendingMsgs.count ?? 0,
       failedMessages: failedMsgs.count ?? 0,
       arrivals: (arrivals.data ?? []).map((b) => ({ ...b, room_type: one(b.room_type), room: one(b.room), transfer: pickup(b.id) ? ("pickup" as const) : null })),

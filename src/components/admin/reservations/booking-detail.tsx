@@ -109,6 +109,14 @@ const STR = {
   resendEmail: { en: "Resend confirmation (email)", ar: "إعادة إرسال التأكيد (بريد)" },
   resendWa: { en: "Resend confirmation (WhatsApp)", ar: "إعادة إرسال التأكيد (واتساب)" },
   queued: { en: "Queued — the dispatcher sends it within minutes.", ar: "في قائمة الانتظار — سيُرسل خلال دقائق." },
+  channelMessages: {
+    en: "The channel sends its own confirmation. The hotel sends the arrival guide and the thank-you on WhatsApp.",
+    ar: "القناة ترسل تأكيدها بنفسها. يرسل الفندق إرشادات الوصول ورسالة الشكر على واتساب.",
+  },
+  channelNoPhone: {
+    en: "The channel sends its own confirmation. Add the guest's phone number to send the hotel's WhatsApp messages.",
+    ar: "القناة ترسل تأكيدها بنفسها. أضف رقم هاتف النزيل لإرسال رسائل الفندق على واتساب.",
+  },
   scheduled: { en: "Scheduled", ar: "المجدولة" },
   sendLog: { en: "Send log", ar: "سجل الإرسال" },
   noMessages: { en: "No messages yet", ar: "لا توجد رسائل بعد" },
@@ -626,7 +634,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>{STR.messagesBlock[lang]}</CardTitle>
-            <div className="flex gap-2">
+            {!booking.channel && <div className="flex gap-2">
               <Button
                 size="sm"
                 variant="outline"
@@ -646,9 +654,10 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
                 <MessageCircle className="h-4 w-4" />
                 {STR.resendWa[lang]}
               </Button>
-            </div>
+            </div>}
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
+            {booking.channel && <p className="text-xs text-maroon-500">{booking.guest_phone ? STR.channelMessages[lang] : STR.channelNoPhone[lang]}</p>}
             <div>
               <p className="mb-1 text-xs font-bold uppercase tracking-wide text-maroon-400">{STR.scheduled[lang]}</p>
               {scheduled.length === 0 ? (

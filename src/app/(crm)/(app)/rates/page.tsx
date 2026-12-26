@@ -2,7 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { getSettings } from "@/lib/bk/settings";
-import { loadChannelTodos, loadStock } from "@/lib/bk/channel-nights";
+import { loadStock } from "@/lib/bk/stock";
 import { freeRoomsOnNight } from "@/lib/booking-engine/channels";
 import { addDays } from "@/lib/booking-engine/pricing";
 import { guardPage, loadErrorMessage, param } from "@/components/admin/server";
@@ -45,7 +45,6 @@ export default async function RatesPage({ searchParams }: { searchParams: Search
     if (types.error) throw new Error(types.error.message);
     if (plans.error) throw new Error(plans.error.message);
     if (blocks.error) throw new Error(blocks.error.message);
-    const todos = await loadChannelTodos(settings.channels.list);
 
     // Free rooms per type and night, counted like bk_available_count.
     const free: Record<string, Record<string, number>> = {};
@@ -60,7 +59,6 @@ export default async function RatesPage({ searchParams }: { searchParams: Search
         today={muscatToday()}
         free={free}
         channels={settings.channels.list}
-        todos={todos}
         taxes={settings.taxes}
         types={(types.data ?? []).map((t) => ({ ...t, base_rate_omr: Number(t.base_rate_omr) }))}
         plans={(plans.data ?? []).map((p) => ({

@@ -191,7 +191,7 @@ export function buildStaffNewBooking(
       type: "paragraph",
       text: `Made from ${source}${made ? ` on ${made} (Muscat time)` : ""}. Status: ${status}. ${
         channel
-          ? `The price is the one ${channel} charged; check there whether the guest has already paid. The hotel's own messages are not sent to this guest.`
+          ? `The price is the one ${channel} charged; check there whether the guest has already paid. ${b.guest_phone ? "On WhatsApp the guest gets the hotel's arrival guide before the stay and a thank-you after it." : "There is no phone number, so the guest gets no WhatsApp messages: add it on the booking page."}`
           : "Pay at the hotel — nothing has been charged. The guest's confirmation goes out separately — the send log shows whether it was delivered."
       }${several ? ` The guest booked ${rooms.length} rooms together. In the back-office each room is its own booking, linked to the others, so check in and assign each one as usual.` : ""}`,
     },
@@ -231,10 +231,6 @@ export function buildStaffNewBooking(
       ...(b.guest_phone ? [{ label: "WhatsApp the guest", url: whatsappLink(b.guest_phone), secondary: true }] : []),
     ],
   });
-  const byHand = ctx.settings.channels.list.filter((c) => c.active && c.name !== channel).map((c) => c.name);
-  if (byHand.length > 0 && !options.test) {
-    blocks.push({ type: "small", text: `This took ${several ? `${rooms.length} rooms` : "a room"}. Open Rates in the back-office to see what to change on ${byHand.join(", ")}.` });
-  }
   blocks.push({ type: "divider" });
   blocks.push({
     type: "small",

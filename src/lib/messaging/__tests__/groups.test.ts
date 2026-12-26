@@ -185,7 +185,7 @@ describe("the desk", () => {
     expect(sendGuestEmail).toHaveBeenCalledTimes(1);
     const [, subject, , text] = sendGuestEmail.mock.calls[0] as string[];
     expect(subject).toBe(`New booking ${REF[1]} · 3 rooms · 17–19 Sep 2026 · OMR 438`);
-    for (const part of [REF[1], REF[2], REF[3], "booked 3 rooms together", "This took 3 rooms"]) expect(text, part).toContain(part);
+    for (const part of [REF[1], REF[2], REF[3], "booked 3 rooms together"]) expect(text, part).toContain(part);
   });
 
   it("the catch-up does not mistake the other rooms for bookings nobody was told about", async () => {
