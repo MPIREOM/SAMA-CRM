@@ -107,13 +107,17 @@ export function mobileOf(v: Cell): string | null {
   return phone;
 }
 
+// \p{L} needs the "u" flag, which this project's compile target takes only from the constructor.
+const FIRST_LETTERS = new RegExp("(^|[\\s\\-'’.])(\\p{L})", "gu");
+const NOT_LETTERS = new RegExp("[^\\p{L}\\s]", "gu");
+const WORD = new RegExp("\\p{L}{2,}", "u");
 const TITLE = /^(mr|mrs|ms|miss|mstr|dr)\b[.\s]*/i;
 
 /** "MR  SALIM AL-HARTHY" → "Salim Al-Harthy". Arabic names stay as they are. */
 export function cleanName(v: Cell): string {
   const s = text(v).replace(TITLE, "").trim() || text(v);
   if (s !== s.toUpperCase()) return s;
-  return s.toLowerCase().replace(/(^|[\s\-'’.])(\p{L})/gu, (_all, before: string, letter: string) => before + letter.toUpperCase());
+  return s.toLowerCase().replace(FIRST_LETTERS, (_all, before: string, letter: string) => before + letter.toUpperCase());
 }
 
 /** Same person, whatever the case, title or accents: for counting names and for keys. */
@@ -122,7 +126,7 @@ export function nameKey(name: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f\u064b-\u0652]/g, "")
     .toLowerCase()
-    .replace(/[^\p{L}\s]/gu, " ")
+    .replace(NOT_LETTERS, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -214,7 +218,7 @@ export function findColumns(sheet: Sheet, hotelRooms: string[] = []): Columns {
   const code = free().filter((c) => share(c, (s) => /^[A-Z]{2,3}$/.test(s)) >= 0.8);
   const nationality = take(headed(code, "nationality") ?? code[0]);
 
-  const words = free().filter((c) => share(c, (s) => /\p{L}{2,}/u.test(s)) >= 0.8);
+  const words = free().filter((c) => share(c, (s) => WORD.test(s)) >= 0.8);
   const everywhere = words.filter((c) => filled(c).length >= rows.length * 0.9);
   const most = [...everywhere].sort((a, b) => new Set(filled(b)).size - new Set(filled(a)).size);
   const name = take(headed(everywhere, "name") ?? most[0]);
