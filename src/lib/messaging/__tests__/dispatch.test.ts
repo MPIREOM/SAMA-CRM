@@ -360,6 +360,72 @@ describe("guests of a booking channel", () => {
   });
 });
 
+describe("guests from the front-desk report", () => {
+  const S1 = "00000000-0000-4000-8000-0000000000a1";
+  const S2 = "00000000-0000-4000-8000-0000000000a2";
+  const stay = (id: string, extra: Record<string, unknown> = {}) => ({
+    id, guest_name: "Salim Test", phone: "+96891234567", preferred_lang: "ar", nationality: "OM", contact_id: CONTACT,
+    check_in: "2026-12-24", check_out: "2026-12-26", removed_at: null, created_by: null, created_at: minutesAgo(9), updated_at: minutesAgo(9), ...extra,
+  });
+  const queued = (id: string, stay_id: string, kind = "post_stay") => ({ ...scheduled(id, B1, "whatsapp", kind), booking_id: null, stay_id });
+
+  it("sends the thank-you in the guest's language, logged without a booking", async () => {
+    tables.bk_guest_stays = [stay(S1)];
+    tables.bk_scheduled_messages.push(queued("u1", S1));
+    expect(await dispatchDueMessages(50)).toMatchObject({ sent: 1, skipped: 0, errors: [] });
+    const [phone, template, lang, params] = sendWhatsApp.mock.calls[0] as [string, string, string, string[]];
+    expect([phone, template, lang, params[0]]).toEqual(["+96891234567", "sama_post_stay_review", "ar", "Salim Test"]);
+    expect(params).toHaveLength(4);
+    expect(tables.bk_message_log[0]).toMatchObject({ booking_id: null, scheduled_id: "u1", kind: "post_stay", status: "sent" });
+    expect(tables.messages[0]).toMatchObject({ booking_id: null, contact_id: CONTACT, status: "sent" });
+  });
+
+  it("sends one for two rooms on one number, from the room that leaves last", async () => {
+    tables.bk_guest_stays = [stay(S1), stay(S2, { check_out: "2026-12-27" })];
+    tables.bk_scheduled_messages.push(queued("u1", S1), queued("u2", S2));
+    expect(await dispatchDueMessages(50)).toMatchObject({ sent: 1, skipped: 1 });
+    expect(row("u1")).toMatchObject({ status: "skipped", last_error: "sent_with_group" });
+    expect(row("u2")).toMatchObject({ status: "sent" });
+  });
+
+  it("leaves a guest who also booked on the website to that booking", async () => {
+    tables.bk_guest_stays = [stay(S1)];
+    tables.bk_bookings = [{ id: B1, guest_phone: "+96891234567", status: "checked_out", check_in: "2026-12-24", check_out: "2026-12-26" }];
+    tables.bk_scheduled_messages.push(queued("u1", S1));
+    await dispatchDueMessages(50);
+    expect(row("u1")).toMatchObject({ status: "skipped", last_error: "website_booking" });
+    expect(sendWhatsApp).not.toHaveBeenCalled();
+  });
+
+  it("does not thank one number twice in a month", async () => {
+    tables.bk_guest_stays = [stay(S1)];
+    tables.bk_message_log.push({ id: "l1", recipient: "+96891234567", channel: "whatsapp", kind: "post_stay", status: "sent", created_at: minutesAgo(60 * 24 * 10) });
+    tables.bk_scheduled_messages.push(queued("u1", S1));
+    await dispatchDueMessages(50);
+    expect(row("u1")).toMatchObject({ status: "skipped", last_error: "sent_recently" });
+  });
+
+  it("sends nothing to a guest taken off the list or without a number", async () => {
+    tables.bk_guest_stays = [stay(S1, { removed_at: minutesAgo(1) }), stay(S2, { phone: null })];
+    tables.bk_scheduled_messages.push(queued("u1", S1), queued("u2", S2));
+    await dispatchDueMessages(50);
+    expect(row("u1")).toMatchObject({ status: "skipped", last_error: "booking_cancelled" });
+    expect(row("u2")).toMatchObject({ status: "skipped", last_error: "no_phone" });
+  });
+
+  it("sends offers only on the guest's own yes, never on the mark of an old import", async () => {
+    tables.bk_guest_stays = [stay(S1)];
+    tables.contacts = [{ id: CONTACT, consent: true, consent_source: "import", market: "Oman" }];
+    tables.bk_scheduled_messages.push(queued("u1", S1, "return_offer"));
+    await dispatchDueMessages(50);
+    expect(row("u1")).toMatchObject({ status: "skipped", last_error: "no_marketing_consent" });
+    tables.contacts = [{ id: CONTACT, consent: true, consent_source: "website", market: "Oman" }];
+    Object.assign(row("u1"), { status: "pending" });
+    await dispatchDueMessages(50);
+    expect(row("u1")).toMatchObject({ status: "sent" });
+  });
+});
+
 describe("dispatchForBooking", () => {
   it("processes only this booking's rows of the given kinds that are due within a minute", async () => {
     tables.bk_scheduled_messages.push(

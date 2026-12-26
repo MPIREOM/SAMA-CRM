@@ -27,6 +27,7 @@ const CRM_PREFIXES = [
   "/audit",
   "/analytics",
   "/daily-lists",
+  "/guest-upload",
   "/reports",
   "/inbox",
   "/contacts",

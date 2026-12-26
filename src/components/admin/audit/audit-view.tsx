@@ -34,6 +34,7 @@ function entityLink(entity: string, id: string | null): string | null {
   if (entity === "bk_rooms") return "/rooms?tab=rooms";
   if (entity === "bk_inventory_blocks") return "/blocks";
   if (entity === "bk_scheduled_messages") return "/messaging";
+  if (entity === "bk_guest_stays") return "/guest-upload";
   return null;
 }
 

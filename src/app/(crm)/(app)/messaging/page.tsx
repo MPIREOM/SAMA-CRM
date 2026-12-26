@@ -26,7 +26,7 @@ export default async function MessagingPage() {
     const [queue, log, settings] = await Promise.all([
       admin
         .from("bk_scheduled_messages")
-        .select("*, booking:bk_bookings(ref, guest_name, guest_phone, guest_email, preferred_lang)")
+        .select("*, booking:bk_bookings(ref, guest_name, guest_phone, guest_email, preferred_lang), stay:bk_guest_stays(guest_name, phone)")
         .order("send_at", { ascending: false })
         .limit(300),
       admin.from("bk_message_log").select("*").order("created_at", { ascending: false }).limit(200),
@@ -50,7 +50,8 @@ export default async function MessagingPage() {
 
     const rows: QueueRow[] = (queue.data ?? []).map((m) => {
       const booking = Array.isArray(m.booking) ? (m.booking[0] ?? null) : m.booking;
-      return { ...m, booking };
+      const stay = Array.isArray(m.stay) ? (m.stay[0] ?? null) : m.stay;
+      return { ...m, booking, stay };
     });
 
     return (

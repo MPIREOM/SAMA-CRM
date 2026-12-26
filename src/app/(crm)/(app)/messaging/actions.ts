@@ -36,7 +36,7 @@ export async function retryMessage(input: unknown): Promise<ActionResult> {
     if (error) return { ok: false, error: error.message };
     await audit(actor, "message.retry", "bk_scheduled_messages", id, { booking_id: before.booking_id, kind: before.kind, channel: before.channel, from: before.status });
     revalidateAll();
-    revalidatePath(`/reservations/${before.booking_id}`);
+    revalidatePath(before.booking_id ? `/reservations/${before.booking_id}` : "/guest-upload");
     return { ok: true };
   });
 }
@@ -53,7 +53,7 @@ export async function cancelMessage(input: unknown): Promise<ActionResult> {
     if (error) return { ok: false, error: error.message };
     await audit(actor, "message.cancel", "bk_scheduled_messages", id, { booking_id: before.booking_id, kind: before.kind, channel: before.channel, from: before.status });
     revalidateAll();
-    revalidatePath(`/reservations/${before.booking_id}`);
+    revalidatePath(before.booking_id ? `/reservations/${before.booking_id}` : "/guest-upload");
     return { ok: true };
   });
 }

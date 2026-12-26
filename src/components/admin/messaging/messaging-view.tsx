@@ -36,12 +36,15 @@ import { invalidRecipients, MAX_STAFF_RECIPIENTS, parseRecipients } from "@/lib/
 
 export type QueueRow = BkScheduledMessage & {
   booking: { ref: string; guest_name: string; guest_phone: string; guest_email: string | null; preferred_lang: string } | null;
+  /** A guest from the uploaded report instead of a booking. */
+  stay: { guest_name: string; phone: string | null } | null;
 };
 
 export type PreviewMap = Record<string, PreviewResult>;
 
 const STR = {
   subtitle: { en: "Scheduled guest messages, delivery log, channel switches and template previews", ar: "رسائل النزلاء المجدولة وسجل الإرسال ومفاتيح القنوات ومعاينة القوالب" },
+  uploaded: { en: "Uploaded guest", ar: "ضيف من الملف" },
   queue: { en: "Scheduled queue", ar: "قائمة الإرسال المجدولة" },
   log: { en: "Send log (latest 200)", ar: "سجل الإرسال (آخر 200)" },
   switches: { en: "Channels", ar: "القنوات" },
@@ -332,14 +335,14 @@ export function MessagingView({ role, queue, log, emailEnabled, whatsappEnabled,
               {filtered.map((m) => (
                 <TR key={m.id} className={cn(m.status === "failed" && "bg-crimson-50/40")}>
                   <TD className="font-bold text-maroon-900">
-                    <Link href={`/reservations/${m.booking_id}`} className="hover:underline">
-                      {m.booking?.ref ?? "—"}
+                    <Link href={m.booking_id ? `/reservations/${m.booking_id}` : "/guest-upload"} className="hover:underline">
+                      {m.booking?.ref ?? (m.stay ? STR.uploaded[lang] : "—")}
                     </Link>
                   </TD>
                   <TD>
-                    <p className="font-semibold">{m.booking?.guest_name ?? "—"}</p>
+                    <p className="font-semibold">{m.booking?.guest_name ?? m.stay?.guest_name ?? "—"}</p>
                     <p className="text-xs text-maroon-400" dir="ltr">
-                      {m.channel === "email" ? (m.booking?.guest_email ?? "—") : (m.booking?.guest_phone ?? "—")}
+                      {m.channel === "email" ? (m.booking?.guest_email ?? "—") : (m.booking?.guest_phone ?? m.stay?.phone ?? "—")}
                     </p>
                   </TD>
                   <TD>{kindLabel(m.kind, lang)}</TD>

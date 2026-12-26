@@ -698,10 +698,78 @@ export type Database = {
           },
         ]
       }
+      bk_guest_stays: {
+        Row: {
+          check_in: string
+          check_out: string
+          company: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string | null
+          file_phone: string | null
+          guest_name: string
+          id: string
+          nationality: string | null
+          phone: string | null
+          phone_by_desk: boolean
+          preferred_lang: string
+          removed_at: string | null
+          room_number: string | null
+          stay_key: string
+          updated_at: string
+        }
+        Insert: {
+          check_in: string
+          check_out: string
+          company?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          file_phone?: string | null
+          guest_name: string
+          id?: string
+          nationality?: string | null
+          phone?: string | null
+          phone_by_desk?: boolean
+          preferred_lang?: string
+          removed_at?: string | null
+          room_number?: string | null
+          stay_key: string
+          updated_at?: string
+        }
+        Update: {
+          check_in?: string
+          check_out?: string
+          company?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          file_phone?: string | null
+          guest_name?: string
+          id?: string
+          nationality?: string | null
+          phone?: string | null
+          phone_by_desk?: boolean
+          preferred_lang?: string
+          removed_at?: string | null
+          room_number?: string | null
+          stay_key?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bk_guest_stays_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bk_scheduled_messages: {
         Row: {
           attempts: number
-          booking_id: string
+          booking_id: string | null
           channel: string
           created_at: string
           id: string
@@ -711,11 +779,12 @@ export type Database = {
           send_at: string
           sent_at: string | null
           status: string
+          stay_id: string | null
           updated_at: string
         }
         Insert: {
           attempts?: number
-          booking_id: string
+          booking_id?: string | null
           channel: string
           created_at?: string
           id?: string
@@ -725,11 +794,12 @@ export type Database = {
           send_at: string
           sent_at?: string | null
           status?: string
+          stay_id?: string | null
           updated_at?: string
         }
         Update: {
           attempts?: number
-          booking_id?: string
+          booking_id?: string | null
           channel?: string
           created_at?: string
           id?: string
@@ -739,6 +809,7 @@ export type Database = {
           send_at?: string
           sent_at?: string | null
           status?: string
+          stay_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -747,6 +818,13 @@ export type Database = {
             columns: ["booking_id"]
             isOneToOne: false
             referencedRelation: "bk_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bk_scheduled_messages_stay_id_fkey"
+            columns: ["stay_id"]
+            isOneToOne: false
+            referencedRelation: "bk_guest_stays"
             referencedColumns: ["id"]
           },
         ]
@@ -1140,6 +1218,7 @@ export type Database = {
       }
       bk_create_booking: { Args: { p: Json }; Returns: Json }
       bk_create_channel_booking: { Args: { p: Json }; Returns: Json }
+      bk_save_guest_stays: { Args: { p_guests: Json; p_departures?: Json; p_actor?: string }; Returns: Json }
       bk_create_group_booking: { Args: { p: Json }; Returns: Json }
       bk_cancel_group: {
         Args: { p_group_id: string; p_reason?: string; p_actor?: string }
@@ -1353,6 +1432,7 @@ export type BkInventoryBlock = Tables<"bk_inventory_blocks">
 export type BkBooking = Tables<"bk_bookings">
 export type BkSetting = Tables<"bk_settings">
 export type BkScheduledMessage = Tables<"bk_scheduled_messages">
+export type BkGuestStay = Tables<"bk_guest_stays">
 export type BkMessageLog = Tables<"bk_message_log">
 export type BkAuditLog = Tables<"bk_audit_log">
 export type BkAddon = Tables<"bk_addons">
