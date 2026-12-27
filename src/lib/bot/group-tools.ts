@@ -67,7 +67,7 @@ export const GROUP_TOOLS: Anthropic.Beta.Messages.BetaTool[] = [
   {
     name: "request_group_booking",
     description:
-      `Ask the reservations team to book a group of ${GROUP_DISCOUNT_MIN_ROOMS} rooms or more (or any quote that came back with booking "team"). Call it once, after the guest has said yes to the rooms and the total from quote_group and has given a name for the booking; call it again only if they change something. It checks the rooms and the price again and alerts the team with every detail. It does not book or hold the rooms: the team confirms in this chat.`,
+      `Ask the reservations team to book a group of ${GROUP_DISCOUNT_MIN_ROOMS} rooms or more (or any quote that came back with booking "team"). Call it once, after the guest has said yes to the rooms and the total from quote_group and has given a name for the booking; call it again only if they add or change something, with "Update" at the start of the notes. It checks the rooms and the price again and alerts the team with every detail. It does not book or hold the rooms: the team confirms in this chat.`,
     strict: true,
     input_schema: {
       type: "object",
