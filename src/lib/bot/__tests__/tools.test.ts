@@ -26,9 +26,11 @@ function deps(rows: AvailabilityRow[] | string, quotes: Record<string, QuoteResu
       return q ? { quote: q, error: null } : { quote: null, error: "sold_out" };
     }),
     roomNames: new Map([
-      ["deluxe", { en: "Deluxe Room", ar: "غرفة ديلوكس" }],
-      ["suite", { en: "Sama Suite", ar: "جناح سما" }],
+      ["deluxe", { en: "Deluxe Room", ar: "غرفة ديلوكس", maxAdults: 2, maxChildren: 1 }],
+      ["suite", { en: "Sama Suite", ar: "جناح سما", maxAdults: 4, maxChildren: 2 }],
     ]),
+    maxRooms: 5,
+    onGroupRequest: vi.fn(async () => true),
     siteOrigin: "https://www.samahotel.net",
     pictures: [1, 2, 3, 4].map((n) => ({ id: `chalet-${n}`, url: `https://www.samahotel.net/${n}.jpg`, caption: { en: `Chalet ${n}`, ar: `شاليه ${n}` }, page: "rooms/chalet" })),
     pictureReachable: async () => true,
@@ -44,7 +46,7 @@ const INPUT = { check_in: "2026-12-10", check_out: "2026-12-12", adults: 2, chil
 
 describe("tool definitions", () => {
   it("are strict schemas the model cannot stray from", () => {
-    expect(BOT_TOOLS.map((t) => t.name)).toEqual(["check_availability", "send_pictures", "stop_offers", "hand_off_to_staff"]);
+    expect(BOT_TOOLS.map((t) => t.name)).toEqual(["check_availability", "quote_group", "request_group_booking", "send_pictures", "stop_offers", "hand_off_to_staff"]);
     for (const t of BOT_TOOLS) {
       expect(t.strict).toBe(true);
       expect(t.input_schema.additionalProperties).toBe(false);

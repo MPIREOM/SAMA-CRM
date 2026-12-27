@@ -1,4 +1,5 @@
-// The things the assistant can DO: look up live availability and prices, send
+// The things the assistant can DO: look up live availability and prices, price a
+// group and ask the team to book it (group-tools.ts), send
 // pictures of the hotel, take a guest off offers, and hand the conversation to the reservations
 // team. The definitions are what the model sees; `runTool` executes a call against injected functions
 // so the logic is tested without a database.
@@ -6,14 +7,18 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { formatTotal } from "@/lib/booking-engine/pricing";
-import type { AvailabilityRow, QuoteResult } from "@/lib/bk/types";
+import { GROUP_TOOLS, quoteGroup, requestGroupBooking } from "./group-tools";
 import { MAX_PICTURES_PER_REPLY, type HotelPicture } from "./pictures";
+import { AVAILABILITY_ERRORS, bookingLink, type Handoff, type ToolDeps, type ToolOutcome } from "./tool-shared";
+
+export { bookingLink };
+export type { Handoff, ToolDeps, ToolOutcome };
 
 export const BOT_TOOLS: Anthropic.Beta.Messages.BetaTool[] = [
   {
     name: "check_availability",
     description:
-      "Look up which room types are free for the given dates and guests, with the total price in OMR including taxes and fees, and a booking link for each. Call this before stating any price or availability, and again whenever the dates or the number of guests change. Dates are YYYY-MM-DD in hotel time.",
+      "Look up which room types are free for the given dates and guests when they fit in one room, with the total price in OMR including taxes and fees, and a booking link for each. Call this before stating any price or availability, and again whenever the dates or the number of guests change. Dates are YYYY-MM-DD in hotel time.",
     strict: true,
     input_schema: {
       type: "object",
@@ -28,6 +33,7 @@ export const BOT_TOOLS: Anthropic.Beta.Messages.BetaTool[] = [
       additionalProperties: false,
     },
   },
+  ...GROUP_TOOLS,
   {
     name: "send_pictures",
     description:
@@ -53,7 +59,7 @@ export const BOT_TOOLS: Anthropic.Beta.Messages.BetaTool[] = [
   {
     name: "hand_off_to_staff",
     description:
-      "Hand this conversation to the reservations team and stop answering it. Use for existing bookings (changes, cancellations, refunds, invoices), complaints, payment, group or event requests, attachments you cannot open, a request to speak to a person, or anything you cannot answer from the facts you have. After calling it, tell the guest briefly that the team will reply here.",
+      "Hand this conversation to the reservations team and stop answering it. Use for existing bookings (changes, cancellations, refunds, invoices), complaints, payment, events and the hall, travel agencies, official quotations, attachments you cannot open, a request to speak to a person, or anything you cannot answer from the facts you have. After calling it, tell the guest briefly that the team will reply here.",
     strict: true,
     input_schema: {
       type: "object",
@@ -87,56 +93,6 @@ const PicturesInput = z.object({
   pictures: z.array(z.string().max(100)).min(1).max(20),
   language: z.enum(["en", "ar"]),
 });
-
-export interface Handoff {
-  reason: string;
-  summary: string;
-}
-
-export interface ToolDeps {
-  searchAvailability: (
-    checkIn: string,
-    checkOut: string,
-    adults: number,
-    children: number
-  ) => Promise<{ rows: AvailabilityRow[]; error: null } | { rows: null; error: string }>;
-  getQuote: (params: {
-    roomTypeId: string;
-    checkIn: string;
-    checkOut: string;
-    adults: number;
-    children: number;
-  }) => Promise<{ quote: QuoteResult; error: null } | { quote: null; error: string }>;
-  roomNames: Map<string, { en: string; ar: string }>;
-  /** Public origin of the guest site, no trailing slash. */
-  siteOrigin: string;
-  onHandoff: (handoff: Handoff) => Promise<void> | void;
-  /** Record that the guest wants no more offers. */
-  onStopOffers: () => Promise<void>;
-  /** Every picture the assistant may send. */
-  pictures: HotelPicture[];
-  /** WhatsApp will accept this file (it exists, right format, not too large). */
-  pictureReachable: (url: string) => Promise<boolean>;
-  /** Pictures chosen for this reply so far; the caller sends them after the text. */
-  chosen: { pictures: HotelPicture[]; language: "en" | "ar" };
-}
-
-export interface ToolOutcome {
-  content: string;
-  isError: boolean;
-}
-
-const AVAILABILITY_ERRORS: Record<string, string> = {
-  invalid_dates: "The dates are not valid: check_out must be after check_in. Ask the guest to confirm the dates.",
-  past_date: "The check-in date is in the past. Ask the guest for future dates.",
-  too_many_nights: "The stay is longer than can be booked online. Hand over to staff for long stays.",
-  unknown: "Availability could not be checked right now. Hand over to staff.",
-};
-
-export function bookingLink(origin: string, language: "en" | "ar", slug: string, q: { check_in: string; check_out: string; adults: number; children: number }): string {
-  const params = new URLSearchParams({ checkin: q.check_in, checkout: q.check_out, adults: String(q.adults), children: String(q.children) });
-  return `${origin}/${language}/book/${slug}?${params.toString()}`;
-}
 
 async function checkAvailability(raw: unknown, deps: ToolDeps): Promise<ToolOutcome> {
   const parsed = AvailabilityInput.safeParse(raw);
@@ -191,7 +147,7 @@ async function checkAvailability(raw: unknown, deps: ToolDeps): Promise<ToolOutc
       ...(rooms.length === 0
         ? {
             note: tooSmall
-              ? "No single room fits this many guests. Suggest splitting into more than one room, or hand over to staff."
+              ? "No single room fits this many guests. Call quote_group with the same dates and guests: it works out the rooms and the price."
               : "Nothing is available online for these dates. Offer to check other dates, or hand over to staff.",
           }
         : { note: "Quote total_omr_including_taxes as the price. Give the booking_link of the room the guest chooses (or of the best one or two matches). Payment is at the hotel." }),
@@ -228,6 +184,8 @@ async function sendPictures(raw: unknown, deps: ToolDeps): Promise<ToolOutcome> 
 export async function runTool(name: string, input: unknown, deps: ToolDeps): Promise<ToolOutcome> {
   try {
     if (name === "check_availability") return await checkAvailability(input, deps);
+    if (name === "quote_group") return await quoteGroup(input, deps);
+    if (name === "request_group_booking") return await requestGroupBooking(input, deps);
     if (name === "send_pictures") return await sendPictures(input, deps);
     if (name === "stop_offers") {
       await deps.onStopOffers();

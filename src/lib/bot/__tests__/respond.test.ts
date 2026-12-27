@@ -25,6 +25,7 @@ vi.mock("@/lib/whatsapp", () => ({
 const sendEmail = vi.fn();
 vi.mock("@/lib/email", () => ({ sendEmail: (...a: unknown[]) => sendEmail(...a) }));
 
+import { getQuote, searchAvailability } from "@/lib/bk/catalogue";
 import { respondToInbound } from "../respond";
 import { HANDOFF_FALLBACK_TEXT, type CreateMessage } from "../reply";
 
@@ -161,6 +162,26 @@ describe("respondToInbound", () => {
     expect(to).toBe("reservations@samahotel.net");
     expect(subject).toContain("Aisha");
     expect(html).toContain("Wants to cancel SAMA-26-ABC123.");
+    expect(html).toContain(`/inbox?contact=${CONTACT}`);
+  });
+
+  it("alerts the desk about a group and goes on answering that guest", async () => {
+    roomTypes.push({ slug: "deluxe", name_en: "Deluxe <Room>", name_ar: "ديلوكس", max_adults: 2, max_children: 1, bed_options: [], bed_config_en: "1 king bed", view_en: "City", size_sqm: null, description_en: "", amenities: [], images: [] });
+    vi.mocked(searchAvailability).mockResolvedValue({ rows: [{ room_type_id: "r1", slug: "deluxe", available_count: 9, nightly: [], room_subtotal: 40, min_stay: 1, min_stay_ok: true, fits_capacity: true }], error: null });
+    const taxes = { ...SAMPLE_SETTINGS.taxes, municipality_fee_enabled: true };
+    vi.mocked(getQuote).mockResolvedValue({ quote: { nights: 1, nightly: [{ date: "2027-01-10", rate: 40 }], total: 49, taxes, addons: [], web_available_count: 9 } as never, error: null });
+    const input = { check_in: "2027-01-10", check_out: "2027-01-11", adults: 12, children: 0, rooms: [{ room: "deluxe", count: 6 }], meals: [], guest_name: "Maryam", notes: "" };
+    const create: CreateMessage = vi
+      .fn()
+      .mockResolvedValueOnce(reply([{ type: "tool_use", id: "t1", name: "request_group_booking", input }], "tool_use"))
+      .mockResolvedValueOnce(reply([{ type: "text", text: "The team will confirm here." }]));
+    expect(await run(create)).toBe("replied");
+    expect(admin.tables.contacts[0].bot_paused_until).toBeNull();
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    const [, subject, html] = sendEmail.mock.calls[0] as [string, string, string];
+    expect(subject).toBe("WhatsApp: group of 6 rooms to confirm, 2027-01-10 to 2027-01-11");
+    expect(html).toContain("6 × Deluxe &lt;Room&gt; at OMR 44 each for the stay");
+    expect(html).toContain("OMR 264, taxes and fees included (10% group discount");
     expect(html).toContain(`/inbox?contact=${CONTACT}`);
   });
 

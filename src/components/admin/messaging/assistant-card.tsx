@@ -36,8 +36,8 @@ const STR = {
   title: { en: "WhatsApp assistant", ar: "مساعد واتساب الآلي" },
   on: { en: "Answer guests on WhatsApp automatically", ar: "الرد على الضيوف في واتساب تلقائياً" },
   intro: {
-    en: "Answers guest messages in Arabic or English at any hour: hotel questions, live availability and prices, pictures from the website when a guest asks to see something, and a link to book. It hands over to the desk — and stops answering that chat — for existing bookings, complaints, payment, or anything it does not know, and whenever a staff member replies.",
-    ar: "يردّ على رسائل الضيوف بالعربية أو الإنجليزية في أي وقت: أسئلة الفندق، التوفر والأسعار المباشرة، صور من الموقع عندما يطلبها الضيف، ورابط الحجز. يحوّل المحادثة إلى الاستقبال — ويتوقف عن الرد فيها — عند الحجوزات القائمة والشكاوى والدفع وكل ما لا يعرفه، وعند ردّ أحد الموظفين.",
+    en: "Answers guest messages in Arabic or English at any hour: hotel questions, live availability and prices, pictures from the website when a guest asks to see something, and a link to book. For groups it works out the rooms and the price, with 10% off from 6 rooms, and emails the desk when a group wants to book. It hands over to the desk — and stops answering that chat — for existing bookings, complaints, payment, or anything it does not know, and whenever a staff member replies.",
+    ar: "يردّ على رسائل الضيوف بالعربية أو الإنجليزية في أي وقت: أسئلة الفندق، التوفر والأسعار المباشرة، صور من الموقع عندما يطلبها الضيف، ورابط الحجز. وللمجموعات يحسب عدد الغرف والسعر، بخصم 10٪ ابتداءً من 6 غرف، ويراسل الاستقبال بالبريد عندما ترغب مجموعة في الحجز. يحوّل المحادثة إلى الاستقبال — ويتوقف عن الرد فيها — عند الحجوزات القائمة والشكاوى والدفع وكل ما لا يعرفه، وعند ردّ أحد الموظفين.",
   },
   key: { en: "AI key", ar: "مفتاح الذكاء الاصطناعي" },
   db: { en: "Database update", ar: "تحديث قاعدة البيانات" },

@@ -22,6 +22,7 @@ const knowledge = (extra = ""): BotKnowledge => ({
   addons: [{ slug: "apex-zipline", kind: "activity", taxable: false, name_en: "APEX Zipline", name_ar: "زيبلاين أبيكس", price_omr: 5, unit: "per_person", description_en: "For hotel guests.", max_quantity: 6 }],
   pictures: [{ id: "home_facility_pool", url: "https://www.samahotel.net/p.jpg", caption: { en: "The pool", ar: "المسبح" }, page: "" }],
   siteOrigin: "https://www.samahotel.net",
+  maxOnlineRooms: 5,
 });
 
 describe("buildSystemPrompt", () => {
@@ -41,9 +42,18 @@ describe("buildSystemPrompt", () => {
 
   it("forbids prices that did not come from the tool and requires a hand-over for existing bookings", () => {
     const p = buildSystemPrompt(knowledge());
-    expect(p).toContain("Never state a price, availability, discount or offer that did not come from check_availability");
+    expect(p).toContain("Never state a price, availability, discount or offer that did not come from check_availability or quote_group");
     expect(p).toContain("You cannot create, change or cancel a booking");
     expect(p).toContain("hand_off_to_staff");
+  });
+
+  it("keeps groups of any size, with the discount from 6 rooms, and never calls them booked", () => {
+    const p = buildSystemPrompt(knowledge());
+    expect(p).toContain("are yours to handle, whatever the size");
+    expect(p).toContain("6 rooms or more get 10% off the room price");
+    expect(p).toContain("Up to 5 rooms: give the booking link");
+    expect(p).toContain("Never say that rooms are booked, reserved or held for a group");
+    expect(p).not.toContain("group or corporate requests");
   });
 
   it("does not introduce itself as a virtual assistant, but says so when a guest asks", () => {

@@ -26,6 +26,8 @@ const deps: ReplyDeps = {
   searchAvailability: async () => ({ rows: [], error: null }),
   getQuote: async () => ({ quote: null, error: "sold_out" }),
   roomNames: new Map(),
+  maxRooms: 5,
+  onGroupRequest: async () => true,
   siteOrigin: "https://www.samahotel.net",
   pictures: [{ id: "chalet-1", url: "https://www.samahotel.net/1.jpg", caption: { en: "Chalet", ar: "شاليه" }, page: "rooms/chalet" }],
   pictureReachable: async () => true,

@@ -16,7 +16,9 @@ import { buildHistory, buildSystemPrompt, phoneAllowed, type ChatTurn } from "./
 import { parsePictureRecord, pictureRecord } from "./picture-record";
 import { buildPictures, pictureReachable, picturesFallbackText } from "./pictures";
 import { generateReply, HANDOFF_FALLBACK_TEXT, type CreateMessage, type ReplyDeps, type ReplyResult } from "./reply";
-import type { Handoff } from "./tools";
+import { GROUP_DISCOUNT_MIN_ROOMS } from "@/lib/booking-engine/group-plan";
+import { maxRoomsOf } from "@/lib/booking-engine/groups";
+import type { GroupRequest, Handoff } from "./tool-shared";
 
 // The WhatsApp assistant's side effects: decide whether to answer an inbound
 // message, generate the reply, send it, and hand over to staff when needed.
@@ -54,18 +56,19 @@ function createMessage(): CreateMessage {
   return (params) => client.beta.messages.create(params);
 }
 
-async function loadKnowledge(settings: AllSettings, onStopOffers: () => Promise<void>): Promise<{ system: string; deps: ReplyDeps }> {
+async function loadKnowledge(settings: AllSettings, effects: Pick<ReplyDeps, "onStopOffers" | "onGroupRequest">): Promise<{ system: string; deps: ReplyDeps }> {
   const [roomTypes, addons] = await Promise.all([getRoomTypes(), getAddons()]);
   const siteOrigin = appOrigin();
   const pictures = buildPictures(roomTypes, settings.site, siteOrigin);
   return {
-    system: buildSystemPrompt({ settings, roomTypes, addons, pictures, siteOrigin }),
+    system: buildSystemPrompt({ settings, roomTypes, addons, pictures, siteOrigin, maxOnlineRooms: Math.min(maxRoomsOf(settings.booking), GROUP_DISCOUNT_MIN_ROOMS - 1) }),
     deps: {
       searchAvailability,
       getQuote,
-      roomNames: new Map(roomTypes.map((r) => [r.slug, { en: r.name_en, ar: r.name_ar }])),
+      roomNames: new Map(roomTypes.map((r) => [r.slug, { en: r.name_en, ar: r.name_ar, maxAdults: r.max_adults, maxChildren: r.max_children }])),
+      maxRooms: maxRoomsOf(settings.booking),
       siteOrigin,
-      onStopOffers,
+      ...effects,
       pictures,
       pictureReachable,
     },
@@ -75,24 +78,66 @@ async function loadKnowledge(settings: AllSettings, onStopOffers: () => Promise<
 /** Generate a reply without sending anything — the "Try the assistant" box in the back-office. */
 export async function previewReply(history: ChatTurn[]): Promise<ReplyResult> {
   const settings = await getSettings();
-  const { system, deps } = await loadKnowledge(settings, async () => {}); // a preview changes nothing
+  const { system, deps } = await loadKnowledge(settings, { onStopOffers: async () => {}, onGroupRequest: async () => true }); // a preview changes nothing
   return generateReply({ system, today: muscatToday(), history, deps, create: createMessage() });
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-async function notifyStaff(settings: AllSettings, contact: { id: string; name: string; phone: string }, handoff: Handoff, lastMessage: string): Promise<void> {
+type Guest = { id: string; name: string; phone: string };
+
+/** Email the desk's addresses; true when at least one of them took it. */
+async function alertDesk(settings: AllSettings, contact: Guest, subject: string, body: string): Promise<boolean> {
   const recipients = parseRecipients(settings.messaging.notify_email, 5);
-  if (recipients.length === 0) return;
-  const link = `${appOrigin()}/inbox?contact=${contact.id}`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#2e1215">
-<p><strong>A WhatsApp guest needs a person.</strong> The assistant has stopped answering this conversation.</p>
+${body}
+<p><a href="${appOrigin()}/inbox?contact=${contact.id}">Open the conversation</a></p></div>`;
+  const results = await Promise.all(recipients.map((to) => sendEmail(to, subject, html)));
+  const failed = results.filter((r) => !r.ok);
+  if (failed.length > 0 || recipients.length === 0) {
+    logger.warn("bot", "desk alert not sent to every address", { addresses: recipients.length, failed: failed.length, error: failed[0]?.error ?? null });
+  }
+  return failed.length < recipients.length;
+}
+
+async function notifyStaff(settings: AllSettings, contact: Guest, handoff: Handoff, lastMessage: string): Promise<void> {
+  await alertDesk(
+    settings,
+    contact,
+    `WhatsApp: ${contact.name} needs a reply`,
+    `<p><strong>A WhatsApp guest needs a person.</strong> The assistant has stopped answering this conversation.</p>
 <p><strong>Guest:</strong> ${esc(contact.name)} (${esc(contact.phone)})<br/>
 <strong>Why:</strong> ${esc(handoff.reason.replace(/_/g, " "))}<br/>
 <strong>Summary:</strong> ${esc(handoff.summary || "—")}<br/>
-<strong>Last message:</strong> ${esc(lastMessage.slice(0, 500))}</p>
-<p><a href="${link}">Open the conversation</a></p></div>`;
-  await Promise.all(recipients.map((to) => sendEmail(to, `WhatsApp: ${contact.name} needs a reply`, html)));
+<strong>Last message:</strong> ${esc(lastMessage.slice(0, 500))}</p>`
+  );
+}
+
+/** A group wants to book: everything the desk needs to book it at the price the guest was given. */
+async function notifyGroupRequest(settings: AllSettings, contact: Guest, r: GroupRequest): Promise<boolean> {
+  const discount = r.discountPct > 0 ? ` (${r.discountPct}% group discount on the rooms already taken off; without it OMR ${r.normalTotal})` : "";
+  const lines: [string, string][] = [
+    ["Name for the booking", r.guestName],
+    ["WhatsApp", `${contact.phone} (${contact.name})`],
+    ["Stay", `${r.checkIn} to ${r.checkOut}, ${r.nights} ${r.nights === 1 ? "night" : "nights"}`],
+    ["Guests", `${r.adults} adults, ${r.children} children`],
+    ["Rooms", r.rooms.map((room) => `${room.count} × ${room.name} at OMR ${room.price} each for the stay`).join("; ")],
+    ["Meals", r.meals.length > 0 ? `${r.meals.join(", ")}, every night, in the price` : "none"],
+    ["Total given to the guest", `OMR ${r.total}, taxes and fees included${discount}`],
+    ["Other wishes", r.notes || "none"],
+  ];
+  try {
+    return await alertDesk(
+      settings,
+      contact,
+      `WhatsApp: group of ${r.roomCount} rooms to confirm, ${r.checkIn} to ${r.checkOut}`,
+      `<p><strong>A group wants to book ${r.roomCount} rooms.</strong> The rooms are not held yet. Please take them off the website, then confirm to the guest in the conversation.</p>
+<p>${lines.map(([k, v]) => `<strong>${k}:</strong> ${esc(v)}`).join("<br/>\n")}</p>`
+    );
+  } catch (e) {
+    logger.warn("bot", "group alert failed", { error: (e as Error).message });
+    return false;
+  }
 }
 
 export interface InboundRef {
@@ -218,7 +263,10 @@ export async function respondToInbound(
       return await handOver({ reason: "other", summary: "The assistant reached its daily reply limit for this guest." }, HANDOFF_FALLBACK_TEXT);
     }
 
-    const { system, deps } = await loadKnowledge(settings, () => stopOffers(admin, ref.contactId));
+    const { system, deps } = await loadKnowledge(settings, {
+      onStopOffers: () => stopOffers(admin, ref.contactId),
+      onGroupRequest: (request) => notifyGroupRequest(settings, contact!, request),
+    });
     const result = await generateReply({ system, today: muscatToday(), history, deps, create: opts.create ?? createMessage() });
     logger.info("bot", "reply generated", { outcome: result.outcome, handoff: result.handoff?.reason ?? null, pictures: result.chosen.pictures.map((p) => p.id), model: result.model, ...result.usage });
 
