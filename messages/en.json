@@ -248,7 +248,7 @@
     "fullNamePlaceholder": "As on your ID",
     "email": "Email",
     "phone": "WhatsApp number",
-    "phoneHint": "We will send your confirmation on WhatsApp to this number.",
+    "phoneHint": "Numbers from every country work: choose yours in the list first. We will send your confirmation on WhatsApp to this number.",
     "countryCode": "Country code",
     "phonePlaceholder": "9X XXX XXX",
     "preferredLang": "Language for messages",
@@ -282,7 +282,7 @@
     "validation": {
       "name": "Please enter the guest's full name.",
       "email": "Please enter a valid email address, or leave it empty.",
-      "phone": "Please enter a valid number for the selected country.",
+      "phone": "This number does not match the country chosen ({country}). Please choose your country in the list, then check the number.",
       "consent": "Please accept the policies to continue.",
       "requests": "Special requests can be up to 500 characters.",
       "bed": "Please choose the bed layout.",

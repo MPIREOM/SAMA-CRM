@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Car, Minus, Plus, Sparkles, UtensilsCrossed, Zap } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
-import { COUNTRY_CODES, joinPhone } from "@/lib/phone";
+import { countriesFor, joinPhone } from "@/lib/phone";
 import { nightsBetween } from "@/lib/booking-engine/pricing";
 import type { QuoteResult } from "@/lib/bk/types";
 import { Button } from "@/components/ui/button";
@@ -453,7 +453,7 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
               <div>
                 <Label htmlFor="n-country">{STR.countryCode[lang]}</Label>
                 <Select id="n-country" value={form.country} onChange={(e) => set("country", e.target.value)}>
-                  {COUNTRY_CODES.map((c) => (
+                  {countriesFor(lang).map((c) => (
                     <option key={c.iso} value={c.code}>
                       {c.flag} {c[lang]} ({c.code})
                     </option>

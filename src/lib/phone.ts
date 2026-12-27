@@ -1,7 +1,8 @@
 import type { Market } from "@/lib/database.types";
+import { DIAL_CODES } from "@/lib/dial-codes";
 
-// Country codes offered in phone inputs. Oman first (default), then GCC,
-// then common international markets.
+// Country codes offered in phone inputs: every country, Oman first (default),
+// then the GCC, then by name.
 export interface CountryCode {
   code: string; // dialling code with +
   iso: string; // ISO 3166-1 alpha-2
@@ -10,28 +11,36 @@ export interface CountryCode {
   flag: string;
 }
 
-export const COUNTRY_CODES: CountryCode[] = [
-  { code: "+968", iso: "OM", en: "Oman", ar: "عُمان", flag: "🇴🇲" },
-  { code: "+966", iso: "SA", en: "Saudi Arabia", ar: "السعودية", flag: "🇸🇦" },
-  { code: "+971", iso: "AE", en: "UAE", ar: "الإمارات", flag: "🇦🇪" },
-  { code: "+965", iso: "KW", en: "Kuwait", ar: "الكويت", flag: "🇰🇼" },
-  { code: "+974", iso: "QA", en: "Qatar", ar: "قطر", flag: "🇶🇦" },
-  { code: "+973", iso: "BH", en: "Bahrain", ar: "البحرين", flag: "🇧🇭" },
-  { code: "+20", iso: "EG", en: "Egypt", ar: "مصر", flag: "🇪🇬" },
-  { code: "+91", iso: "IN", en: "India", ar: "الهند", flag: "🇮🇳" },
-  { code: "+92", iso: "PK", en: "Pakistan", ar: "باكستان", flag: "🇵🇰" },
-  { code: "+880", iso: "BD", en: "Bangladesh", ar: "بنغلاديش", flag: "🇧🇩" },
-  { code: "+63", iso: "PH", en: "Philippines", ar: "الفلبين", flag: "🇵🇭" },
-  { code: "+44", iso: "GB", en: "United Kingdom", ar: "المملكة المتحدة", flag: "🇬🇧" },
-  { code: "+49", iso: "DE", en: "Germany", ar: "ألمانيا", flag: "🇩🇪" },
-  { code: "+33", iso: "FR", en: "France", ar: "فرنسا", flag: "🇫🇷" },
-  { code: "+1", iso: "US", en: "USA / Canada", ar: "أمريكا / كندا", flag: "🇺🇸" },
-  { code: "+7", iso: "RU", en: "Russia", ar: "روسيا", flag: "🇷🇺" },
-  { code: "+86", iso: "CN", en: "China", ar: "الصين", flag: "🇨🇳" },
-  { code: "+90", iso: "TR", en: "Türkiye", ar: "تركيا", flag: "🇹🇷" },
+/** U+1F1E6… pair of the ISO code: "OM" → 🇴🇲 */
+const flagOf = (iso: string) => String.fromCodePoint(...Array.from(iso, (c) => 0x1f1a5 + c.charCodeAt(0)));
+
+export const COUNTRY_CODES: CountryCode[] = DIAL_CODES.map(([code, iso, en, ar]) => ({ code, iso, en, ar, flag: flagOf(iso) }));
+
+/** Sorts "العراق" under ع and "إيران" with "ايران", the same on every device (no locale data involved). */
+const arabicKey = (name: string) => name.replace(/^ال/, "").replace(/[أإآ]/g, "ا").replace(/[\u064B-\u0652]/g, "");
+
+const PINNED = 6; // Oman and the GCC
+const ARABIC_ORDER: CountryCode[] = [
+  ...COUNTRY_CODES.slice(0, PINNED),
+  ...COUNTRY_CODES.slice(PINNED).sort((a, b) => (arabicKey(a.ar) < arabicKey(b.ar) ? -1 : 1)),
 ];
 
+/** The countries for a picker, in the order a reader of that language looks for them. */
+export function countriesFor(lang: "ar" | "en"): CountryCode[] {
+  return lang === "ar" ? ARABIC_ORDER : COUNTRY_CODES;
+}
+
+/** Here a national number may itself begin with 0, so that 0 is never a trunk prefix (Italy, San Marino, four in Africa). */
+const ZERO_IS_PART = ["+39", "+378", "+225", "+229", "+241", "+242"];
+
 const GCC_PREFIXES = ["+966", "+971", "+965", "+974", "+973"];
+
+/** Arabic-Indic (٠-٩) and Extended (۰-۹) digits as ASCII. */
+export function latinDigits(s: string): string {
+  return s
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
 
 /**
  * Normalize any phone input to E.164-ish form (+ followed by digits).
@@ -40,10 +49,7 @@ const GCC_PREFIXES = ["+966", "+971", "+965", "+974", "+973"];
  */
 export function normalizePhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  // Convert Arabic-Indic (٠-٩) and Extended (۰-۹) digits to ASCII.
-  let s = raw
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  let s = latinDigits(raw);
   s = s.replace(/[\s\-().]/g, "");
   if (s.startsWith("00")) s = "+" + s.slice(2);
   if (!s.startsWith("+")) {
@@ -63,6 +69,7 @@ export function normalizePhone(raw: string | null | undefined): string | null {
   // Strip a trunk '0' typed after the country code (e.g. +966 0501234567 —
   // Meta's wa_id format has no trunk zero).
   for (const { code } of COUNTRY_CODES) {
+    if (ZERO_IS_PART.includes(code)) continue;
     const cc = code.slice(1);
     if (digits.startsWith(cc + "0")) {
       digits = cc + digits.slice(cc.length).replace(/^0+/, "");

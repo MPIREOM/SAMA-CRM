@@ -61,6 +61,20 @@ describe("toE164", () => {
   it("returns null for numbers that are not valid for the country", () => {
     expect(toE164("+968", "123")).toBeNull();
     expect(toE164("+44", "99475688")).toBeNull();
+    expect(toE164("+968", "7701234567")).toBeNull(); // Iraqi, with Oman still picked
+  });
+
+  it("takes numbers from abroad, however they are typed", () => {
+    for (const typed of ["770 123 4567", "0770 123 4567", "٠٧٧٠١٢٣٤٥٦٧", "9647701234567"]) expect(toE164("+964", typed)).toBe("+9647701234567");
+    for (const typed of ["+964 770 123 4567", "00964 770 123 4567", "٠٠٩٦٤٧٧٠١٢٣٤٥٦٧", "+964 0770 123 4567"]) expect(toE164("+968", typed)).toBe("+9647701234567");
+    expect(toE164("+962", "0790123456")).toBe("+962790123456");
+    expect(toE164("+31", "06 12345678")).toBe("+31612345678");
+    expect(toE164("+7", "8 916 123-45-67")).toBe("+79161234567");
+  });
+
+  it("keeps a first 0 that belongs to the number", () => {
+    expect(toE164("+39", "06 1234 5678")).toBe("+390612345678");
+    expect(toE164("+225", "07 12 34 56 78")).toBe("+2250712345678");
   });
 });
 
@@ -69,8 +83,10 @@ describe("splitPhone", () => {
     expect(splitPhone("+966 50 123 4567", "+968")).toEqual({ countryCode: "+966", phone: "501234567" });
     expect(splitPhone("0096899475688", "+971")).toEqual({ countryCode: "+968", phone: "99475688" });
     expect(splitPhone("+1 212 555 0100", "+968")).toEqual({ countryCode: "+1", phone: "2125550100" });
+    expect(splitPhone("+964 770 123 4567", "+968")).toEqual({ countryCode: "+964", phone: "7701234567" });
+    expect(splitPhone("٠٠٩٦٤٧٧٠١٢٣٤٥٦٧", "+968")).toEqual({ countryCode: "+964", phone: "7701234567" });
   });
-  it("leaves a local number, and a country we do not list, as typed", () => {
+  it("leaves a local number, and a code no country has, as typed", () => {
     expect(splitPhone("9947 5688", "+968")).toEqual({ countryCode: "+968", phone: "9947 5688" });
     expect(splitPhone("+999 1234", "+968")).toEqual({ countryCode: "+968", phone: "+999 1234" });
   });

@@ -6,7 +6,7 @@ import { useFormState, useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
 import { ArrowRight, ChevronDown, Plus, X } from "lucide-react";
 import { Link, type Locale } from "@/i18n/routing";
-import { COUNTRY_CODES } from "@/lib/phone";
+import { COUNTRY_CODES, countriesFor } from "@/lib/phone";
 import type { BedType } from "@/lib/booking-engine/beds";
 import { formatLongDate } from "@/lib/booking-engine/dates";
 import { encodePicks, sumMoney, type RoomPick } from "@/lib/booking-engine/groups";
@@ -372,7 +372,8 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
       ))}
     </ul>
   );
-  const error = (key: string) => errors[key] && t(`validation.${errors[key]}`);
+  const country = COUNTRY_CODES.find((c) => c.code === details.countryCode)?.[locale] ?? details.countryCode;
+  const error = (key: string) => errors[key] && t(`validation.${errors[key]}`, { country });
 
   return (
     <div ref={topRef} className="scroll-mt-28">
@@ -473,7 +474,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
                     }}
                     className="g-select pe-9 ps-[18px] text-[15px] tabular-nums"
                   >
-                    {COUNTRY_CODES.map((c) => (
+                    {countriesFor(locale).map((c) => (
                       <option key={c.iso} value={c.code}>
                         {c.code} {locale === "ar" ? c.ar : c.en}
                       </option>
@@ -489,7 +490,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
                     value={details.phone}
                     onChange={(e) => update("phone", e.target.value)}
                     onBlur={leavePhone}
-                    placeholder={t("phonePlaceholder")}
+                    placeholder={details.countryCode === "+968" ? t("phonePlaceholder") : undefined}
                     aria-invalid={!!errors.phone}
                     aria-describedby={`${uid}-phone-hint`}
                     className="g-input tabular-nums"
