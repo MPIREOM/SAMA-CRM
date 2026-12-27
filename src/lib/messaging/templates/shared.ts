@@ -3,6 +3,7 @@ import { asBedType, bedLabel } from "@/lib/booking-engine/beds";
 import { formatLongDate } from "@/lib/booking-engine/dates";
 import { formatOmr, nightsBetween, roundOmr } from "@/lib/booking-engine/pricing";
 import { countedRooms, groupRef, roomsOf } from "@/lib/booking-engine/groups";
+import { EXTRA_BED_SLUG } from "@/lib/booking-engine/extra-bed";
 import { TRANSFER_DOWN_SLUG, TRANSFER_NOT_INCLUDED, TRANSFER_UP_SLUG, TRANSFER_WAY_NAMES, addonNameOf, joinTransfers } from "@/lib/booking-engine/transfers";
 import type { BookingAddonWithAddon, BookingWithRelations } from "@/lib/bk/bookings";
 import type { Locale, TemplateContext } from "../types";
@@ -295,6 +296,15 @@ export function carLine(ctx: TemplateContext, locale: Locale): string {
       return qty > 1 ? `${qty} × ${name}` : name;
     })
     .join(" + ");
+}
+
+/** Extra beds in the WhatsApp confirmation, behind the room: "Extra bed", "2 × Extra bed" for all rooms together. */
+export function extraBedLine(ctx: TemplateContext, locale: Locale): string {
+  const beds = bookingAddons(ctx).filter((a) => a.addon?.slug === EXTRA_BED_SLUG);
+  if (beds.length === 0) return "";
+  const count = beds.reduce((s, a) => s + Number(a.quantity), 0);
+  const name = addonName(beds[0], locale);
+  return count > 1 ? `${count} × ${name}` : name;
 }
 
 /** The pickup line used by the confirmation and pre-arrival emails; a car up alone says that the way back isn't booked. */
