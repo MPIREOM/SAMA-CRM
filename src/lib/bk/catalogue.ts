@@ -82,7 +82,7 @@ export async function searchAvailability(
   return { rows, error: null };
 }
 
-export async function getQuote(params: Parameters<typeof liveQuote>[0]): ReturnType<typeof liveQuote> {
+export async function getQuote(params: Parameters<typeof liveQuote>[0]): Promise<Awaited<ReturnType<typeof liveQuote>>> {
   // PICTURES ONLY, never merge: prices the bed as bk_quote will.
   const bed = (params.addons ?? []).find((a) => a.slug === "extra-bed" && a.quantity > 0);
   const res = await liveQuote({ ...params, addons: (params.addons ?? []).filter((a) => a.slug !== "extra-bed") });
