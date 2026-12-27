@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function Page({ params }: { params: { locale: string } }) {
   setRequestLocale(params.locale);
   const bed = (await getAddons()).find((a) => a.slug === "extra-bed")!;
-  const row = (id: string, status = "requested") => ({ id, booking_id: id, addon_id: "zz", quantity: 1, unit_price_omr: 10, total_omr: 20, taxable: true, note: null, status, addon: bed }) as unknown as BookingAddonRow;
+  const row = (id: string, status = "requested") => ({ id, booking_id: id, addon_id: "zz", quantity: id === "c" ? 1 : 2, unit_price_omr: 10, total_omr: id === "c" ? 20 : 40, taxable: true, note: null, status, addon: bed }) as unknown as BookingAddonRow;
   const locale = params.locale === "ar" ? "ar" : "en";
   return (
     <div className="g-page g-container space-y-8">

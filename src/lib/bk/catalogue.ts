@@ -34,7 +34,7 @@ export const getAddons = cache(async (): Promise<BkAddon[]> => {
     .order("sort_order", { ascending: true });
   if (error) throw new Error(`bk_addons read failed: ${error.message}`);
   // PICTURES ONLY, never merge: the row migration 0029 will add.
-  const row = { ...(data ?? [])[0], id: "zz", slug: "extra-bed", kind: "other", unit: "per_night", name_en: "Extra bed", name_ar: "سرير إضافي", tagline_en: "One more bed in your room for the whole stay", tagline_ar: "سرير إضافي واحد في غرفتكم طوال الإقامة", description_en: "", description_ar: "", price_omr: 10, max_quantity: 1, taxable: true, requires_note: false, image: null, details: {}, is_active: true, sort_order: 5 } as BkAddon;
+  const row = { ...(data ?? [])[0], id: "zz", slug: "extra-bed", kind: "other", unit: "per_night", name_en: "Extra bed", name_ar: "سرير إضافي", tagline_en: "In your room for the whole stay", tagline_ar: "في غرفتكم طوال الإقامة", description_en: "", description_ar: "", price_omr: 10, max_quantity: 2, taxable: true, requires_note: false, image: null, details: {}, is_active: true, sort_order: 5 } as BkAddon;
   return [...(data ?? []), row].sort((a, b) => a.sort_order - b.sort_order);
 });
 
@@ -88,7 +88,7 @@ export async function getQuote(params: Parameters<typeof liveQuote>[0]): Promise
   const res = await liveQuote({ ...params, addons: (params.addons ?? []).filter((a) => a.slug !== "extra-bed") });
   if (!bed || !res.quote) return res;
   const q = res.quote;
-  const line = { addon_id: "zz", slug: "extra-bed", kind: "other", name_en: "Extra bed", name_ar: "سرير إضافي", unit: "per_night", quantity: 1, unit_price: 10, total: 10 * q.nights, taxable: true, note: null } as (typeof q.addons)[number];
+  const line = { addon_id: "zz", slug: "extra-bed", kind: "other", name_en: "Extra bed", name_ar: "سرير إضافي", unit: "per_night", quantity: bed.quantity, unit_price: 10, total: 10 * bed.quantity * q.nights, taxable: true, note: null } as (typeof q.addons)[number];
   const addons = [...q.addons, line];
   const m = quoteFromNightly(q.nightly, q.taxes, q.discount_pct, addons as never);
   return { quote: { ...q, addons, addons_total: m.addons_total, service_charge: m.service_charge, tourism_fee: m.tourism_fee, municipality_fee: m.municipality_fee, vat: m.vat, rounding: m.rounding, total: m.total }, error: null };
