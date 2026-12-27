@@ -190,19 +190,22 @@ export interface AddonLine {
   nights: number;
   /** How many rooms have it; 0 in a booking of one room. */
   rooms: number;
+  /** Extra beds in a booking of several rooms: the room they go to, as each has its own number. */
+  roomNo?: number;
   total: number;
 }
 
 export function addonLines(rooms: BookingWithRelations[], keep: (row: BookingAddonWithAddon) => boolean = (r) => r.status !== "cancelled"): AddonLine[] {
   const lines = new Map<string, AddonLine>();
-  for (const b of rooms) {
+  for (const [i, b] of Array.from(rooms.entries())) {
     const nights = b.nights && b.nights > 0 ? b.nights : nightsBetween(b.check_in, b.check_out);
     for (const row of (b.addons ?? []).filter(keep)) {
-      const nightly = row.addon?.unit === "per_night";
+      const bed = row.addon?.slug === EXTRA_BED_SLUG;
+      const nightly = row.addon?.unit === "per_night" && !bed;
       const key = nightly ? [row.addon_id, row.quantity, row.status, row.taxable, nights, row.note ?? ""].join("|") : row.id;
       const seen = lines.get(key);
       if (seen) lines.set(key, { ...seen, rooms: seen.rooms + 1, total: roundOmr(seen.total + Number(row.total_omr)) });
-      else lines.set(key, { row, nights, rooms: rooms.length > 1 && nightly ? 1 : 0, total: Number(row.total_omr) });
+      else lines.set(key, { row, nights, rooms: rooms.length > 1 && nightly ? 1 : 0, ...(bed && rooms.length > 1 ? { roomNo: Number(b.group_no ?? i + 1) } : {}), total: Number(row.total_omr) });
     }
   }
   return joinTransfers(
@@ -228,11 +231,12 @@ export function addonName(row: BookingAddonWithAddon, locale: Locale): string {
 }
 
 /** "APEX Zipline × 2"; per-night lines (meals) name the nights instead: "Breakfast · 2 nights", "Breakfast · 3 rooms, 2 nights". */
-export function addonQuantityLabel({ row, back, nights, rooms }: Omit<AddonLine, "total">, locale: Locale): string {
+export function addonQuantityLabel({ row, back, nights, rooms, roomNo }: Omit<AddonLine, "total">, locale: Locale): string {
   const name = back ? TRANSFER_WAY_NAMES.both[locale] : addonName(row, locale);
   const qty = Number(row.quantity);
   const counted = `${name} × ${qty}`;
-  return row.addon?.unit === "per_night" ? `${qty > 1 ? counted : name} · ${rooms > 0 ? `${roomsLabel(rooms, locale)}${pick(locale, { en: ", ", ar: "، " })}` : ""}${nightsLabel(nights, locale)}` : counted;
+  const where = roomNo ? `${pick(locale, { en: "Room", ar: "الغرفة" })} ${roomNo}` : rooms > 0 ? roomsLabel(rooms, locale) : "";
+  return row.addon?.unit === "per_night" ? `${qty > 1 ? counted : name} · ${where ? `${where}${pick(locale, { en: ", ", ar: "، " })}` : ""}${nightsLabel(nights, locale)}` : counted;
 }
 
 /** The quantity label (+ " — note" when the guest left one). */

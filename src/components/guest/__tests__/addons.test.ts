@@ -16,7 +16,7 @@ import {
   quoteAddonLines,
   type BookingAddonRow,
 } from "../lib";
-import { firstWithout, roomsWith } from "../addon-picker";
+import { quantityIn } from "../addon-picker";
 import { extraBedOf } from "@/lib/booking-engine/extra-bed";
 import type { BkAddon } from "@/lib/database.types";
 
@@ -135,17 +135,23 @@ describe("extras of several rooms", () => {
 });
 
 describe("extra bed", () => {
-  const bed = { kind: "other", unit: "per_night" } as const;
-  it("starts in the first room and goes to any other room", () => {
-    expect(roomsWith(bed, { quantity: 1, note: "", without: firstWithout("extra-bed", 3) }, 3)).toEqual([0]);
-    expect(firstWithout("extra-bed", 1)).toEqual([]);
-    expect(firstWithout("breakfast", 3)).toEqual([]);
-    expect(roomsWith(bed, { quantity: 1, note: "", without: [1] }, 3)).toEqual([0, 2]);
-    expect(roomsWith({ kind: "transfer", unit: "per_car" }, { quantity: 1, note: "" }, 3)).toEqual([0]);
+  const bed = { slug: "extra-bed", kind: "other", unit: "per_night" } as const;
+  const line = (quantity: number) => ({ slug: "extra-bed", name_en: "Extra bed", name_ar: "سرير إضافي", quantity, unit: "per_night", taxable: true, total: quantity * 20 }) as never;
+  it("has its own number in every room; meals and cars keep theirs", () => {
+    expect([0, 1, 2].map((i) => quantityIn(bed, { quantity: 3, note: "", counts: [2, 0, 1] }, i, 3))).toEqual([2, 0, 1]);
+    expect(quantityIn(bed, undefined, 0, 1)).toBe(0);
+    expect([0, 1].map((i) => quantityIn({ slug: "breakfast", kind: "meal", unit: "per_night" }, { quantity: 1, note: "", without: [1] }, i, 2))).toEqual([1, 0]);
+    expect([0, 1].map((i) => quantityIn({ slug: "transfer-up", kind: "transfer", unit: "per_car" }, { quantity: 2, note: "" }, i, 2))).toEqual([2, 0]);
   });
-  it("has its row's price while it is on, and the setting's, on request, while it is off", () => {
-    expect(extraBedOf([{ slug: "extra-bed", price_omr: "12.000" }], 10)).toEqual({ price: 12, bookable: true });
-    expect(extraBedOf([{ slug: "breakfast", price_omr: 5 }], 10)).toEqual({ price: 10, bookable: false });
+  it("adds the beds of all rooms up in one line, also when the rooms differ", () => {
+    expect(groupAddonLines([[line(2)], [], [line(1)]], "en", 2)).toEqual([{ key: "extra-bed", name: "Extra bed", quantity: 3, nights: 2, counted: true, taxable: true, total: 60 }]);
+  });
+  it("is priced per bed", () => {
+    expect(addonUnitKey("per_night", "other", "extra-bed")).toBe("per_bed_night");
+  });
+  it("has its row's price and limit while it is on, and the setting's price, on request, while it is off", () => {
+    expect(extraBedOf([{ slug: "extra-bed", price_omr: "12.000", max_quantity: 2 }], 10)).toEqual({ price: 12, bookable: true, max: 2 });
+    expect(extraBedOf([{ slug: "breakfast", price_omr: 5 }], 10)).toEqual({ price: 10, bookable: false, max: 1 });
   });
   it("never borrows the zipline's picture", () => {
     expect(localizeAddon({ ...APEX, slug: "extra-bed", kind: "other" }, "en").image).toBe("");

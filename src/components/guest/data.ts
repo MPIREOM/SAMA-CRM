@@ -35,7 +35,7 @@ export const getExtraBed = cache(async (): Promise<ExtraBed> => {
     return extraBedOf(await getAddons(), booking.extra_bed_omr);
   } catch (err) {
     logger.warn("guest.extra_bed", "add-ons unavailable", { error: err instanceof Error ? err.message : String(err) });
-    return { price: booking.extra_bed_omr, bookable: false };
+    return { price: booking.extra_bed_omr, bookable: false, max: 1 };
   }
 });
 

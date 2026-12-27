@@ -64,7 +64,7 @@ export default async function RoomPage({ params }: Props) {
   ].filter((f) => f.value);
   const paragraphs = room.description.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const price = `${tc("omr")} ${formatRate(room.baseRate)}`;
-  const extraBed = t(bed.bookable ? "extraBedNoteBook" : "extraBedNote", { price: formatRate(bed.price), age: n(settings.booking.child_free_under) });
+  const extraBed = t(bed.bookable ? "extraBedNoteBook" : "extraBedNote", { max: bed.max, maxN: n(bed.max), price: formatRate(bed.price), age: n(settings.booking.child_free_under) });
 
   return (
     <div className="g-page">

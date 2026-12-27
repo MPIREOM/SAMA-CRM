@@ -107,7 +107,8 @@ export function asAddonStatus(value: string): AddonStatus {
 }
 
 /** Message key under `addons.unit` for the price suffix ("per rider", "per car" …). Meals are priced per room, so their nightly price says so. */
-export function addonUnitKey(unit: AddonUnit, kind: AddonKind): "per_rider" | "per_person" | "per_car" | "per_booking" | "per_night" | "per_room_night" {
+export function addonUnitKey(unit: AddonUnit, kind: AddonKind, slug?: string): "per_rider" | "per_person" | "per_car" | "per_booking" | "per_night" | "per_room_night" | "per_bed_night" {
+  if (unit === "per_night" && slug === EXTRA_BED_SLUG) return "per_bed_night";
   if (unit === "per_night" && kind === "meal") return "per_room_night";
   if (unit === "per_person") return kind === "activity" ? "per_rider" : "per_person";
   return unit;
@@ -168,6 +169,8 @@ export interface AddonPriceLine {
   nights?: number;
   /** Set on per-night lines of a booking of several rooms: how many rooms have it. */
   rooms?: number;
+  /** Extra beds: `quantity` counts them over all rooms, as rooms can have different numbers. */
+  counted?: boolean;
   /** Priced before taxes: listed above the tax lines, which already count it. */
   taxable?: boolean;
   total: number;
@@ -183,6 +186,7 @@ export function quoteAddonLines(addons: QuoteAddonLine[], locale: Locale, nights
       name: addonNameOf(a, locale),
       quantity: a.quantity,
       ...(a.unit === "per_night" && nights ? { nights } : {}),
+      ...(a.slug === EXTRA_BED_SLUG ? { counted: true } : {}),
       ...(a.taxable ? { taxable: true } : {}),
       total: a.total,
     }));
@@ -206,7 +210,7 @@ function joinRooms(rooms: AddonPriceLine[][], keyOf: (a: AddonPriceLine) => stri
   for (const line of rooms.flat()) {
     const key = keyOf(line);
     const seen = lines.get(key);
-    if (!seen) lines.set(key, line.nights ? { ...line, rooms: 1 } : { ...line });
+    if (!seen) lines.set(key, line.nights && !line.counted ? { ...line, rooms: 1 } : { ...line });
     // Per-night lines count rooms, everything else counts pieces.
     else if (seen.rooms) lines.set(key, { ...seen, rooms: seen.rooms + 1, total: roundOmr(seen.total + line.total) });
     else lines.set(key, { ...seen, quantity: seen.quantity + line.quantity, total: roundOmr(seen.total + line.total) });
@@ -234,6 +238,7 @@ export function bookingAddonLines(addons: BookingAddonRow[] | undefined | null, 
     name: a.addon ? localizeAddon(a.addon, locale).name : a.addon_id,
     quantity: Number(a.quantity),
     ...(a.addon?.unit === "per_night" && nights ? { nights } : {}),
+    ...(a.addon?.slug === EXTRA_BED_SLUG ? { counted: true } : {}),
     ...(a.taxable ? { taxable: true } : {}),
     total: Number(a.total_omr),
   }));
@@ -244,7 +249,7 @@ export function bookingAddonLines(addons: BookingAddonRow[] | undefined | null, 
 export function groupBookingAddonLines(bookings: { addons?: BookingAddonRow[]; nights: number | null }[], locale: Locale): AddonPriceLine[] {
   return joinRooms(
     bookings.map((b) => bookingAddonLines(b.addons, locale, Number(b.nights))),
-    (a) => [a.name, a.nights ?? 0, a.nights ? a.quantity : 0, a.taxable ? 1 : 0].join("|")
+    (a) => [a.name, a.nights ?? 0, a.nights && !a.counted ? a.quantity : 0, a.taxable ? 1 : 0].join("|")
   );
 }
 

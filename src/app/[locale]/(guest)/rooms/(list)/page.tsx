@@ -128,7 +128,7 @@ export default async function RoomsPage({ params }: { params: { locale: string }
         </ul>
         <div className="mt-10 max-w-2xl space-y-2 sm:mt-12">
           <p className="g-small">{t("taxesNote")}</p>
-          <p className="g-small">{t(bed.bookable ? "extraBedNoteBook" : "extraBedNote", { price: formatRate(bed.price), age: n(settings.booking.child_free_under) })}</p>
+          <p className="g-small">{t(bed.bookable ? "extraBedNoteBook" : "extraBedNote", { max: bed.max, maxN: n(bed.max), price: formatRate(bed.price), age: n(settings.booking.child_free_under) })}</p>
         </div>
       </section>
     </div>

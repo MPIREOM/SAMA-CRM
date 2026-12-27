@@ -168,7 +168,7 @@
     "backToRooms": "All rooms",
     "otherRooms": "Other rooms",
     "extraBedNote": "Extra bed on request: OMR {price} per night. Children under {age} stay free.",
-    "extraBedNoteBook": "You can add an extra bed to any room when you book: OMR {price} per night, before taxes and fees. Children under {age} stay free.",
+    "extraBedNoteBook": "You can add {max, plural, one {an extra bed} other {up to {maxN} extra beds}} to any room when you book: OMR {price} per bed, per night, before taxes and fees. Children under {age} stay free.",
     "taxesNote": "Prices per night before taxes and fees. The total you see when you book includes service charge, tourism and municipality fees, and VAT.",
     "detailsTitle": "At a glance",
     "otherRoomsEyebrow": "Also consider",
@@ -457,7 +457,7 @@
     "cancellationTitle": "Cancellation",
     "childrenTitle": "Children & extra beds",
     "childrenBody": "Children under {age} stay free in their parents' room using existing bedding. An extra bed is OMR {price} per night, on request. A cot for infants is free.",
-    "childrenBodyBook": "Children under {age} stay free in their parents' room using existing bedding. You can add an extra bed to any room when you book, for OMR {price} per night before taxes and fees. A cot for infants is free.",
+    "childrenBodyBook": "Children under {age} stay free in their parents' room using existing bedding. You can add {max, plural, one {an extra bed} other {up to {maxN} extra beds}} to any room when you book, for OMR {price} per bed, per night, before taxes and fees. A cot for infants is free.",
     "petsTitle": "Pets",
     "petsBody": "Pets are not allowed at the hotel.",
     "smokingTitle": "Smoking",
@@ -480,7 +480,8 @@
       "per_car_one_way": "per car, one way",
       "per_booking": "per booking",
       "per_night": "per night",
-      "per_room_night": "per room, per night"
+      "per_room_night": "per room, per night",
+      "per_bed_night": "per bed, per night"
     },
     "car": {
       "title": "4WD car",
@@ -504,6 +505,7 @@
     "noteLabel": "Tell us more",
     "noteHint": "Anything that helps us arrange it — a preferred day or time.",
     "lineTotalNights": "OMR {amount} for {nights}",
+    "bedsNights": "{count, plural, one {1 bed} other {{n} beds}}, {nights}",
     "beforeTaxes": "before taxes",
     "add": "Add",
     "added": "Added",

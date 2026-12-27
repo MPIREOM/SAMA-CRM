@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
-import { isPerRoom } from "@/lib/booking-engine/extra-bed";
+import { EXTRA_BED_SLUG, isPerRoom } from "@/lib/booking-engine/extra-bed";
 import { formatOmr } from "@/lib/booking-engine/pricing";
 import { TRANSFER_NOT_INCLUDED, TRANSFER_WAY_NAMES, joinTransfers, transferWay } from "@/lib/booking-engine/transfers";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ import {
 // how many, the guest's note and where the request stands. Transfers restate
 // the checkpoint instruction so nobody drives a 2WD up the mountain. "Paid at
 // the hotel" is already on the price panel's add-on subtotal, so it is not
-// repeated here. In a booking of several rooms the same meal or extra bed in several rooms is
+// repeated here. In a booking of several rooms the same meal in several rooms is
 // one entry with the rooms named.
 
 export async function BookingAddons({ rooms, locale, className }: { rooms: AddonRoom[]; locale: Locale; className?: string }) {
@@ -44,7 +44,8 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
           const qty = Number(row.quantity);
           const counted = t("priceLine", { name, qty: n(qty) });
           const nightsText = tc("nights", { count: nights, n: n(nights) });
-          const span = rooms.length > 1 ? t("roomsNights", { rooms: tc("rooms", { count: roomNos.length, n: n(roomNos.length) }), nights: nightsText }) : nightsText;
+          const bed = addon?.slug === EXTRA_BED_SLUG;
+          const span = rooms.length > 1 && !bed ? t("roomsNights", { rooms: tc("rooms", { count: roomNos.length, n: n(roomNos.length) }), nights: nightsText }) : nightsText;
           const label = addon?.unit === "per_night" ? t("priceLineNights", { name: qty > 1 ? counted : name, nights: span }) : counted;
           return (
             <li key={row.id} className={cn("border-t border-ink-line py-5", cancelled && "opacity-60")}>
@@ -56,11 +57,11 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
               </div>
               {addon && (
                 <p className="g-small mt-0.5 text-xs tabular-nums">
-                  {tc("omrAmount", { amount: formatRate(unitPrice) })} {t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}
+                  {tc("omrAmount", { amount: formatRate(unitPrice) })} {t(`unit.${addonUnitKey(addon.unit, addon.kind, addon.slug)}`)}
                   {row.taxable && ` · ${t("beforeTaxes")}`}
                 </p>
               )}
-              {addon && isPerRoom(addon) && roomNos.length < rooms.length && (
+              {addon && isPerRoom(addon) && (roomNos.length < rooms.length || (bed && rooms.length > 1)) && (
                 <p className="g-small mt-0.5 text-xs">{t("forRooms", { count: roomNos.length, list: roomNos.map(n).join(locale === "ar" ? "، " : ", ") })}</p>
               )}
               {addon?.kind === "meal" && addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
@@ -106,7 +107,7 @@ function joinSame(rooms: AddonRoom[]): Entry[] {
     for (const row of room.addons ?? []) {
       const nights = Number(room.nights);
       const no = Number(room.group_no ?? i + 1);
-      const key = row.addon && isPerRoom(row.addon) ? [row.addon_id, row.status, row.quantity, nights, row.note ?? ""].join("|") : row.id;
+      const key = row.addon && isPerRoom(row.addon) && row.addon.slug !== EXTRA_BED_SLUG ? [row.addon_id, row.status, row.quantity, nights, row.note ?? ""].join("|") : row.id;
       const seen = out.get(key);
       if (seen) out.set(key, { ...seen, roomNos: [...seen.roomNos, no], total: seen.total + Number(row.total_omr) });
       else out.set(key, { row, nights, roomNos: [no], total: Number(row.total_omr) });

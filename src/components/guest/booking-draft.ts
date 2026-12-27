@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { EXTRA_BED_SLUG } from "@/lib/booking-engine/extra-bed";
 import type { AddonSelectionMap } from "./addon-picker";
 import { ADDON_NOTE_MAX, ADDON_QUANTITY_HARD_MAX, ADDON_SLUG_RE } from "./schemas";
 
@@ -33,6 +32,7 @@ const roomSchema = z.object({
         quantity: z.number().int().min(0).max(ADDON_QUANTITY_HARD_MAX),
         note: z.string().max(ADDON_NOTE_MAX),
         without: z.array(z.number().int().min(0)).optional(),
+        counts: z.array(z.number().int().min(0).max(ADDON_QUANTITY_HARD_MAX)).optional(),
       }),
     )
     .catch({}),
@@ -58,8 +58,8 @@ type RoomChoices = z.infer<typeof roomSchema>;
  * What was chosen for each room, moved to a changed list of rooms: beds and
  * meals stay with their room, not with its number. `from` names the old place
  * of each room now on the list, or -1 for a room nothing is known about. A
- * meal goes to such a room too; an extra bed does not, or adding a room would
- * add a bed nobody asked for.
+ * meal goes to such a room too; it starts with no extra bed, or adding a room
+ * would add a bed nobody asked for.
  */
 export function moveChoices(old: RoomChoices, from: number[]): RoomChoices {
   return {
@@ -67,9 +67,11 @@ export function moveChoices(old: RoomChoices, from: number[]): RoomChoices {
     beds: from.map((at) => old.beds[at] ?? ""),
     addons: Object.fromEntries(
       Object.entries(old.addons).map(([slug, a]) => {
-        const without = from.flatMap((at, i) => (a.without?.includes(at) || (at < 0 && slug === EXTRA_BED_SLUG) ? [i] : []));
-        // The last room that had it left: so did the extra.
-        return [slug, { ...a, quantity: without.length >= from.length ? 0 : a.quantity, without }];
+        if (a.counts) {
+          const counts = from.map((at) => a.counts?.[at] ?? 0);
+          return [slug, { ...a, counts, quantity: counts.reduce((s, c) => s + c, 0) }];
+        }
+        return [slug, { ...a, without: from.flatMap((at, i) => (a.without?.includes(at) ? [i] : [])) }];
       }),
     ),
   };
@@ -77,7 +79,7 @@ export function moveChoices(old: RoomChoices, from: number[]): RoomChoices {
 
 /** Where each room was in the booking this one grew out of. Of two alike with different choices it can't be told which one left, so neither is guessed. */
 export function matchRooms(before: string[], now: string[], old: RoomChoices): number[] {
-  const choices = (at: number) => JSON.stringify([old.beds[at] ?? "", ...Object.values(old.addons).map((a) => a.without?.includes(at) ?? false)]);
+  const choices = (at: number) => JSON.stringify([old.beds[at] ?? "", ...Object.values(old.addons).map((a) => a.counts?.[at] ?? a.without?.includes(at) ?? false)]);
   return now.map((slug, i) => {
     const places = before.flatMap((s, at) => (s === slug ? [at] : []));
     const count = now.filter((s) => s === slug).length;

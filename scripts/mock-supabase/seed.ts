@@ -240,20 +240,20 @@ const MEALS: Row[] = (
   sort_order: i + 1,
 }));
 
-// Extra bed — migration 0029: one per room, per night, before taxes.
+// Extra bed — migration 0029: up to 2 per room, per bed and night, before taxes.
 const EXTRA_BED: Row = {
   id: ADDON_IDS["extra-bed"],
   slug: "extra-bed",
   kind: "other",
   name_en: "Extra bed",
   name_ar: "سرير إضافي",
-  tagline_en: "One more bed in your room for the whole stay",
-  tagline_ar: "سرير إضافي واحد في غرفتكم طوال الإقامة",
-  description_en: "One extra bed in the room, for every night of the stay. The number of guests a room takes stays the same.",
-  description_ar: "سرير إضافي واحد في الغرفة لكل ليلة من الإقامة. ويبقى عدد النزلاء المسموح به في الغرفة كما هو.",
+  tagline_en: "In your room for the whole stay",
+  tagline_ar: "في غرفتكم طوال الإقامة",
+  description_en: "The price is for each bed and covers every night of the stay. The number of guests a room takes stays the same.",
+  description_ar: "السعر للسرير الواحد ويُحتسب عن كل ليلة من الإقامة. ويبقى عدد النزلاء المسموح به في الغرفة كما هو.",
   price_omr: 10,
   unit: "per_night",
-  max_quantity: 1,
+  max_quantity: 2,
   taxable: true,
   requires_note: false,
   image: null,

@@ -15,7 +15,7 @@ import type { QuoteResult } from "@/lib/bk/types";
 import { cn } from "@/lib/utils";
 import type { CreateBookingState, QuoteState } from "@/app/[locale]/(guest)/book/[slug]/actions";
 import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, TRANSFER_WAY_NAMES, joinTransfers } from "@/lib/booking-engine/transfers";
-import { AddonPicker, roomsWith, type AddonChoice, type AddonSelectionMap } from "./addon-picker";
+import { AddonPicker, countsChoice, quantityIn, type AddonChoice, type AddonSelectionMap } from "./addon-picker";
 import { PriceSummary, type PriceLines } from "./price-summary";
 import { useTryAgain } from "./use-try-again";
 import { trackEvent } from "./analytics-tracker";
@@ -138,6 +138,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
         Object.entries(savedAddons)
           .map(([slug, choice]) => {
             const addon = addons.find((a) => a.slug === slug);
+            if (addon && choice.counts) return [slug, countsChoice(choice, rooms.map((_, i) => Math.min(choice.counts?.[i] ?? 0, addon.maxQuantity)))] as const;
             return [slug, { ...choice, quantity: addon ? Math.min(choice.quantity, addon.maxQuantity) : 0, without: choice.without?.filter((i) => i < rooms.length) }] as const;
           })
           .filter(([, choice]) => choice.quantity > 0)
@@ -272,8 +273,8 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
   // so the effect below only re-quotes when something that affects the price changed.
   const extras: AddonSelectionInput[][] = rooms.map((_, i) =>
     addons
-      .filter((a) => roomsWith(a, addonSel[a.slug], rooms.length).includes(i))
-      .map((a) => ({ slug: a.slug, quantity: addonSel[a.slug].quantity, note: addonSel[a.slug].note.trim().slice(0, ADDON_NOTE_MAX) }))
+      .filter((a) => quantityIn(a, addonSel[a.slug], i, rooms.length) > 0)
+      .map((a) => ({ slug: a.slug, quantity: quantityIn(a, addonSel[a.slug], i, rooms.length), note: addonSel[a.slug].note.trim().slice(0, ADDON_NOTE_MAX) }))
   );
   const quoteKey = keyFor(promo, extras);
   const latest = useRef({ promo, picks, extras });
@@ -550,7 +551,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
                 open={extrasOpen}
                 onToggle={setExtrasOpen}
               >
-                <AddonPicker addons={addons} nights={nights} roomCount={rooms.length} selection={addonSel} onChange={updateAddon} errors={addonErrors} />
+                <AddonPicker addons={addons} nights={nights} roomNames={rooms.map(({ room }) => room.name)} selection={addonSel} onChange={updateAddon} errors={addonErrors} />
               </Fold>
             )}
 
