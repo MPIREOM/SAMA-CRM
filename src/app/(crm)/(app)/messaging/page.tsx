@@ -2,7 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { getSettings } from "@/lib/bk/settings";
 import { assistantConfigured, assistantDatabaseReady } from "@/lib/bot/respond";
-import { guardPage, loadErrorMessage } from "@/components/admin/server";
+import { guardPage, loadErrorMessage, param } from "@/components/admin/server";
 import { NoAccess } from "@/components/admin/no-access";
 import { LoadError } from "@/components/admin/load-error";
 import { MessagingView, type PreviewMap, type QueueRow } from "@/components/admin/messaging/messaging-view";
@@ -17,7 +17,7 @@ const KINDS: PreviewKind[] = MESSAGE_KINDS;
 const CHANNELS: PreviewChannel[] = ["email", "whatsapp"];
 const LOCALES: PreviewLocale[] = ["en", "ar"];
 
-export default async function MessagingPage() {
+export default async function MessagingPage({ searchParams }: { searchParams: { preview?: string | string[] } }) {
   const session = await guardPage(FRONT_DESK_ROLES);
   if (!session) return <NoAccess title="Messaging" />;
 
@@ -66,6 +66,7 @@ export default async function MessagingPage() {
         staffAlert={{ enabled: settings.messaging.notify_new_booking, email: settings.messaging.notify_email }}
         assistant={{ ...settings.bot, keySet: assistantConfigured(), dbReady }}
         previews={previews}
+        initialPreview={KINDS.find((k) => k === param(searchParams.preview))}
       />
     );
   } catch (e) {

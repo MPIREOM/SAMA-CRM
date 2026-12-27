@@ -42,7 +42,7 @@ SAMA-CRM/
 │   │   │   ├── contacts/              # List, guest profile ([id]), Excel import
 │   │   │   ├── bookings/              # List + new-booking form
 │   │   │   ├── inbox/                 # WhatsApp inbox (Realtime)
-│   │   │   ├── automations/           # Toggles + template editor (admin only)
+│   │   │   ├── automations/           # The guest messages that really go out, read-only (admin only)
 │   │   │   ├── campaigns/             # Campaign list + composer (admin only)
 │   │   │   └── templates/             # Meta template manager (admin only)
 │   │   ├── api/

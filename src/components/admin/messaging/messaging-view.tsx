@@ -96,9 +96,11 @@ interface Props {
   staffAlert: { enabled: boolean; email: string };
   assistant: AssistantState;
   previews: PreviewMap;
+  /** Opened from /automations: the message whose text to show first. */
+  initialPreview?: (typeof MESSAGE_KINDS)[number];
 }
 
-export function MessagingView({ role, queue, log, emailEnabled, whatsappEnabled, testPhone, testEmail, staffAlert, assistant, previews }: Props) {
+export function MessagingView({ role, queue, log, emailEnabled, whatsappEnabled, testPhone, testEmail, staffAlert, assistant, previews, initialPreview = "confirmation" }: Props) {
   const { lang } = useLang();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -108,7 +110,7 @@ export function MessagingView({ role, queue, log, emailEnabled, whatsappEnabled,
   const [fKind, setFKind] = useState("");
   const [fChannel, setFChannel] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [previewKind, setPreviewKind] = useState<(typeof MESSAGE_KINDS)[number]>("confirmation");
+  const [previewKind, setPreviewKind] = useState<(typeof MESSAGE_KINDS)[number]>(initialPreview);
   const [previewChannel, setPreviewChannel] = useState<MessageChannel>("whatsapp");
   const [testPhoneInput, setTestPhoneInput] = useState(testPhone);
   const [testEmailInput, setTestEmailInput] = useState(testEmail);
@@ -444,7 +446,7 @@ export function MessagingView({ role, queue, log, emailEnabled, whatsappEnabled,
       </Card>
 
       {/* Template previews + test sends */}
-      <Card>
+      <Card id="previews">
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle>{STR.templates[lang]}</CardTitle>
           <div className="flex gap-2">

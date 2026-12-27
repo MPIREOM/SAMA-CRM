@@ -5,6 +5,9 @@ import { getSessionProfile } from "@/lib/auth";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { addDays } from "@/lib/booking-engine/pricing";
 import { logger } from "@/lib/logger";
+import { getSettings } from "@/lib/bk/settings";
+import { connectedChannels } from "@/lib/messaging/connected";
+import { guestJourneys } from "@/lib/messaging/journeys";
 import {
   DashboardView,
   type DashboardStats,
@@ -136,7 +139,7 @@ export default async function DashboardPage() {
       arrivalsToday,
       departuresToday,
       messages7d,
-      enabledAutomations,
+      guestMessagesOn,
     ] = await Promise.all([
       supabase.from("contacts").select("*", { count: "exact", head: true }),
       supabase.from("contacts").select("*", { count: "exact", head: true }).eq("consent", true),
@@ -159,7 +162,10 @@ export default async function DashboardPage() {
         .eq("check_out", localToday)
         .or("status.is.null,status.neq.Cancelled"),
       supabase.from("messages").select("*", { count: "exact", head: true }).gte("sent_at", sevenDaysAgo),
-      supabase.from("automations").select("*", { count: "exact", head: true }).eq("enabled", true),
+      // The messages /automations shows, not the retired rows of the `automations` table.
+      getSettings()
+        .then((s) => guestJourneys(s.messaging, connectedChannels()).filter((j) => j.on).length)
+        .catch(() => 0),
     ]);
 
     stats = {
@@ -172,7 +178,7 @@ export default async function DashboardPage() {
       arrivalsToday: arrivalsToday.count ?? 0,
       departuresToday: departuresToday.count ?? 0,
       messages7d: messages7d.count ?? 0,
-      enabledAutomations: enabledAutomations.count ?? 0,
+      enabledAutomations: guestMessagesOn,
     };
   }
 

@@ -43,7 +43,7 @@ _Built 7–8 September 2026 on top of the existing SAMA CRM. Read this first, th
 | Drag-and-drop on the calendar | Not built (use "Move to room" in the booking drawer) | — |
 | Arabic UI for the back-office | Menu and most screens are bilingual; a few admin dialogs are English-only | — |
 | Legacy CRM "Bookings" screens | `/bookings` now redirects to `/reservations` (the old form did not check inventory or prices) | — |
-| CRM automations `booking_created`, `pre_arrival`, `post_stay` | **Switched off** (the engine sends these now, with approved templates). Birthday + win-back still run | Re-enable in `/automations` only if you turn the engine's channels off in `/settings` |
+| Old CRM automations (table `automations`: `booking_created`, `pre_arrival`, `post_stay`, `birthday`, `win_back`) | **Switched off**, all five (27 Dec). Their runner is not connected to the hotel's WhatsApp number, and the engine sends its own messages. `/automations` shows the engine's messages; the old rows stay in the database, unseen | Leave them off (DECISIONS 70) |
 
 ## 4. WhatsApp — shared number, one-click setup, the 3 templates
 
