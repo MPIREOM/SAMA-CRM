@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EXTRA_BED_SLUG } from "@/lib/booking-engine/extra-bed";
 import type { AddonSelectionMap } from "./addon-picker";
 import { ADDON_NOTE_MAX, ADDON_QUANTITY_HARD_MAX, ADDON_SLUG_RE } from "./schemas";
 
@@ -56,14 +57,20 @@ type RoomChoices = z.infer<typeof roomSchema>;
 /**
  * What was chosen for each room, moved to a changed list of rooms: beds and
  * meals stay with their room, not with its number. `from` names the old place
- * of each room now on the list, or -1 for a room nothing is known about.
+ * of each room now on the list, or -1 for a room nothing is known about. A
+ * meal goes to such a room too; an extra bed does not, or adding a room would
+ * add a bed nobody asked for.
  */
 export function moveChoices(old: RoomChoices, from: number[]): RoomChoices {
   return {
     ...old,
     beds: from.map((at) => old.beds[at] ?? ""),
     addons: Object.fromEntries(
-      Object.entries(old.addons).map(([slug, a]) => [slug, { ...a, without: from.flatMap((at, i) => (a.without?.includes(at) ? [i] : [])) }]),
+      Object.entries(old.addons).map(([slug, a]) => {
+        const without = from.flatMap((at, i) => (a.without?.includes(at) || (at < 0 && slug === EXTRA_BED_SLUG) ? [i] : []));
+        // The last room that had it left: so did the extra.
+        return [slug, { ...a, quantity: without.length >= from.length ? 0 : a.quantity, without }];
+      }),
     ),
   };
 }
