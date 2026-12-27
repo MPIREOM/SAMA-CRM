@@ -33,6 +33,7 @@ Bed layouts: the two Deluxe types offer **twin beds or a king bed** (`bk_room_ty
 - Check-in 14:00, check-out 11:00 (set by the owner on 2026-12-23; was 12:00).
 - Cancellation: free up to **48 hours** before arrival for individual bookings (groups: 24 days). Later cancellations / no-shows: first night charged (placeholder policy text — edit in Settings).
 - Extra bed OMR 10 per night. Infants free; children 8 and above chargeable (placeholder — children currently priced as included up to the room's max_children).
+- The chalets are on the ground floor, with no direct view of the canyon (owner, 2026-12-27).
 - No pets. Smoking on the balconies only, never inside the rooms; every room has a balcony, chalets included (owner, 2026-12-24).
 - Payment: **at the hotel** (cash or card). No online payment.
 - Taxes, one "Taxes and fees" line on the website that opens the exact ones, separate lines in emails: tourism fee 4 %, municipality fee 5 %, service charge 8 %, VAT 5 % (VAT applied on room + fees). Each toggleable.
