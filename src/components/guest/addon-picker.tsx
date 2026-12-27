@@ -5,7 +5,7 @@ import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BedSingle, Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { isPerRoom } from "@/lib/booking-engine/extra-bed";
+import { EXTRA_BED_SLUG, isPerRoom } from "@/lib/booking-engine/extra-bed";
 import { TRANSFER_NOT_INCLUDED, transferWay, type TransferWay } from "@/lib/booking-engine/transfers";
 import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
 import { Stepper } from "./stepper";
@@ -14,8 +14,8 @@ import { ADDON_NOTE_MAX } from "./schemas";
 // Inside the booking form's "Meals and extras" line: one hairline row per active add-on with a − / +
 // quantity stepper and, once something is selected, a short note field
 // (preferred day, arrival time …). The parent owns the state, re-quotes on
-// change and sends the selection. With several rooms a meal or an extra bed is added to every
-// room; the numbers under it take single rooms out again. The 4WD car is one row
+// change and sends the selection. With several rooms a meal is added to every
+// room and an extra bed to the first; the numbers under it change that room by room. The 4WD car is one row
 // for its two add-ons: one way up, one way down or both ways, each with its price.
 
 export interface AddonChoice {
@@ -30,6 +30,11 @@ export function roomsWith(addon: Pick<LocalizedAddon, "kind" | "unit">, choice: 
   if (!choice || choice.quantity <= 0) return [];
   if (!isPerRoom(addon)) return [0];
   return Array.from({ length: roomCount }, (_, i) => i).filter((i) => !choice.without?.includes(i));
+}
+
+/** Where an extra starts when it is added: a meal in every room, a bed in the first, as few groups need one in each. */
+export function firstWithout(slug: string, roomCount: number): number[] {
+  return slug === EXTRA_BED_SLUG ? Array.from({ length: roomCount - 1 }, (_, i) => i + 1) : [];
 }
 
 export type AddonSelectionMap = Record<string, AddonChoice>;
@@ -76,7 +81,7 @@ export function AddonPicker({
           const perNight = addon.unit === "per_night";
           const perRoom = isPerRoom(addon) && roomCount > 1;
           const inRooms = roomsWith(addon, choice, roomCount);
-          const times = perRoom ? (selected ? inRooms.length : roomCount) : 1;
+          const times = perRoom ? (selected ? inRooms.length : roomCount - firstWithout(addon.slug, roomCount).length) : 1;
           const nightsText = tc("nights", { count: nights, n: n(nights) });
           const roomsText = perRoom ? `${tc("rooms", { count: times, n: n(times) })}${locale === "ar" ? "،" : ","} ` : "";
           const lineTotal = formatRate(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1) * times);
@@ -134,7 +139,7 @@ export function AddonPicker({
                         type="button"
                         aria-pressed={selected}
                         aria-label={t("toggle", { name: addon.name })}
-                        onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1, without: [] })}
+                        onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1, without: selected ? [] : firstWithout(addon.slug, roomCount) })}
                         className="g-toggle"
                       >
                         {selected ? <Check className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" /> : <Plus className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />}

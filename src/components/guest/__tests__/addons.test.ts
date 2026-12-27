@@ -16,7 +16,7 @@ import {
   quoteAddonLines,
   type BookingAddonRow,
 } from "../lib";
-import { roomsWith } from "../addon-picker";
+import { firstWithout, roomsWith } from "../addon-picker";
 import { extraBedOf } from "@/lib/booking-engine/extra-bed";
 import type { BkAddon } from "@/lib/database.types";
 
@@ -136,8 +136,10 @@ describe("extras of several rooms", () => {
 
 describe("extra bed", () => {
   const bed = { kind: "other", unit: "per_night" } as const;
-  it("goes to every room until a room is taken out, like a meal", () => {
-    expect(roomsWith(bed, { quantity: 1, note: "" }, 3)).toEqual([0, 1, 2]);
+  it("starts in the first room and goes to any other room", () => {
+    expect(roomsWith(bed, { quantity: 1, note: "", without: firstWithout("extra-bed", 3) }, 3)).toEqual([0]);
+    expect(firstWithout("extra-bed", 1)).toEqual([]);
+    expect(firstWithout("breakfast", 3)).toEqual([]);
     expect(roomsWith(bed, { quantity: 1, note: "", without: [1] }, 3)).toEqual([0, 2]);
     expect(roomsWith({ kind: "transfer", unit: "per_car" }, { quantity: 1, note: "" }, 3)).toEqual([0]);
   });
