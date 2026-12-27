@@ -77,7 +77,7 @@ const STR = {
     en: "1 turns off booking several rooms at once. Staff bookings have no limit.",
     ar: "القيمة 1 توقف حجز أكثر من غرفة معاً. لا حد لحجوزات الموظفين.",
   },
-  extraBed: { en: "Extra bed (OMR / night)", ar: "سرير إضافي (ر.ع / ليلة)" },
+  extraBedHint: { en: "The extra bed and its price are on the Add-ons page.", ar: "السرير الإضافي وسعره في صفحة الخدمات الإضافية." },
   childFree: { en: "Children free under (age)", ar: "الأطفال مجاناً تحت سن" },
   rateLimit: { en: "Website bookings per minute per IP", ar: "حجوزات الموقع في الدقيقة لكل IP" },
   messaging: { en: "Message schedule", ar: "جدول الرسائل" },
@@ -363,14 +363,13 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
           )}
         </Section>
 
-        <Section<Omit<BookingSettings, "weekend_days">>
+        <Section<Omit<BookingSettings, "weekend_days" | "extra_bed_omr">>
           title={STR.booking[lang]}
           settingsKey="booking"
           initial={{
             max_nights: booking.max_nights,
             max_advance_days: booking.max_advance_days,
             max_rooms: maxRoomsOf(booking),
-            extra_bed_omr: booking.extra_bed_omr,
             child_free_under: booking.child_free_under,
             rate_limit_per_min: booking.rate_limit_per_min,
           }}
@@ -391,10 +390,6 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
                 <p className="mt-1 text-xs text-maroon-400">{STR.maxRoomsHint[lang]}</p>
               </div>
               <div>
-                <Label htmlFor="b-bed">{STR.extraBed[lang]}</Label>
-                <Input id="b-bed" type="number" step="0.001" min={0} dir="ltr" value={s.extra_bed_omr} onChange={(e) => set("extra_bed_omr", num(e.target.value))} />
-              </div>
-              <div>
                 <Label htmlFor="b-child">{STR.childFree[lang]}</Label>
                 <Input id="b-child" type="number" min={0} max={18} value={s.child_free_under} onChange={(e) => set("child_free_under", num(e.target.value))} />
               </div>
@@ -402,6 +397,7 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
                 <Label htmlFor="b-rl">{STR.rateLimit[lang]}</Label>
                 <Input id="b-rl" type="number" min={1} max={1000} value={s.rate_limit_per_min} onChange={(e) => set("rate_limit_per_min", num(e.target.value, 1))} />
               </div>
+              <p className="col-span-2 text-xs text-maroon-500">{STR.extraBedHint[lang]}</p>
             </div>
           )}
         </Section>

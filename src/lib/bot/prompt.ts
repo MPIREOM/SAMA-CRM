@@ -8,6 +8,7 @@
 import type { BkAddon, BkRoomType, Message } from "@/lib/database.types";
 import type { AllSettings } from "@/lib/bk/types";
 import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, addonNameOf } from "@/lib/booking-engine/transfers";
+import { EXTRA_BED_SLUG, extraBedOf } from "@/lib/booking-engine/extra-bed";
 import { GROUP_DISCOUNT_MIN_ROOMS, GROUP_DISCOUNT_PCT } from "@/lib/booking-engine/group-plan";
 import { parsePictureRecord, pictureNote } from "./picture-record";
 import { MAX_PICTURES_PER_REPLY, type HotelPicture } from "./pictures";
@@ -142,7 +143,7 @@ ${k.pictures.map((p) => `- ${p.id}: ${p.caption.en}`).join("\n") || "- (none)"}
 - Website and online booking: ${k.siteOrigin}
 - Prices are in Omani rial (OMR). Taxes and fees on room rates: ${taxLine(s.taxes)}. Totals from check_availability and quote_group already include them.
 - Payment: at the hotel. No card is needed to book online.
-- Children under ${s.booking.child_free_under} stay free within the room's capacity. An extra bed costs OMR ${s.booking.extra_bed_omr} per night, on request and subject to availability — hand over to arrange one.
+- Children under ${s.booking.child_free_under} stay free within the room's capacity. ${extraBedLine(k)}
 - Longest stay bookable online: ${s.booking.max_nights} nights; bookings open up to ${s.booking.max_advance_days} days ahead.
 - Cancellation policy (EN): ${s.cancellation.policy_en}
 - Cancellation policy (AR): ${s.cancellation.policy_ar}
@@ -158,6 +159,14 @@ ${
 }
 ${carNote(k.addons)}Extras are chosen in the online booking form, under "Meals and extras".
 ${extra ? `\n# More facts from the hotel team\n${extra}\n` : ""}`;
+}
+
+/** Guests add the bed themselves in the booking form; only a booking already made, or a bed that is off in the form, needs the team. */
+function extraBedLine(k: BotKnowledge): string {
+  const bed = extraBedOf(k.addons, k.settings.booking.extra_bed_omr);
+  if (!bed.bookable) return `An extra bed costs OMR ${bed.price} per night, on request and subject to availability — hand over to arrange one.`;
+  const most = k.addons.find((a) => a.slug === EXTRA_BED_SLUG)?.max_quantity ?? 1;
+  return `An extra bed costs OMR ${bed.price} per night, before taxes and fees. The guest adds it to any room in the online booking form, under "Meals and extras", at most ${most} per room; the totals from your tools do not include it. It does not raise the number of guests a room takes. To add one to a booking already made, hand over.`;
 }
 
 /** One car is one drive: said with the price of both, so nobody books half a trip by mistake. */

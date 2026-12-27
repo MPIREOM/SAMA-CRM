@@ -12,7 +12,7 @@ import { Reveal } from "@/components/guest/reveal";
 import { RoomCard } from "@/components/guest/room-card";
 import { RoomGallery } from "@/components/guest/room-gallery";
 import { StickyCta } from "@/components/guest/sticky-cta";
-import { safePublicSettings } from "@/components/guest/data";
+import { getExtraBed, safePublicSettings } from "@/components/guest/data";
 import { pageMetadata } from "@/components/guest/metadata";
 import { formatRate, localizeRoom, n } from "@/components/guest/lib";
 
@@ -43,10 +43,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RoomPage({ params }: Props) {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";
   setRequestLocale(locale);
-  const [rt, allTypes, settings, t, tc] = await Promise.all([
+  const [rt, allTypes, settings, bed, t, tc] = await Promise.all([
     getRoomTypeBySlug(params.slug),
     getRoomTypes(),
     safePublicSettings(),
+    getExtraBed(),
     getTranslations("rooms"),
     getTranslations("common"),
   ]);
@@ -63,7 +64,7 @@ export default async function RoomPage({ params }: Props) {
   ].filter((f) => f.value);
   const paragraphs = room.description.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const price = `${tc("omr")} ${formatRate(room.baseRate)}`;
-  const extraBed = t("extraBedNote", { price: n(settings.booking.extra_bed_omr), age: n(settings.booking.child_free_under) });
+  const extraBed = t(bed.bookable ? "extraBedNoteBook" : "extraBedNote", { price: formatRate(bed.price), age: n(settings.booking.child_free_under) });
 
   return (
     <div className="g-page">

@@ -1,6 +1,7 @@
 import { bedChoiceText, cleanBedOptions, type BedType } from "@/lib/booking-engine/beds";
 import type { BkAddon, BkBookingAddon, BkRoomType } from "@/lib/database.types";
 import type { Locale } from "@/i18n/routing";
+import { EXTRA_BED_SLUG } from "@/lib/booking-engine/extra-bed";
 import { roundOmr, type TaxSettings } from "@/lib/booking-engine/pricing";
 import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, TRANSFER_WAY_NAMES, addonNameOf, joinTransfers } from "@/lib/booking-engine/transfers";
 import type { QuoteAddonLine } from "@/lib/bk/types";
@@ -152,7 +153,8 @@ export function localizeAddon(a: BkAddon, locale: Locale): LocalizedAddon {
     taxable: Boolean(a.taxable),
     requiresNote: Boolean(a.requires_note),
     noteHint: (ar ? a.note_hint_ar : a.note_hint_en) ?? a.note_hint_en ?? "",
-    image: a.image || (a.kind === "transfer" ? "/images/addons/transfer.jpg" : "/images/addons/apex-zipline.jpg"),
+    // Without a photo the extra bed gets an icon, never the zipline picture.
+    image: a.image || (a.slug === EXTRA_BED_SLUG ? "" : a.kind === "transfer" ? "/images/addons/transfer.jpg" : "/images/addons/apex-zipline.jpg"),
     details,
   };
 }
@@ -162,9 +164,9 @@ export interface AddonPriceLine {
   key: string;
   name: string;
   quantity: number;
-  /** Set on per-night lines (meals): how many nights the total covers. */
+  /** Set on per-night lines (meals, extra bed): how many nights the total covers. */
   nights?: number;
-  /** Set on meals of a booking of several rooms: how many rooms have it. */
+  /** Set on per-night lines of a booking of several rooms: how many rooms have it. */
   rooms?: number;
   /** Priced before taxes: listed above the tax lines, which already count it. */
   taxable?: boolean;

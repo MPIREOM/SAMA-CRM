@@ -54,7 +54,6 @@ const SCHEMAS = {
     max_nights: z.number().int().min(1).max(365),
     max_advance_days: z.number().int().min(1).max(1095),
     max_rooms: z.number().int().min(1).max(MAX_ROOMS_CEILING),
-    extra_bed_omr: z.number().min(0).max(1000),
     child_free_under: z.number().int().min(0).max(18),
     rate_limit_per_min: z.number().int().min(1).max(1000),
   }),

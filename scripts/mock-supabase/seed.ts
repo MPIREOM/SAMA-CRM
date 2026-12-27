@@ -26,6 +26,7 @@ export const ADDON_IDS = {
   breakfast: fixedId("60000000", 4),
   lunch: fixedId("60000000", 5),
   dinner: fixedId("60000000", 6),
+  "extra-bed": fixedId("60000000", 7),
   "apex-zipline": fixedId("60000000", 1),
   "transfer-up": fixedId("60000000", 2),
   "transfer-down": fixedId("60000000", 3),
@@ -238,6 +239,27 @@ const MEALS: Row[] = (
   details: {},
   sort_order: i + 1,
 }));
+
+// Extra bed — migration 0029: one per room, per night, before taxes.
+const EXTRA_BED: Row = {
+  id: ADDON_IDS["extra-bed"],
+  slug: "extra-bed",
+  kind: "other",
+  name_en: "Extra bed",
+  name_ar: "سرير إضافي",
+  tagline_en: "One more bed in your room for the whole stay",
+  tagline_ar: "سرير إضافي واحد في غرفتكم طوال الإقامة",
+  description_en: "One extra bed in the room, for every night of the stay. The number of guests a room takes stays the same.",
+  description_ar: "سرير إضافي واحد في الغرفة لكل ليلة من الإقامة. ويبقى عدد النزلاء المسموح به في الغرفة كما هو.",
+  price_omr: 10,
+  unit: "per_night",
+  max_quantity: 1,
+  taxable: true,
+  requires_note: false,
+  image: null,
+  details: {},
+  sort_order: 5,
+};
 
 // Add-ons — migration 0010 seed, verbatim (APEX Zipline OMR 5 per rider, 4WD transfers OMR 15 per car).
 const ADDONS: Row[] = [
@@ -501,7 +523,7 @@ export function seed(db: Db): void {
     },
   ]);
   db.insert("bk_settings", SETTINGS);
-  db.insert("bk_addons", [...MEALS, ...ADDONS]);
+  db.insert("bk_addons", [...MEALS, EXTRA_BED, ...ADDONS]);
   db.insert("automations", AUTOMATIONS);
   db.insert("profiles", [
     { id: USERS.admin.id, full_name: USERS.admin.full_name, role: USERS.admin.role },

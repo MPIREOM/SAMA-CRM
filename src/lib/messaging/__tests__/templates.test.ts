@@ -360,6 +360,15 @@ describe("meals in the emails", () => {
     expect(text).not.toContain("Breakfast × 1");
   });
 
+  it("an extra bed is a line of its own above the taxes, in both languages", () => {
+    for (const [locale, line] of [["en", /Extra bed · \d+ nights?: OMR 20\.000/], ["ar", /سرير إضافي · .+: OMR 20\.000/]] as const) {
+      const ctx = withBreakfast(locale);
+      const row = ctx.booking.addons![0];
+      ctx.booking.addons = [{ ...row, unit_price_omr: 10, total_omr: 20, addon: { ...row.addon!, slug: "extra-bed", kind: "other", name_en: "Extra bed", name_ar: "سرير إضافي" } }];
+      expect(mail("confirmation", ctx, locale).text).toMatch(line);
+    }
+  });
+
   it("Arabic confirmation has the Arabic name and time", () => {
     const { text } = mail("confirmation", withBreakfast("ar"), "ar");
     expect(text).toContain("الإفطار: من 7 إلى 10 صباحاً في مطعم سما");

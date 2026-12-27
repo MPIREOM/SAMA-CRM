@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
+import { isPerRoom } from "@/lib/booking-engine/extra-bed";
 import { formatOmr } from "@/lib/booking-engine/pricing";
 import { TRANSFER_NOT_INCLUDED, TRANSFER_WAY_NAMES, joinTransfers, transferWay } from "@/lib/booking-engine/transfers";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ import {
 // how many, the guest's note and where the request stands. Transfers restate
 // the checkpoint instruction so nobody drives a 2WD up the mountain. "Paid at
 // the hotel" is already on the price panel's add-on subtotal, so it is not
-// repeated here. In a booking of several rooms the same meal in several rooms is
+// repeated here. In a booking of several rooms the same meal or extra bed in several rooms is
 // one entry with the rooms named.
 
 export async function BookingAddons({ rooms, locale, className }: { rooms: AddonRoom[]; locale: Locale; className?: string }) {
@@ -59,7 +60,7 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
                   {row.taxable && ` · ${t("beforeTaxes")}`}
                 </p>
               )}
-              {addon?.kind === "meal" && roomNos.length < rooms.length && (
+              {addon && isPerRoom(addon) && roomNos.length < rooms.length && (
                 <p className="g-small mt-0.5 text-xs">{t("forRooms", { count: roomNos.length, list: roomNos.map(n).join(locale === "ar" ? "، " : ", ") })}</p>
               )}
               {addon?.kind === "meal" && addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
@@ -105,7 +106,7 @@ function joinSame(rooms: AddonRoom[]): Entry[] {
     for (const row of room.addons ?? []) {
       const nights = Number(room.nights);
       const no = Number(room.group_no ?? i + 1);
-      const key = row.addon?.kind === "meal" ? [row.addon_id, row.status, row.quantity, nights, row.note ?? ""].join("|") : row.id;
+      const key = row.addon && isPerRoom(row.addon) ? [row.addon_id, row.status, row.quantity, nights, row.note ?? ""].join("|") : row.id;
       const seen = out.get(key);
       if (seen) out.set(key, { ...seen, roomNos: [...seen.roomNos, no], total: seen.total + Number(row.total_omr) });
       else out.set(key, { row, nights, roomNos: [no], total: Number(row.total_omr) });

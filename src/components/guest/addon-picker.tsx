@@ -3,8 +3,9 @@
 import Image from "next/image";
 import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Plus } from "lucide-react";
+import { BedSingle, Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isPerRoom } from "@/lib/booking-engine/extra-bed";
 import { TRANSFER_NOT_INCLUDED, transferWay, type TransferWay } from "@/lib/booking-engine/transfers";
 import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, addonUnitKey, formatRate, n, type LocalizedAddon } from "./lib";
 import { Stepper } from "./stepper";
@@ -13,21 +14,21 @@ import { ADDON_NOTE_MAX } from "./schemas";
 // Inside the booking form's "Meals and extras" line: one hairline row per active add-on with a − / +
 // quantity stepper and, once something is selected, a short note field
 // (preferred day, arrival time …). The parent owns the state, re-quotes on
-// change and sends the selection. With several rooms a meal is added to every
+// change and sends the selection. With several rooms a meal or an extra bed is added to every
 // room; the numbers under it take single rooms out again. The 4WD car is one row
 // for its two add-ons: one way up, one way down or both ways, each with its price.
 
 export interface AddonChoice {
   quantity: number;
   note: string;
-  /** Rooms (from 0) that go without this meal; only for bookings of several rooms. */
+  /** Rooms (from 0) that go without this meal or bed; only for bookings of several rooms. */
   without?: number[];
 }
 
-/** The rooms that get this extra: a meal every room but those taken out, anything else the first room, for the whole booking. */
-export function roomsWith(addon: Pick<LocalizedAddon, "kind">, choice: AddonChoice | undefined, roomCount: number): number[] {
+/** The rooms that get this extra: a meal or an extra bed every room but those taken out, anything else the first room, for the whole booking. */
+export function roomsWith(addon: Pick<LocalizedAddon, "kind" | "unit">, choice: AddonChoice | undefined, roomCount: number): number[] {
   if (!choice || choice.quantity <= 0) return [];
-  if (addon.kind !== "meal") return [0];
+  if (!isPerRoom(addon)) return [0];
   return Array.from({ length: roomCount }, (_, i) => i).filter((i) => !choice.without?.includes(i));
 }
 
@@ -42,7 +43,7 @@ export function AddonPicker({
   errors,
 }: {
   addons: LocalizedAddon[];
-  /** Length of the stay: per-night add-ons (meals) are charged for every night. */
+  /** Length of the stay: per-night add-ons (meals, extra bed) are charged for every night. */
   nights: number;
   roomCount?: number;
   selection: AddonSelectionMap;
@@ -73,7 +74,7 @@ export function AddonPicker({
           const qtyId = `${uid}-${addon.slug}-qty`;
           const noteError = errors?.[addon.slug];
           const perNight = addon.unit === "per_night";
-          const perRoom = addon.kind === "meal" && roomCount > 1;
+          const perRoom = isPerRoom(addon) && roomCount > 1;
           const inRooms = roomsWith(addon, choice, roomCount);
           const times = perRoom ? (selected ? inRooms.length : roomCount) : 1;
           const nightsText = tc("nights", { count: nights, n: n(nights) });
@@ -81,10 +82,10 @@ export function AddonPicker({
           const lineTotal = formatRate(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1) * times);
           const toggleRoom = (i: number) => {
             const without = inRooms.includes(i) ? [...(choice.without ?? []), i] : (choice.without ?? []).filter((x) => x !== i);
-            // The last room taken out takes the meal out.
+            // The last room taken out takes the extra out.
             onChange(addon.slug, without.length >= roomCount ? { ...choice, quantity: 0, without: [] } : { ...choice, without });
           };
-          // One per booking (a meal plan for the room): a single add / added button instead of a 0–1 stepper.
+          // One per room (a meal plan, an extra bed): a single add / added button instead of a 0–1 stepper.
           const single = addon.maxQuantity === 1;
           return (
             <li key={addon.slug} className="relative border-t border-ink-line py-6">
@@ -92,7 +93,14 @@ export function AddonPicker({
               <span aria-hidden="true" className={cn("g-select-bar", selected && "is-on")} />
               <div className="flex gap-5">
                 <div className="g-frame hidden h-20 w-24 rounded-[14px] shrink-0 sm:block">
-                  <Image src={addon.image} alt="" fill sizes="96px" className={cn("object-cover transition-[filter] duration-600", !selected && "saturate-[0.85]")} />
+                  {addon.image ? (
+                    <Image src={addon.image} alt="" fill sizes="96px" className={cn("object-cover transition-[filter] duration-600", !selected && "saturate-[0.85]")} />
+                  ) : (
+                    // No photo of it: a drawing says what it is without showing a bed guests won't get.
+                    <span className="flex h-full w-full items-center justify-center text-gold-700">
+                      <BedSingle className="h-9 w-9" strokeWidth={1.2} aria-hidden="true" />
+                    </span>
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -118,7 +126,7 @@ export function AddonPicker({
                           {t("lineTotal", { qty: n(choice.quantity), amount: lineTotal })}
                         </span>
                       ) : (
-                        t("maxQuantity", { n: n(addon.maxQuantity) })
+                        t(isPerRoom(addon) ? "maxQuantityRoom" : "maxQuantity", { n: n(addon.maxQuantity) })
                       )}
                     </p>
                     {single ? (

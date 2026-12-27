@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { AvailabilityWidget } from "@/components/guest/availability-widget";
 import { PhotoSwiper } from "@/components/guest/photo-swiper";
 import { Reveal } from "@/components/guest/reveal";
-import { getSiteContent, safePublicSettings } from "@/components/guest/data";
+import { getExtraBed, getSiteContent, safePublicSettings } from "@/components/guest/data";
 import { pageMetadata } from "@/components/guest/metadata";
 import { formatRate, localizeRoom, n } from "@/components/guest/lib";
 
@@ -31,10 +31,11 @@ export async function generateMetadata({ params }: { params: { locale: string } 
 export default async function RoomsPage({ params }: { params: { locale: string } }) {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";
   setRequestLocale(locale);
-  const [t, tc, settings, site, roomTypes] = await Promise.all([
+  const [t, tc, settings, bed, site, roomTypes] = await Promise.all([
     getTranslations("rooms"),
     getTranslations("common"),
     safePublicSettings(),
+    getExtraBed(),
     getSiteContent(),
     getRoomTypes(),
   ]);
@@ -127,7 +128,7 @@ export default async function RoomsPage({ params }: { params: { locale: string }
         </ul>
         <div className="mt-10 max-w-2xl space-y-2 sm:mt-12">
           <p className="g-small">{t("taxesNote")}</p>
-          <p className="g-small">{t("extraBedNote", { price: n(settings.booking.extra_bed_omr), age: n(settings.booking.child_free_under) })}</p>
+          <p className="g-small">{t(bed.bookable ? "extraBedNoteBook" : "extraBedNote", { price: formatRate(bed.price), age: n(settings.booking.child_free_under) })}</p>
         </div>
       </section>
     </div>

@@ -36,7 +36,7 @@ _Built 7–8 September 2026 on top of the existing SAMA CRM. Read this first, th
 | **APEX photos** | The APEX page and add-on card use hotel aerial photos | `/addons` → Edit → Upload photo (or `/website` → APEX → Hero photo to override the page hero only) |
 | **Review links** | Empty | `/settings` → Reviews: paste the Google "write a review" short link (g.page/r/…) and TripAdvisor |
 | **Cancellation policy text** | Sensible default (48 h, first night charged) | `/settings` → Cancellation |
-| **Children pricing** | Children are free up to the room's max (extra bed OMR 10 is text only) | Policy decision; can be added as a rate rule later |
+| **Children pricing** | Children are free up to the room's max (an extra bed is an add-on, OMR 10 per night; it does not raise the room's max) | Policy decision; can be added as a rate rule later |
 | **WhatsApp templates** | Code is ready; sends will fail with a clear error until the 3 templates are **approved** in Meta | Section 4 |
 | **Resend domain** | Falls back to `onboarding@resend.dev` if `samahotel.net` is not verified | Section 5 |
 | **New-booking alert email** | On by default, goes to `reservations@samahotel.net` and `operations@samahotel.net` | `/messaging` → New-booking alert: change the addresses (comma-separated) or switch it off; *Send test* sends a sample marked TEST |

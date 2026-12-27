@@ -77,6 +77,15 @@ describe("buildSystemPrompt", () => {
     expect(buildSystemPrompt({ ...knowledge(), addons: [up] })).not.toContain("Both ways, up on arrival");
   });
 
+  it("sends guests to the booking form for an extra bed while it is on, and to the team while it is off", () => {
+    const bed = { slug: "extra-bed", kind: "other", taxable: true, name_en: "Extra bed", name_ar: "سرير إضافي", price_omr: 12, unit: "per_night", description_en: null, max_quantity: 1 };
+    const on = buildSystemPrompt({ ...knowledge(), addons: [bed] });
+    expect(on).toContain("An extra bed costs OMR 12 per night, before taxes and fees. The guest adds it to any room in the online booking form");
+    expect(on).toContain("at most 1 per room");
+    expect(on).not.toContain("hand over to arrange one");
+    expect(buildSystemPrompt(knowledge())).toContain("An extra bed costs OMR 10 per night, on request and subject to availability — hand over to arrange one.");
+  });
+
   it("includes the team's extra facts only when there are any", () => {
     expect(buildSystemPrompt(knowledge())).not.toContain("More facts from the hotel team");
     const p = buildSystemPrompt(knowledge("Breakfast is 7:00–10:30."));

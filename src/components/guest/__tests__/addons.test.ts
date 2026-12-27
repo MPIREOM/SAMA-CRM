@@ -16,6 +16,8 @@ import {
   quoteAddonLines,
   type BookingAddonRow,
 } from "../lib";
+import { roomsWith } from "../addon-picker";
+import { extraBedOf } from "@/lib/booking-engine/extra-bed";
 import type { BkAddon } from "@/lib/database.types";
 
 const LIMITS = [
@@ -129,6 +131,22 @@ describe("extras of several rooms", () => {
   it("a booking of one room keeps its lines as they were", () => {
     expect(groupAddonLines([[breakfast]], "en", 2)[0]).toEqual({ key: "breakfast", name: "Breakfast", quantity: 1, nights: 2, taxable: true, total: 10 });
     expect(groupBookingAddonLines([{ addons: undefined, nights: 2 }], "en")).toEqual([]);
+  });
+});
+
+describe("extra bed", () => {
+  const bed = { kind: "other", unit: "per_night" } as const;
+  it("goes to every room until a room is taken out, like a meal", () => {
+    expect(roomsWith(bed, { quantity: 1, note: "" }, 3)).toEqual([0, 1, 2]);
+    expect(roomsWith(bed, { quantity: 1, note: "", without: [1] }, 3)).toEqual([0, 2]);
+    expect(roomsWith({ kind: "transfer", unit: "per_car" }, { quantity: 1, note: "" }, 3)).toEqual([0]);
+  });
+  it("has its row's price while it is on, and the setting's, on request, while it is off", () => {
+    expect(extraBedOf([{ slug: "extra-bed", price_omr: "12.000" }], 10)).toEqual({ price: 12, bookable: true });
+    expect(extraBedOf([{ slug: "breakfast", price_omr: 5 }], 10)).toEqual({ price: 10, bookable: false });
+  });
+  it("never borrows the zipline's picture", () => {
+    expect(localizeAddon({ ...APEX, slug: "extra-bed", kind: "other" }, "en").image).toBe("");
   });
 });
 

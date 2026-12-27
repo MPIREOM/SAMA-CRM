@@ -4,6 +4,8 @@ import { appOrigin } from "@/lib/app-url";
 import { cache } from "react";
 import { getPublicSettings, getSiteSettings, SETTINGS_DEFAULTS } from "@/lib/bk/settings";
 import type { PublicSettings } from "@/lib/bk/types";
+import { getAddons } from "@/lib/bk/catalogue";
+import { extraBedOf, type ExtraBed } from "@/lib/booking-engine/extra-bed";
 import { SITE_DEFAULTS, type SiteSettings } from "@/lib/bk/site-content";
 import { logger } from "@/lib/logger";
 
@@ -23,6 +25,17 @@ export const safePublicSettings = cache(async (): Promise<PublicSettings> => {
     });
     const { times, cancellation, contact, booking, taxes, reviews, hotel } = SETTINGS_DEFAULTS;
     return { times, cancellation, contact, booking, taxes, reviews, hotel };
+  }
+});
+
+/** What the room and policy pages say about an extra bed. Never throws: without the catalogue it reads "on request". */
+export const getExtraBed = cache(async (): Promise<ExtraBed> => {
+  const { booking } = await safePublicSettings();
+  try {
+    return extraBedOf(await getAddons(), booking.extra_bed_omr);
+  } catch (err) {
+    logger.warn("guest.extra_bed", "add-ons unavailable", { error: err instanceof Error ? err.message : String(err) });
+    return { price: booking.extra_bed_omr, bookable: false };
   }
 });
 

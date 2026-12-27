@@ -7,7 +7,7 @@ import { getAddons } from "@/lib/bk/catalogue";
 import { logger } from "@/lib/logger";
 import { siteImage } from "@/lib/bk/site-content";
 import { Reveal } from "@/components/guest/reveal";
-import { getSiteContent, safePublicSettings } from "@/components/guest/data";
+import { getExtraBed, getSiteContent, safePublicSettings } from "@/components/guest/data";
 import { pageMetadata } from "@/components/guest/metadata";
 import { APEX_SLUG, TRANSFER_UP_SLUG, formatRate, localizeAddon, n, pct, type LocalizedAddon } from "@/components/guest/lib";
 
@@ -27,11 +27,12 @@ const ARTICLE = "grid gap-3 border-t border-ink-line py-8 md:grid-cols-[16rem_1f
 export default async function PoliciesPage({ params }: { params: { locale: string } }) {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";
   setRequestLocale(locale);
-  const [t, ta, tc, settings, site] = await Promise.all([
+  const [t, ta, tc, settings, bed, site] = await Promise.all([
     getTranslations("policies"),
     getTranslations("addons"),
     getTranslations("common"),
     safePublicSettings(),
+    getExtraBed(),
     getSiteContent(),
   ]);
   const { times, cancellation, booking, taxes } = settings;
@@ -53,7 +54,7 @@ export default async function PoliciesPage({ params }: { params: { locale: strin
   const sections = [
     { key: "times", title: t("checkTimesTitle"), body: t("checkTimesBody", { checkIn: times.check_in, checkOut: times.check_out }) },
     { key: "cancellation", title: t("cancellationTitle"), body: locale === "ar" ? cancellation.policy_ar : cancellation.policy_en },
-    { key: "children", title: t("childrenTitle"), body: t("childrenBody", { age: n(booking.child_free_under), price: n(booking.extra_bed_omr) }) },
+    { key: "children", title: t("childrenTitle"), body: t(bed.bookable ? "childrenBodyBook" : "childrenBody", { age: n(booking.child_free_under), price: formatRate(bed.price) }) },
     { key: "pets", title: t("petsTitle"), body: t("petsBody") },
     { key: "smoking", title: t("smokingTitle"), body: t("smokingBody") },
     { key: "payment", title: t("paymentTitle"), body: t("paymentBody") },

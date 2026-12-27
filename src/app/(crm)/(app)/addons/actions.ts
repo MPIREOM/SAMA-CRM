@@ -5,6 +5,8 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
+import { updateSetting } from "@/lib/bk/settings";
+import { EXTRA_BED_SLUG } from "@/lib/booking-engine/extra-bed";
 import type { Json } from "@/lib/database.types";
 import { runAction } from "@/components/admin/server";
 import type { ActionResult } from "@/components/admin/shared";
@@ -122,6 +124,8 @@ export async function updateAddon(input: unknown): Promise<ActionResult> {
       if (JSON.stringify(before[key]) !== JSON.stringify(row[key])) diff[key] = { from: before[key], to: row[key] };
     }
     await audit(actor, "addon.update", "bk_addons", id, diff);
+    // The price the site and the assistant give while the bed is off ("on request"): one place to change it.
+    if (row.slug === EXTRA_BED_SLUG && diff.price_omr) await updateSetting("booking", { extra_bed_omr: row.price_omr }, actor.userId);
     revalidateAddons();
     return { ok: true };
   });
