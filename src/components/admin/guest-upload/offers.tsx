@@ -116,7 +116,7 @@ export function OffersBox({
     );
   const said = answer === "yes" || (answer === "desk" && !onTakeBack);
   return (
-    <span className="inline-flex items-center gap-2" title={said ? OFFERS.saidYes[lang] : noNumber ? OFFERS.noNumber[lang] : undefined}>
+    <span className="flex items-center gap-2" title={said ? OFFERS.saidYes[lang] : noNumber ? OFFERS.noNumber[lang] : undefined}>
       <input
         type="checkbox"
         checked={checked || said}
