@@ -6,6 +6,7 @@ import { CalendarDays, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, marketLabel, type Strings } from "@/lib/i18n";
+import { consentState } from "@/lib/marketing-consent";
 import { formatDate } from "@/lib/utils";
 import type { Booking, Contact } from "@/lib/database.types";
 import { Badge, marketVariant } from "@/components/ui/badge";
@@ -193,9 +194,7 @@ export function GuestPanel({
                 {COMMON.consent[lang]}
               </p>
               <p className="text-[11px] text-maroon-400">
-                {contact.consent
-                  ? COMMON.optedIn[lang]
-                  : COMMON.optedOut[lang]}
+                {COMMON[consentState(contact)][lang]}
               </p>
             </div>
             <Switch

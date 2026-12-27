@@ -9,6 +9,7 @@ import type { BkGuestStay } from "@/lib/database.types";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { addDays } from "@/lib/booking-engine/pricing";
 import { LEFT_DAYS } from "@/lib/guest-upload/plan";
+import { offersAnswer, type OffersAnswer } from "@/lib/marketing-consent";
 import type { GroupRow } from "@/lib/booking-engine/groups";
 import type { BookingWithRelations } from "./bookings";
 
@@ -128,18 +129,47 @@ export async function bookingsLeaving(admin: Admin, from: string, to: string) {
 export interface SavedStay extends BkGuestStay {
   /** The thank-you's row in the queue; null when none was ever queued. */
   thank_you: { status: string; send_at: string; last_error: string | null } | null;
+  /** The guest's answer about offers, as the desk's box shows it. */
+  offers: OffersAnswer;
 }
 
-/** Guests who left in the last days, as many as an upload takes. */
-export async function currentStays(admin: Admin, now: Date = new Date()): Promise<SavedStay[]> {
-  const { data, error } = await admin
-    .from("bk_guest_stays")
-    .select("*, messages:bk_scheduled_messages(kind, status, send_at, last_error)")
-    .is("removed_at", null)
-    .gte("check_out", addDays(muscatToday(now), -LEFT_DAYS))
-    .order("check_out", { ascending: false })
-    .order("room_number")
-    .limit(500);
+const PAGE = 1000;
+
+/** Saved guests who left in the last days, or in one month ("2026-12"). */
+export async function savedStays(admin: Admin, month: string | null = null, now: Date = new Date()): Promise<SavedStay[]> {
+  const from = month ? `${month}-01` : addDays(muscatToday(now), -LEFT_DAYS);
+  const rows: SavedStay[] = [];
+  // A full month can be more rows than one read returns.
+  for (;;) {
+    let q = admin
+      .from("bk_guest_stays")
+      .select("*, messages:bk_scheduled_messages(kind, status, send_at, last_error), contact:contacts(consent, consent_source)")
+      .is("removed_at", null)
+      .gte("check_out", from);
+    if (month) q = q.lt("check_out", nextMonth(month));
+    const { data, error } = await q
+      .order("check_out", { ascending: false })
+      .order("room_number")
+      .order("id")
+      .range(rows.length, rows.length + PAGE - 1);
+    if (error) throw new Error(`guest stays read failed: ${error.message}`);
+    rows.push(...(data ?? []).map(({ messages, contact, ...stay }) => ({ ...stay, thank_you: messages.find((m) => m.kind === "post_stay") ?? null, offers: offersAnswer(contact) })));
+    if ((data ?? []).length < PAGE) return rows;
+  }
+}
+
+function nextMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+}
+
+/** Months with saved guests, newest first, from the first check-out saved until today. */
+export async function savedMonths(admin: Admin, now: Date = new Date()): Promise<string[]> {
+  const { data, error } = await admin.from("bk_guest_stays").select("check_out").is("removed_at", null).order("check_out").limit(1);
   if (error) throw new Error(`guest stays read failed: ${error.message}`);
-  return (data ?? []).map(({ messages, ...stay }) => ({ ...stay, thank_you: messages.find((m) => m.kind === "post_stay") ?? null }));
+  if (!data?.[0]) return [];
+  const months: string[] = [];
+  const last = `${muscatToday(now).slice(0, 7)}-01`;
+  for (let d = `${data[0].check_out.slice(0, 7)}-01`; d <= last; d = nextMonth(d.slice(0, 7))) months.unshift(d.slice(0, 7));
+  return months;
 }

@@ -74,6 +74,7 @@ export const COMMON = {
   marketing: { en: "Marketing", ar: "تسويقية" },
   optedIn: { en: "Opted in", ar: "موافق" },
   optedOut: { en: "Opted out", ar: "غير موافق" },
+  notAsked: { en: "Not asked yet", ar: "لم يُسأل بعد" },
   noAccess: {
     en: "You don't have access to this page",
     ar: "ليس لديك صلاحية الوصول لهذه الصفحة",

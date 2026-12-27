@@ -20,7 +20,7 @@ import {
   type Sheet,
 } from "@/lib/guest-upload/report";
 import type { SavedStay } from "@/lib/bk/guest-stays";
-import type { UploadCheck, UploadResult } from "@/app/(crm)/(app)/guest-upload/actions";
+import type { OffersResult, UploadCheck, UploadResult } from "@/app/(crm)/(app)/guest-upload/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +33,7 @@ import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { InlineAlert } from "../load-error";
 import { fmtDate, fmtDateShort, type ActionResult } from "../shared";
+import { OFFERS, offersStatement, OffersBox, OffersToolbar, useOffersTicks } from "./offers";
 
 const COMMA = { en: ",", ar: "،" } as const;
 
@@ -92,7 +93,11 @@ const STR = {
   showList: { en: "Show the list", ar: "عرض القائمة" },
   notInFile: { en: "Not in the file", ar: "غير موجود في الملف" },
   saved: { en: "Saved guests", ar: "الضيوف المحفوظون" },
-  savedHint: { en: "Checked out in the last 7 days", ar: "غادروا خلال آخر 7 أيام" },
+  find: { en: "Find a name or number", ar: "ابحثوا باسم أو رقم" },
+  period: { en: "Checked out", ar: "المغادرة" },
+  lastDays: { en: "Last 7 days", ar: "آخر 7 أيام" },
+  noneFound: { en: "No saved guest here", ar: "لا يوجد ضيف محفوظ هنا" },
+  noneFoundHint: { en: "Choose another month, or change the search.", ar: "اختاروا شهراً آخر أو غيّروا البحث." },
   empty: { en: "No guests saved yet", ar: "لا يوجد ضيوف محفوظون بعد" },
   emptyHint: { en: "They appear here after the first upload.", ar: "سيظهرون هنا بعد أول رفع." },
   editTitle: { en: "Change this guest", ar: "تعديل بيانات الضيف" },
@@ -109,6 +114,7 @@ export interface GuestUploadActions {
   save: (input: unknown) => Promise<ActionResult<UploadResult>>;
   update: (input: unknown) => Promise<ActionResult>;
   remove: (input: unknown) => Promise<ActionResult>;
+  offers: (input: unknown) => Promise<ActionResult<OffersResult>>;
 }
 
 interface ThankYouSchedule {
@@ -123,6 +129,9 @@ interface Props {
   today: string;
   hotelRooms: string[];
   stays: SavedStay[];
+  /** Months with saved guests, newest first; `month` = the one shown, null = the last days. */
+  months: string[];
+  month: string | null;
   /** When the thank-you goes out after a check-out. */
   schedule: ThankYouSchedule;
   actions: GuestUploadActions;
@@ -141,6 +150,8 @@ interface Row extends ReportGuest {
   /** Left so long ago that the thank-you's time has passed: saved, never thanked late. */
   late: boolean;
   website: { ref: string; name: string } | null;
+  /** Ticked by the desk here: the guest told them they want offers. */
+  wantsOffers: boolean;
 }
 
 interface Review {
@@ -150,9 +161,11 @@ interface Review {
   older: number;
   takenOff: number;
   websiteOnly: UploadCheck["websiteOnly"];
+  /** Answers about offers that numbers have already. */
+  offers: UploadCheck["offers"];
 }
 
-export function GuestUploadView({ today, hotelRooms, stays, schedule, actions }: Props) {
+export function GuestUploadView({ today, hotelRooms, stays, months, month, schedule, actions }: Props) {
   const { lang } = useLang();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -214,6 +227,7 @@ export function GuestUploadView({ today, hotelRooms, stays, schedule, actions }:
       older: all.filter((g) => g.checkOut <= today && !hasLeft(g.checkOut, today)).length,
       takenOff: left.filter((g) => removed.has(g.key)).length,
       websiteOnly: r.data.websiteOnly,
+      offers: r.data.offers,
       rows: left
         .filter((g) => !removed.has(g.key))
         .map((g) => {
@@ -221,7 +235,7 @@ export function GuestUploadView({ today, hotelRooms, stays, schedule, actions }:
           const own = isShared ? null : g.phone;
           const number = r.data.saved[g.key] ?? own ?? "";
           const website = r.data.website[g.key] ?? null;
-          return { ...g, include: !website, number, edited: false, shared: isShared, lang: guestLanguage({ ...g, phone: own }), saved: g.key in r.data.saved, late: thankYouAt(g.checkOut, schedule).getTime() <= Date.now(), website };
+          return { ...g, include: !website, number, edited: false, shared: isShared, lang: guestLanguage({ ...g, phone: own }), saved: g.key in r.data.saved, late: thankYouAt(g.checkOut, schedule).getTime() <= Date.now(), website, wantsOffers: false };
         })
         .sort((a, b) => b.checkOut.localeCompare(a.checkOut) || Number(!a.room) - Number(!b.room) || (a.room ?? "").localeCompare(b.room ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name)),
     });
@@ -230,6 +244,17 @@ export function GuestUploadView({ today, hotelRooms, stays, schedule, actions }:
   function patch(key: string, change: Partial<Row>) {
     setError(null);
     setReview((v) => v && { ...v, rows: v.rows.map((r) => (r.key === key ? { ...r, ...change } : r)) });
+  }
+
+  /** One number is one contact: its rooms are ticked together. */
+  function tickOffers(keys: string[], on: boolean) {
+    setError(null);
+    setReview((v) => {
+      if (!v) return v;
+      const picked = new Set(keys);
+      const numbers = new Set(v.rows.filter((r) => picked.has(r.key)).map((r) => mobileOf(r.number)));
+      return { ...v, rows: v.rows.map((r) => (picked.has(r.key) || (r.include && r.number.trim() && numbers.has(mobileOf(r.number))) ? { ...r, wantsOffers: on } : r)) };
+    });
   }
 
   async function save() {
@@ -251,6 +276,7 @@ export function GuestUploadView({ today, hotelRooms, stays, schedule, actions }:
         phone: mobileOf(g.number),
         phoneByDesk: g.edited,
         filePhone: g.phone,
+        wantsOffers: canTickOffers(g, review.offers) && g.wantsOffers,
       })),
     });
     setBusy(null);
@@ -270,9 +296,12 @@ export function GuestUploadView({ today, hotelRooms, stays, schedule, actions }:
           message={`${STR.done[lang]}: ${[
             `${done.added} ${STR.added[lang]}`,
             ...(done.updated ? [`${done.updated} ${STR.updated[lang]}`] : []),
+            ...(done.offers?.changed ? [`${done.offers.changed} ${OFFERS.recorded[lang]}`] : []),
+            ...(done.offers?.refused ? [`${OFFERS.refused[lang]}: ${done.offers.refused}`] : []),
           ].join(lang === "ar" ? "، " : ", ")}`}
         />
       )}
+      {done && !done.offers && <InlineAlert kind="error" message={OFFERS.notRecorded[lang]} />}
 
       <input
         ref={input}
@@ -336,18 +365,25 @@ export function GuestUploadView({ today, hotelRooms, stays, schedule, actions }:
           saving={busy === "save"}
           error={error}
           onPatch={patch}
+          onOffers={tickOffers}
           onSave={save}
           onCancel={reset}
           onColumns={() => setAsking(true)}
         />
       )}
 
-      <SavedGuests stays={stays} schedule={schedule} actions={actions} />
+      <SavedGuests key={month ?? "last"} stays={stays} months={months} month={month} schedule={schedule} actions={actions} />
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
+
+/** A guest who will be saved with a number of their own and has not answered yet. */
+function canTickOffers(r: Row, offers: UploadCheck["offers"]): boolean {
+  const n = r.include ? mobileOf(r.number) : null;
+  return n !== null && offers[n] === undefined;
+}
 
 function ReviewCard({
   review,
@@ -355,6 +391,7 @@ function ReviewCard({
   saving,
   error,
   onPatch,
+  onOffers,
   onSave,
   onCancel,
   onColumns,
@@ -365,6 +402,7 @@ function ReviewCard({
   /** Shown beside Save: with a full house the top of the page is out of sight. */
   error: string | null;
   onPatch: (key: string, change: Partial<Row>) => void;
+  onOffers: (keys: string[], on: boolean) => void;
   onSave: () => void;
   onCancel: () => void;
   onColumns: () => void;
@@ -380,6 +418,12 @@ function ReviewCard({
     }
     return new Set(Array.from(last.values()).filter((r) => !r.late).map((r) => r.key));
   }, [rows]);
+
+  const ticks = useOffersTicks(
+    rows.filter((r) => canTickOffers(r, review.offers)).map((r) => r.key),
+    onOffers
+  );
+  const wanting = countGuests(rows.filter((r) => r.wantsOffers && canTickOffers(r, review.offers)).map((r) => r.name));
 
   const chosen = rows.filter((r) => r.include);
   // Latest check-out first in the list: first and last row are the ends of the period.
@@ -424,6 +468,7 @@ function ReviewCard({
             <span className="font-semibold">{review.websiteOnly.map((w) => w.name).join(lang === "ar" ? "، " : ", ")}</span>
           </p>
         )}
+        <OffersToolbar ticks={ticks} disabled={saving} />
       </CardHeader>
       <Table>
         <THead>
@@ -433,6 +478,7 @@ function ReviewCard({
             <TH>{STR.room[lang]}</TH>
             <TH>{STR.leaves[lang]}</TH>
             <TH>{STR.number[lang]}</TH>
+            <TH>{OFFERS.column[lang]}</TH>
             <TH>{STR.message[lang]}</TH>
           </tr>
         </THead>
@@ -488,6 +534,17 @@ function ReviewCard({
                   </div>
                 </TD>
                 <TD>
+                  <OffersBox
+                    name={r.name}
+                    id={r.key}
+                    answer={review.offers[mobileOf(r.number) ?? ""] ?? "none"}
+                    checked={r.wantsOffers && canTickOffers(r, review.offers)}
+                    canTick={!saving && canTickOffers(r, review.offers)}
+                    noNumber={!mobileOf(r.number)}
+                    ticks={ticks}
+                  />
+                </TD>
+                <TD>
                   <RowMessage row={r} bad={bad} speaks={speakers.has(r.key)} on={addDays(r.checkOut, schedule.post_stay_days_after)} />
                 </TD>
               </TR>
@@ -500,6 +557,7 @@ function ReviewCard({
           {STR.another[lang]}
         </Button>
         <InlineAlert kind="error" message={error} />
+        {wanting > 0 && <p className="ms-auto text-sm font-semibold text-maroon-800">{offersStatement(wanting, lang)}</p>}
         <Button onClick={onSave} loading={saving} disabled={chosen.length === 0}>
           {STR.save[lang]} ({chosen.length})
         </Button>
@@ -596,12 +654,69 @@ function ColumnPicker({ sheet, columns, onPick, onCancel }: { sheet: Sheet; colu
 
 // ---------------------------------------------------------------------------
 
-function SavedGuests({ stays, schedule, actions }: { stays: SavedStay[]; schedule: ThankYouSchedule; actions: GuestUploadActions }) {
+/** Two rooms under one name are one guest. */
+const countGuests = (names: string[]) => new Set(names.map((n) => n.trim().toLowerCase())).size;
+
+function fmtMonth(month: string, lang: Lang): string {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-OM" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC", numberingSystem: "latn" }).format(new Date(`${month}-01T12:00:00Z`));
+}
+
+function SavedGuests({
+  stays,
+  months,
+  month,
+  schedule,
+  actions,
+}: {
+  stays: SavedStay[];
+  months: string[];
+  month: string | null;
+  schedule: ThankYouSchedule;
+  actions: GuestUploadActions;
+}) {
   const { lang } = useLang();
   const router = useRouter();
   const [editing, setEditing] = useState<SavedStay | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [find, setFind] = useState("");
+  /** By number, as one number is one contact: true = wants offers, false = a saved tick taken back. Kept while searching. */
+  const [marks, setMarks] = useState<Record<string, boolean>>({});
+  const [refused, setRefused] = useState(0);
+
+  const words = find.trim().toLowerCase();
+  const digits = words.replace(/\D/g, "");
+  const shown = stays.filter((s) => !words || s.guest_name.toLowerCase().includes(words) || (digits.length > 2 && (s.phone ?? "").includes(digits)));
+  const ticks = useOffersTicks(
+    shown.filter((s) => s.phone && s.offers === "none").map((s) => s.id),
+    (ids, on) => {
+      const picked = new Set(ids);
+      const phones = stays.flatMap((s) => (picked.has(s.id) && s.phone ? [s.phone] : []));
+      setMarks((m) => {
+        const next = { ...m };
+        for (const p of phones) {
+          if (on) next[p] = true;
+          else delete next[p];
+        }
+        return next;
+      });
+    }
+  );
+  const marked = (on: boolean) => stays.filter((s) => s.phone && marks[s.phone] === on);
+  const yes = countGuests(marked(true).map((s) => s.guest_name));
+  const back = countGuests(marked(false).map((s) => s.guest_name));
+
+  async function saveOffers() {
+    setBusy(true);
+    const phones = (on: boolean) => Array.from(new Set(marked(on).map((s) => s.phone)));
+    const r = await actions.offers({ yes: phones(true), takeBack: phones(false) });
+    setBusy(false);
+    setError(r.ok ? null : r.error);
+    if (!r.ok) return;
+    setRefused(r.data.refused);
+    setMarks({});
+    router.refresh();
+  }
 
   async function remove(s: SavedStay) {
     if (!window.confirm(STR.remove[lang])) return;
@@ -613,16 +728,40 @@ function SavedGuests({ stays, schedule, actions }: { stays: SavedStay[]; schedul
   }
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader>
-        <CardTitle>
-          {STR.saved[lang]} {stays.length > 0 && `(${stays.length})`}
-        </CardTitle>
-        <p className="mt-1 text-sm text-maroon-500">{STR.savedHint[lang]}</p>
+    <Card className="overflow-clip">
+      <CardHeader className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle>
+            {STR.saved[lang]} {stays.length > 0 && `(${stays.length})`}
+          </CardTitle>
+          {months.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Input type="search" value={find} placeholder={STR.find[lang]} aria-label={STR.find[lang]} onChange={(e) => setFind(e.target.value)} className="h-9 w-56" />
+              <Select
+                value={month ?? ""}
+                aria-label={STR.period[lang]}
+                disabled={busy || yes + back > 0}
+                onChange={(e) => router.push(e.target.value ? `/guest-upload?month=${e.target.value}` : "/guest-upload", { scroll: false })}
+                className="h-9 w-44"
+              >
+                <option value="">{STR.lastDays[lang]}</option>
+                {months.map((m) => (
+                  <option key={m} value={m}>
+                    {fmtMonth(m, lang)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+        </div>
+        {shown.length > 0 && <OffersToolbar ticks={ticks} disabled={busy} />}
         <InlineAlert kind="error" message={error} />
+        {refused > 0 && <InlineAlert kind="error" message={`${OFFERS.refused[lang]}: ${refused}`} />}
       </CardHeader>
-      {stays.length === 0 ? (
+      {months.length === 0 ? (
         <EmptyState icon={<CheckCircle2 className="h-8 w-8" />} title={STR.empty[lang]} description={STR.emptyHint[lang]} />
+      ) : shown.length === 0 ? (
+        <EmptyState icon={<CheckCircle2 className="h-8 w-8" />} title={STR.noneFound[lang]} description={STR.noneFoundHint[lang]} />
       ) : (
         <Table>
           <THead>
@@ -632,12 +771,13 @@ function SavedGuests({ stays, schedule, actions }: { stays: SavedStay[]; schedul
               <TH>{STR.arrives[lang]}</TH>
               <TH>{STR.leaves[lang]}</TH>
               <TH>{STR.number[lang]}</TH>
+              <TH>{OFFERS.column[lang]}</TH>
               <TH>{STR.message[lang]}</TH>
               <TH aria-label={COMMON.actions[lang]} />
             </tr>
           </THead>
           <TBody>
-            {stays.map((s) => (
+            {shown.map((s) => (
               <TR key={s.id}>
                 <TD className="font-semibold text-maroon-900">
                   <bdi>{s.guest_name}</bdi>
@@ -647,6 +787,20 @@ function SavedGuests({ stays, schedule, actions }: { stays: SavedStay[]; schedul
                 <TD className="whitespace-nowrap">{fmtDateShort(s.check_out, lang)}</TD>
                 <TD>
                   <bdi dir="ltr">{s.phone ?? "—"}</bdi>
+                </TD>
+                <TD>
+                  <OffersBox
+                    name={s.guest_name}
+                    id={s.id}
+                    answer={s.offers}
+                    checked={s.phone ? (marks[s.phone] ?? s.offers === "desk") : false}
+                    canTick={!busy && Boolean(s.phone)}
+                    noNumber={!s.phone}
+                    ticks={ticks}
+                    onTakeBack={() =>
+                      setMarks(({ [s.phone ?? ""]: was, ...rest }) => (was === false ? rest : { ...rest, [s.phone ?? ""]: false }))
+                    }
+                  />
                 </TD>
                 <TD>
                   <SavedMessage stay={s} late={thankYouAt(s.check_out, schedule).getTime() <= Date.now()} withOther={stays.some((o) => carriesFor(o, s))} />
@@ -663,6 +817,19 @@ function SavedGuests({ stays, schedule, actions }: { stays: SavedStay[]; schedul
             ))}
           </TBody>
         </Table>
+      )}
+      {yes + back > 0 && (
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t border-gold-300 bg-gold-50 px-5 py-3">
+          <p className="me-auto text-sm font-semibold text-maroon-900" role="status">
+            {[yes > 0 && offersStatement(yes, lang), back > 0 && `${OFFERS.takeBack[lang]}: ${back}.`].filter(Boolean).join(" ")}
+          </p>
+          <Button variant="outline" disabled={busy} onClick={() => setMarks({})}>
+            {COMMON.cancel[lang]}
+          </Button>
+          <Button loading={busy} onClick={() => void saveOffers()}>
+            {COMMON.save[lang]} ({yes + back})
+          </Button>
+        </div>
       )}
       {editing && <EditGuest key={editing.id} stay={editing} onClose={() => setEditing(null)} update={actions.update} />}
     </Card>

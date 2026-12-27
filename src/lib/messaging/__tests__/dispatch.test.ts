@@ -419,7 +419,7 @@ describe("guests from the front-desk report", () => {
     tables.bk_scheduled_messages.push(queued("u1", S1, "return_offer"));
     await dispatchDueMessages(50);
     expect(row("u1")).toMatchObject({ status: "skipped", last_error: "no_marketing_consent" });
-    tables.contacts = [{ id: CONTACT, consent: true, consent_source: "website", market: "Oman" }];
+    tables.contacts = [{ id: CONTACT, consent: true, consent_source: "front_desk", market: "Oman" }];
     Object.assign(row("u1"), { status: "pending" });
     await dispatchDueMessages(50);
     expect(row("u1")).toMatchObject({ status: "sent" });

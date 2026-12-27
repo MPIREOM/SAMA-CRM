@@ -6,6 +6,7 @@ import { Loader2, Search, Upload, UserPlus, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, marketLabel, type Strings } from "@/lib/i18n";
+import { consentState } from "@/lib/marketing-consent";
 import { formatDate } from "@/lib/utils";
 import type { Contact, Market } from "@/lib/database.types";
 import { Badge, marketVariant } from "@/components/ui/badge";
@@ -239,7 +240,7 @@ export default function ContactsPage() {
                       </TD>
                       <TD>
                         <Badge variant={c.consent ? "green" : "gray"}>
-                          {c.consent ? COMMON.optedIn[lang] : COMMON.optedOut[lang]}
+                          {COMMON[consentState(c)][lang]}
                         </Badge>
                       </TD>
                       <TD className="text-maroon-500">{formatDate(c.last_stay, lang)}</TD>

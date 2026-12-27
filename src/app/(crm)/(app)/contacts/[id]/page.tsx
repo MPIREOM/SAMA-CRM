@@ -17,6 +17,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, marketLabel, type Strings } from "@/lib/i18n";
+import { consentState } from "@/lib/marketing-consent";
 import { formatDate, formatDateTime, nightsBetween } from "@/lib/utils";
 import type { Booking, Contact, Message } from "@/lib/database.types";
 import { sourceLabel, statusLabel } from "@/components/bookings/booking-shared";
@@ -230,7 +231,7 @@ export default function ContactDetailPage() {
           <div>
             <p className="text-sm font-semibold text-maroon-800">{COMMON.consent[lang]}</p>
             <p className="text-xs text-maroon-400">
-              {contact.consent ? COMMON.optedIn[lang] : COMMON.optedOut[lang]}
+              {COMMON[consentState(contact)][lang]}
             </p>
           </div>
           <Switch

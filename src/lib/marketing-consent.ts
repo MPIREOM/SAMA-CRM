@@ -2,13 +2,36 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 
 // Where a guest says yes to offers themselves: the box in the website booking
 // and the one on the check-in form. Both start unticked, so a tick is the
-// guest's own choice, and `contacts` keeps its source and time.
+// guest's own choice, and `contacts` keeps its source and time. A yes told to
+// the front desk is ticked on /guest-upload (source "front_desk", migration 0028).
 
 export type GuestConsentSource = "website_booking" | "checkin_kiosk";
 
 export interface ExistingConsent {
   consent: boolean | null;
   consent_source: string | null;
+}
+
+/** Sources whose "no" is a real one: the guest typed a stop, or staff switched offers off. */
+const REAL_NO = new Set(["whatsapp_stop", "staff_toggle"]);
+
+/** How a contact's answer reads on the staff site: `false` alone also means that nobody has asked. */
+export function consentState(c: ExistingConsent): "optedIn" | "optedOut" | "notAsked" {
+  if (c.consent) return "optedIn";
+  return REAL_NO.has(c.consent_source ?? "") ? "optedOut" : "notAsked";
+}
+
+/**
+ * The same for the front desk's box: `desk` = ticked there, can be taken back;
+ * `yes` = the guest said so elsewhere; `no` = opted out, not for the desk's box;
+ * `none` = no answer of the guest's own (the mark of the old import is not one).
+ */
+export type OffersAnswer = "none" | "desk" | "yes" | "no";
+
+export function offersAnswer(c: ExistingConsent | null | undefined): OffersAnswer {
+  if (!c) return "none";
+  if (c.consent) return c.consent_source === "import" ? "none" : c.consent_source === "front_desk" ? "desk" : "yes";
+  return REAL_NO.has(c.consent_source ?? "") ? "no" : "none";
 }
 
 /**

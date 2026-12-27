@@ -4,13 +4,15 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, FRONT_DESK_ROLES } from "@/lib/bk/staff";
-import { audit } from "@/lib/bk/audit";
+import { audit, type Actor } from "@/lib/bk/audit";
 import { bookingsLeaving } from "@/lib/bk/guest-stays";
 import { getSettings } from "@/lib/bk/settings";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { addDays } from "@/lib/booking-engine/pricing";
 import { hasLeft, LEFT_DAYS, sharedNumbers, websiteMatch } from "@/lib/guest-upload/plan";
 import { mobileOf } from "@/lib/guest-upload/report";
+import { offersAnswer, type OffersAnswer } from "@/lib/marketing-consent";
+import { logger } from "@/lib/logger";
 import { runAction } from "@/components/admin/server";
 import type { ActionResult } from "@/components/admin/shared";
 
@@ -43,6 +45,8 @@ export interface UploadCheck {
   websiteOnly: { ref: string; name: string }[];
   /** Numbers that belong to a company or the hotel, judging by earlier uploads. */
   shared: string[];
+  /** Numbers whose guest has answered about offers already. */
+  offers: Record<string, OffersAnswer>;
 }
 
 /** What the staff site knows about the guests of a file, before anything is saved. */
@@ -73,6 +77,9 @@ export async function checkUpload(input: unknown): Promise<ActionResult<UploadCh
       if (n) shared.add(n);
     }
 
+    const kept = (known.data ?? []).flatMap((k) => (k.phone && !k.removed_at ? [k.phone] : []));
+    const offers = await offersByNumber(admin, Array.from(new Set([...phones, ...kept])));
+
     const booked = bookings.map((b) => ({ ref: b.ref, name: b.guest_name, phone: b.guest_phone, checkIn: b.check_in, checkOut: b.check_out }));
     const days = guests.map((g) => g.checkOut).sort();
     const matched = new Set<string>();
@@ -92,9 +99,24 @@ export async function checkUpload(input: unknown): Promise<ActionResult<UploadCh
         website,
         websiteOnly: booked.filter((b) => b.checkOut >= days[0] && b.checkOut <= days[days.length - 1] && !matched.has(b.ref)).map(({ ref, name }) => ({ ref, name })),
         shared: Array.from(shared),
+        offers,
       },
     };
   });
+}
+
+async function offersByNumber(admin: ReturnType<typeof createAdminClient>, phones: string[]): Promise<Record<string, OffersAnswer>> {
+  const found: Record<string, OffersAnswer> = {};
+  // In parts: the numbers travel in the address of the request.
+  for (let i = 0; i < phones.length; i += 200) {
+    const { data, error } = await admin.from("contacts").select("phone, consent, consent_source").in("phone", phones.slice(i, i + 200));
+    if (error) throw new Error(error.message);
+    for (const c of data ?? []) {
+      const answer = offersAnswer(c);
+      if (answer !== "none") found[c.phone] = answer;
+    }
+  }
+  return found;
 }
 
 const SaveSchema = z.object({
@@ -113,6 +135,8 @@ const SaveSchema = z.object({
         /** The desk typed or changed the number here. */
         phoneByDesk: z.boolean(),
         filePhone: phone,
+        /** The guest told the desk they want offers; ticked by hand, one by one or several at once. */
+        wantsOffers: z.boolean(),
       })
     )
     .max(1000),
@@ -121,6 +145,25 @@ const SaveSchema = z.object({
 export interface UploadResult {
   added: number;
   updated: number;
+  /** Guests recorded as wanting offers, and those left alone because they opted out; null = could not be recorded. */
+  offers: OffersResult | null;
+}
+
+export interface OffersResult {
+  changed: number;
+  refused: number;
+}
+
+async function recordOffers(actor: Actor, phones: string[], yes: boolean): Promise<OffersResult> {
+  if (phones.length === 0) return { changed: 0, refused: 0 };
+  const { data, error } = await createAdminClient().rpc("bk_front_desk_offers", {
+    p_phones: phones,
+    p_yes: yes,
+    p_actor: actor.userId ?? undefined,
+    p_actor_email: actor.email ?? undefined,
+  });
+  if (error) throw new Error(error.message);
+  return data as unknown as OffersResult;
 }
 
 export async function saveUpload(input: unknown): Promise<ActionResult<UploadResult>> {
@@ -148,10 +191,17 @@ export async function saveUpload(input: unknown): Promise<ActionResult<UploadRes
     });
     if (error) return { ok: false, error: error.message };
     const { added, updated } = result as unknown as UploadResult;
-    const counts: UploadResult = { added, updated };
+    const counts = { added, updated };
     await audit(actor, "guest_upload.save", "bk_guest_stays", null, { day: today, ...counts, with_number: data.guests.filter((g) => g.phone).length });
+    // The guests are saved by now: a failure here is told, never as "nothing was saved".
+    let offers: OffersResult | null = null;
+    try {
+      offers = await recordOffers(actor, data.guests.flatMap((g) => (g.wantsOffers && g.phone ? [g.phone] : [])), true);
+    } catch (e) {
+      logger.error("guest_upload.save", "offers not recorded", { error: (e as Error).message });
+    }
     revalidateAll();
-    return { ok: true, data: counts };
+    return { ok: true, data: { ...counts, offers } };
   });
 }
 
@@ -176,6 +226,20 @@ export async function updateStay(input: unknown): Promise<ActionResult> {
     await audit(actor, "guest_upload.update", "bk_guest_stays", data.id, { phone_changed: number !== before.phone, check_out: { from: before.check_out, to: data.checkOut } });
     revalidateAll();
     return { ok: true };
+  });
+}
+
+const OffersSchema = z.object({ yes: z.array(phone.unwrap()).max(2000), takeBack: z.array(phone.unwrap()).max(2000) });
+
+/** Saved guests who told the desk they want offers, and ticks made by mistake. The audit line per guest is written with the answer. */
+export async function saveOffers(input: unknown): Promise<ActionResult<OffersResult>> {
+  return runAction("guest_upload.offers", async () => {
+    const { actor } = await requireStaff(FRONT_DESK_ROLES);
+    const { yes, takeBack } = OffersSchema.parse(input);
+    const back = await recordOffers(actor, takeBack, false);
+    const said = await recordOffers(actor, yes, true);
+    revalidateAll();
+    return { ok: true, data: { changed: back.changed + said.changed, refused: said.refused } };
   });
 }
 

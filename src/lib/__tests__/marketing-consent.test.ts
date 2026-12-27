@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordMarketingConsent, shouldRecordConsent } from "../marketing-consent";
+import { consentState, offersAnswer, recordMarketingConsent, shouldRecordConsent } from "../marketing-consent";
 
 type Row = { consent: boolean | null; consent_source: string | null };
 
@@ -52,5 +52,32 @@ describe("recordMarketingConsent", () => {
     const missing = fakeAdmin(null);
     expect(await recordMarketingConsent(missing.admin, "c1", "website_booking")).toBe(false);
     expect(missing.updates).toHaveLength(0);
+  });
+});
+
+describe("how an answer about offers reads", () => {
+  const of = (consent: boolean | null, consent_source: string | null) => ({ consent, consent_source });
+
+  it("says opted out only for a real no, not for a guest nobody asked", () => {
+    expect(consentState(of(false, null))).toBe("notAsked");
+    expect(consentState(of(null, null))).toBe("notAsked");
+    expect(consentState(of(false, "checkin_kiosk"))).toBe("notAsked"); // an unticked box is no answer
+    expect(consentState(of(false, "whatsapp_stop"))).toBe("optedOut");
+    expect(consentState(of(false, "staff_toggle"))).toBe("optedOut");
+    expect(consentState(of(true, "import"))).toBe("optedIn");
+  });
+
+  it("shows the desk's box ticked for a guest's own yes, never for the mark of the old import", () => {
+    expect(offersAnswer(null)).toBe("none");
+    expect(offersAnswer(of(false, null))).toBe("none");
+    expect(offersAnswer(of(true, "import"))).toBe("none");
+    expect(offersAnswer(of(true, "front_desk"))).toBe("desk");
+    expect(offersAnswer(of(true, "website_booking"))).toBe("yes");
+    expect(offersAnswer(of(false, "whatsapp_stop"))).toBe("no");
+    expect(offersAnswer(of(false, "staff_toggle"))).toBe("no");
+  });
+
+  it("keeps the desk's yes when the guest ticks a form later", () => {
+    expect(shouldRecordConsent(of(true, "front_desk"))).toBe(false);
   });
 });

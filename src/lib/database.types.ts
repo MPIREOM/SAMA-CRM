@@ -1222,6 +1222,7 @@ export type Database = {
       bk_create_booking: { Args: { p: Json }; Returns: Json }
       bk_create_channel_booking: { Args: { p: Json }; Returns: Json }
       bk_save_guest_stays: { Args: { p_guests: Json; p_departures?: Json; p_actor?: string }; Returns: Json }
+      bk_front_desk_offers: { Args: { p_phones: string[]; p_yes: boolean; p_actor?: string; p_actor_email?: string }; Returns: Json }
       bk_create_group_booking: { Args: { p: Json }; Returns: Json }
       bk_cancel_group: {
         Args: { p_group_id: string; p_reason?: string; p_actor?: string }
