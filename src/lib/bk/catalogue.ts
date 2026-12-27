@@ -108,6 +108,7 @@ export async function getQuote(params: {
     addons_total: Number(q.addons_total ?? 0),
     service_charge: Number(q.service_charge),
     tourism_fee: Number(q.tourism_fee),
+    municipality_fee: Number(q.municipality_fee ?? 0),
     vat: Number(q.vat),
     total: Number(q.total),
   });
@@ -120,6 +121,7 @@ export async function getQuote(params: {
       discount_pct: Number(q.discount_pct),
       service_charge: Number(q.service_charge),
       tourism_fee: Number(q.tourism_fee),
+      municipality_fee: Number(q.municipality_fee ?? 0),
       vat: Number(q.vat),
       total: Number(q.total),
       addons_total: Number(q.addons_total ?? 0),

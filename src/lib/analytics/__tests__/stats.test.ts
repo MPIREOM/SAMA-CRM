@@ -43,6 +43,7 @@ function bk(p: Partial<BookingRow>): BookingRow {
     addons_omr: 5,
     service_charge_omr: 8,
     tourism_fee_omr: 4,
+    municipality_fee_omr: 0,
     vat_omr: 6,
     total_omr: 123,
     promo_code: null,

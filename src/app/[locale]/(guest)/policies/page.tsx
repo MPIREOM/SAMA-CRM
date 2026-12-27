@@ -60,7 +60,7 @@ export default async function PoliciesPage({ params }: { params: { locale: strin
     {
       key: "taxes",
       title: t("taxesTitle"),
-      body: t("taxesBody", { service: pct(taxes.service_charge_pct), tourism: pct(taxes.tourism_fee_pct), vat: pct(taxes.vat_pct) }),
+      body: t("taxesBody", { service: pct(taxes.service_charge_pct), tourism: pct(taxes.tourism_fee_pct), municipality: taxes.municipality_fee_enabled ? pct(taxes.municipality_fee_pct) : "none", vat: pct(taxes.vat_pct) }),
     },
     { key: "fourwd", title: t("fourWdTitle"), body: t("fourWdBody") },
   ];

@@ -67,12 +67,13 @@ describe("one booking of several rooms", () => {
     expect(cancelledTogether(rooms[0]).map((r) => r.id)).toEqual(["a"]);
   });
   it("adds the prices, rounding included", () => {
-    const one = { room_subtotal: 90.1, discount: 9.01, service_charge: 6.487, tourism_fee: 3.244, vat: 4.541, rounding: -0.362, total: 95 };
+    const one = { room_subtotal: 90.1, discount: 9.01, service_charge: 6.487, tourism_fee: 3.244, municipality_fee: 0, vat: 4.541, rounding: -0.362, total: 95 };
     expect(sumMoney([one, one, one])).toEqual({
       room_subtotal: 270.3,
       discount: 27.03,
       service_charge: 19.461,
       tourism_fee: 9.732,
+      municipality_fee: 0,
       vat: 13.623,
       rounding: -1.086,
       total: 285,

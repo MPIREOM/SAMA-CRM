@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { COMMON, dirFor, type Lang, type Strings } from "@/lib/i18n";
-import { COUNTRY_CODES, normalizePhone } from "@/lib/phone";
+import { countriesFor, joinPhone } from "@/lib/phone";
 
 const STR = {
   title: { en: "Guest Check-in", ar: "تسجيل وصول الضيوف" },
@@ -177,7 +177,7 @@ export function CheckinKiosk() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const cleanName = name.trim();
-    const phone = normalizePhone(`${countryCode}${phoneNumber}`);
+    const phone = joinPhone(countryCode, phoneNumber);
     const nextErrors = {
       name: !cleanName,
       phone: !phoneNumber.trim() || !phone,
@@ -318,7 +318,7 @@ export function CheckinKiosk() {
                     onChange={(e) => setCountryCode(e.target.value)}
                     className="w-36 shrink-0"
                   >
-                    {COUNTRY_CODES.map((c) => (
+                    {countriesFor(lang).map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.flag} {c.code} {lang === "ar" ? c.ar : c.en}
                       </option>

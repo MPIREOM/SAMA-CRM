@@ -381,6 +381,7 @@ export interface BookingMoney {
   addons_omr: number;
   service_charge_omr: number;
   tourism_fee_omr: number;
+  municipality_fee_omr: number;
   vat_omr: number;
   total_omr: number;
 }
@@ -406,9 +407,10 @@ export function bookingMoneyWithAddons(
   const taxable = subtotal - discount + addonsTaxable;
   const service = taxes.service_charge_enabled ? roundOmr((taxable * taxes.service_charge_pct) / 100) : 0;
   const tourism = taxes.tourism_fee_enabled ? roundOmr((taxable * taxes.tourism_fee_pct) / 100) : 0;
+  const municipality = taxes.municipality_fee_enabled ? roundOmr((taxable * taxes.municipality_fee_pct) / 100) : 0;
   let vat = 0;
   if (taxes.vat_enabled) {
-    const base = taxes.vat_on_fees ? taxable + service + tourism : taxable;
+    const base = taxes.vat_on_fees ? taxable + service + tourism + municipality : taxable;
     vat = roundOmr((base * taxes.vat_pct) / 100);
   }
   return {
@@ -417,8 +419,9 @@ export function bookingMoneyWithAddons(
     addons_omr: roundOmr(addonsTaxable + addonsUntaxed),
     service_charge_omr: service,
     tourism_fee_omr: tourism,
+    municipality_fee_omr: municipality,
     vat_omr: vat,
-    total_omr: roundTotal(taxable + service + tourism + vat + addonsUntaxed),
+    total_omr: roundTotal(taxable + service + tourism + municipality + vat + addonsUntaxed),
   };
 }
 
@@ -495,6 +498,10 @@ export const WEEKEND_DAYS = [4, 5];
 /** Human-readable message for the errors thrown by requireStaff / RPCs. */
 export const ERROR_MESSAGES: Record<string, Localized> = {
   not_today: { en: "The day has changed. Reload this page and choose the file again.", ar: "تغيّر اليوم. أعيدوا تحميل الصفحة واختاروا الملف مرة أخرى." },
+  not_left: {
+    en: "Only guests who checked out in the last 7 days can be saved. Reload this page and choose the file again.",
+    ar: "يمكن حفظ من غادر خلال آخر 7 أيام فقط. أعيدوا تحميل الصفحة واختاروا الملف مرة أخرى.",
+  },
   unauthorized: { en: "Please sign in again.", ar: "يرجى تسجيل الدخول مرة أخرى." },
   assistant_no_key: {
     en: "The assistant cannot be switched on yet: the AI key (ANTHROPIC_API_KEY) is not set on this deployment.",

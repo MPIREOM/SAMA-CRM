@@ -43,6 +43,7 @@ const STR = {
   taxes: { en: "Taxes & fees", ar: "الضرائب والرسوم" },
   service: { en: "Service charge %", ar: "رسوم الخدمة %" },
   tourism: { en: "Tourism fee %", ar: "رسوم السياحة %" },
+  municipality: { en: "Municipality fee %", ar: "رسوم البلدية %" },
   vat: { en: "VAT %", ar: "ضريبة القيمة المضافة %" },
   vatOnFees: { en: "VAT applies on room + fees", ar: "تُطبّق الضريبة على الغرفة والرسوم" },
   enabled: { en: "Enabled", ar: "مفعّل" },
@@ -207,6 +208,7 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
                 [
                   ["service_charge_pct", "service_charge_enabled", STR.service[lang]],
                   ["tourism_fee_pct", "tourism_fee_enabled", STR.tourism[lang]],
+                  ["municipality_fee_pct", "municipality_fee_enabled", STR.municipality[lang]],
                   ["vat_pct", "vat_enabled", STR.vat[lang]],
                 ] as const
               ).map(([pct, en, label]) => (

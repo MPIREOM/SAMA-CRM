@@ -49,6 +49,7 @@ type BookingFull = {
   addons_omr: number;
   service_charge_omr: number;
   tourism_fee_omr: number;
+  municipality_fee_omr: number;
   vat_omr: number;
   total_omr: number;
   promo_code: string | null;
@@ -65,7 +66,7 @@ type BookingFull = {
 };
 
 const FULL =
-  "id, ref, status, source, guest_name, guest_phone, guest_email, nationality, preferred_lang, room_type_id, check_in, check_out, nights, adults, children, room_subtotal_omr, discount_omr, addons_omr, service_charge_omr, tourism_fee_omr, vat_omr, total_omr, promo_code, special_requests, internal_notes, created_at, cancelled_at, cancel_reason, checked_in_at, checked_out_at, room_type:bk_room_types(name_en), room:bk_rooms(room_number), addons:bk_booking_addons(quantity, status, total_omr, note, addon:bk_addons(slug, name_en, unit))";
+  "id, ref, status, source, guest_name, guest_phone, guest_email, nationality, preferred_lang, room_type_id, check_in, check_out, nights, adults, children, room_subtotal_omr, discount_omr, addons_omr, service_charge_omr, tourism_fee_omr, municipality_fee_omr, vat_omr, total_omr, promo_code, special_requests, internal_notes, created_at, cancelled_at, cancel_reason, checked_in_at, checked_out_at, room_type:bk_room_types(name_en), room:bk_rooms(room_number), addons:bk_booking_addons(quantity, status, total_omr, note, addon:bk_addons(slug, name_en, unit))";
 
 function addonLines(b: BookingFull) {
   return (b.addons ?? []).map((l) => ({ ...l, addon: one(l.addon) }));
@@ -94,6 +95,7 @@ function reservationRow(b: BookingFull): Record<string, Cell> {
     "Add-ons (OMR)": num(b.addons_omr),
     "Service charge (OMR)": num(b.service_charge_omr),
     "Tourism fee (OMR)": num(b.tourism_fee_omr),
+    "Municipality fee (OMR)": num(b.municipality_fee_omr),
     "VAT (OMR)": num(b.vat_omr),
     "Rounding (OMR)": num(bookingRounding(b)),
     "Total (OMR)": num(b.total_omr),
@@ -178,6 +180,7 @@ async function revenue(admin: Admin, p: ReportParams): Promise<Report> {
           { Item: "RevPAR (OMR)", Value: num(r.revpar) },
           { Item: "Service charge (OMR)", Value: num(r.serviceCharge) },
           { Item: "Tourism fee (OMR)", Value: num(r.tourismFee) },
+          { Item: "Municipality fee (OMR)", Value: num(r.municipalityFee) },
           { Item: "VAT (OMR)", Value: num(r.vat) },
           { Item: "Add-ons (OMR)", Value: num(r.addons) },
           { Item: "Total revenue (OMR)", Value: num(r.totalRevenue) },

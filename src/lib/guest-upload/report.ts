@@ -5,7 +5,7 @@
 // what is in them, and a heading only decides between equals. Pure: used in the
 // browser and in tests.
 
-import { COUNTRY_CODES, normalizePhone } from "@/lib/phone";
+import { normalizePhone } from "@/lib/phone";
 
 export type Cell = string | number | boolean | null | undefined;
 export type Sheet = Cell[][];
@@ -89,11 +89,14 @@ function nightsOf(a: string, b: string): number {
 // Phones and names
 // ---------------------------------------------------------------------------
 
+// Not every code the phone pickers offer: with all of them nearly any long number would pass.
+const COMMON_CODES = ["+968", "+966", "+971", "+965", "+974", "+973", "+20", "+91", "+92", "+880", "+63", "+44", "+49", "+33", "+1", "+7", "+86", "+90"];
+
 /**
  * A mobile number WhatsApp can reach, or null. Stricter than normalizePhone: a
  * wrong guess of the country would send the message to a stranger, so a number
  * without its country code counts only when it is Omani or starts with the code
- * of a country we know.
+ * of a country most guests come from.
  */
 export function mobileOf(v: Cell): string | null {
   const s = text(v).replace(/\.0$/, "");
@@ -103,7 +106,7 @@ export function mobileOf(v: Cell): string | null {
   if (phone.startsWith("+968")) return /^\+968[79]\d{7}$/.test(phone) ? phone : null;
   if (phone.length < 10 || /^\+(\d)\1+$/.test(phone)) return null;
   const international = /^\s*(\+|00|٠٠|۰۰)/.test(s);
-  if (!international && !(phone.length >= 12 && COUNTRY_CODES.some((c) => phone.startsWith(c.code)))) return null;
+  if (!international && !(phone.length >= 12 && COMMON_CODES.some((c) => phone.startsWith(c)))) return null;
   return phone;
 }
 

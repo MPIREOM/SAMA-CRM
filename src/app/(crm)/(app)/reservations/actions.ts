@@ -16,7 +16,7 @@ import { notifyStaffNewBooking } from "@/lib/messaging/staff-notify";
 import { normalizePhone } from "@/lib/phone";
 import { logger } from "@/lib/logger";
 import { muscatToday } from "@/lib/booking-engine/dates";
-import { addDays, nightsBetween, roundOmr, type NightlyRate, type TaxSettings } from "@/lib/booking-engine/pricing";
+import { addDays, nightsBetween, roundOmr, taxesOfBooking, type NightlyRate, type TaxSettings } from "@/lib/booking-engine/pricing";
 import { splitChannelTotal } from "@/lib/booking-engine/channels";
 import type { BkBookingAddonStatus, Json } from "@/lib/database.types";
 import { runAction } from "@/components/admin/server";
@@ -338,7 +338,7 @@ export async function changeDates(input: unknown): Promise<ActionResult> {
         line.total_omr = total;
       }
     }
-    const { taxes } = await getSettings();
+    const taxes = taxesOfBooking((await getSettings()).taxes, before);
     const priced =
       channelTotal !== null
         ? channelBookingMoney(channelTotal, data.check_in, data.check_out, lines, taxes)
@@ -410,7 +410,7 @@ async function recomputeBookingMoney(bookingId: string): Promise<{ from: number;
   const booking = await loadBooking(bookingId);
   const nightly = (Array.isArray(booking.nightly_rates) ? booking.nightly_rates : []) as unknown as NightlyRate[];
   const lines = await loadAddonLines(bookingId);
-  const { taxes } = await getSettings();
+  const taxes = taxesOfBooking((await getSettings()).taxes, booking);
   const money =
     booking.channel && booking.channel_total_omr != null
       ? channelBookingMoney(Number(booking.channel_total_omr), booking.check_in, booking.check_out, lines, taxes).money

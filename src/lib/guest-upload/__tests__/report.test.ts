@@ -106,6 +106,7 @@ describe("mobileOf", () => {
 
   it("refuses what would reach nobody or a stranger", () => {
     // A landline, a number too short, an Indian number without its code, words.
+    expect(mobileOf("9647701234567")).toBeNull(); // no + and not a code most guests come from
     for (const s of ["22501234", "+968-22501234", "+968-9123456", "9812345678", "0501234567", "x", "99", "00000000", "", null]) expect(mobileOf(s)).toBeNull();
   });
 });

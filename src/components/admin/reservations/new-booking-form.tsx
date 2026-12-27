@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Car, Minus, Plus, Sparkles, UtensilsCrossed, Zap } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
-import { COUNTRY_CODES, joinPhone } from "@/lib/phone";
+import { countriesFor, joinPhone } from "@/lib/phone";
 import { nightsBetween } from "@/lib/booking-engine/pricing";
 import type { QuoteResult } from "@/lib/bk/types";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,7 @@ const STR = {
   discount: { en: "Discount", ar: "الخصم" },
   service: { en: "Service charge", ar: "رسوم الخدمة" },
   tourism: { en: "Tourism fee", ar: "رسوم السياحة" },
+  municipality: { en: "Municipality fee", ar: "رسوم البلدية" },
   vat: { en: "VAT", ar: "ضريبة القيمة المضافة" },
   rounding: { en: "Rounding", ar: "التقريب" },
   payAtHotel: { en: "Pay at the hotel", ar: "الدفع في الفندق" },
@@ -452,7 +453,7 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
               <div>
                 <Label htmlFor="n-country">{STR.countryCode[lang]}</Label>
                 <Select id="n-country" value={form.country} onChange={(e) => set("country", e.target.value)}>
-                  {COUNTRY_CODES.map((c) => (
+                  {countriesFor(lang).map((c) => (
                     <option key={c.iso} value={c.code}>
                       {c.flag} {c[lang]} ({c.code})
                     </option>
@@ -651,6 +652,12 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
                       <dt className="text-maroon-500">{STR.tourism[lang]}</dt>
                       <dd>{fmtMoney(quote.tourism_fee, lang)}</dd>
                     </div>
+                    {quote.municipality_fee > 0 && (
+                      <div className="flex justify-between">
+                        <dt className="text-maroon-500">{STR.municipality[lang]}</dt>
+                        <dd>{fmtMoney(quote.municipality_fee, lang)}</dd>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <dt className="text-maroon-500">{STR.vat[lang]}</dt>
                       <dd>{fmtMoney(quote.vat, lang)}</dd>

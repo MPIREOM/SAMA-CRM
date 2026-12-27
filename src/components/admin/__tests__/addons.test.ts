@@ -26,6 +26,7 @@ describe("bookingMoneyWithAddons", () => {
       addons_omr: 40,
       service_charge_omr: 11.44,
       tourism_fee_omr: 5.72,
+      municipality_fee_omr: 0,
       vat_omr: 8.008,
       total_omr: 208,
     });

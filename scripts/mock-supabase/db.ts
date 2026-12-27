@@ -179,6 +179,7 @@ export const TABLES: Record<string, TableSpec> = {
       discount_omr: col("numeric", { default: () => 0 }),
       service_charge_omr: col("numeric", { default: () => 0 }),
       tourism_fee_omr: col("numeric", { default: () => 0 }),
+      municipality_fee_omr: col("numeric", { default: () => 0 }),
       vat_omr: col("numeric", { default: () => 0 }),
       total_omr: col("numeric", { default: () => 0 }),
       addons_omr: col("numeric", { default: () => 0 }),
@@ -324,7 +325,7 @@ export const TABLES: Record<string, TableSpec> = {
     },
     unique: [["id"]],
   },
-  // Migrations 0014, 0023: first-party website analytics (service role only).
+  // Migrations 0014, 0026: first-party website analytics (service role only).
   bk_web_events: {
     columns: {
       id: col("int", { default: (() => { let n = 0; return () => ++n; })() }),

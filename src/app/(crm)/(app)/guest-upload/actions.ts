@@ -5,11 +5,11 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
-import { bookingsArriving } from "@/lib/bk/guest-stays";
+import { bookingsLeaving } from "@/lib/bk/guest-stays";
 import { getSettings } from "@/lib/bk/settings";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { addDays } from "@/lib/booking-engine/pricing";
-import { sharedNumbers, websiteMatch } from "@/lib/guest-upload/plan";
+import { hasLeft, LEFT_DAYS, sharedNumbers, websiteMatch } from "@/lib/guest-upload/plan";
 import { mobileOf } from "@/lib/guest-upload/report";
 import { runAction } from "@/components/admin/server";
 import type { ActionResult } from "@/components/admin/shared";
@@ -27,7 +27,7 @@ function revalidateAll() {
 }
 
 const CheckSchema = z.object({
-  guests: z.array(z.object({ key, name: z.string().min(1).max(120), checkIn: isoDate, phone })).max(400),
+  guests: z.array(z.object({ key, name: z.string().min(1).max(120), checkIn: isoDate, checkOut: isoDate, phone })).max(1000),
 });
 
 export interface UploadCheck {
@@ -39,7 +39,7 @@ export interface UploadCheck {
   removed: string[];
   /** On the website already: key → that booking. */
   website: Record<string, { ref: string; name: string; by: "phone" | "name" }>;
-  /** Website bookings arriving today that no guest in the file looks like. */
+  /** Website bookings that left on the same days and that no guest in the file looks like. */
   websiteOnly: { ref: string; name: string }[];
   /** Numbers that belong to a company or the hotel, judging by earlier uploads. */
   shared: string[];
@@ -54,11 +54,11 @@ export async function checkUpload(input: unknown): Promise<ActionResult<UploadCh
     const today = muscatToday();
     const phones = Array.from(new Set(guests.flatMap((g) => (g.phone ? [g.phone] : []))));
     const [known, earlier, bookings, settings] = await Promise.all([
-      admin.from("bk_guest_stays").select("stay_key, phone, removed_at").eq("check_in", today),
+      admin.from("bk_guest_stays").select("stay_key, phone, removed_at").gte("check_out", addDays(today, -LEFT_DAYS)),
       phones.length > 0
         ? admin.from("bk_guest_stays").select("file_phone, guest_name, check_in").in("file_phone", phones).gte("check_in", addDays(today, -365)).limit(2000)
         : Promise.resolve({ data: [], error: null }),
-      bookingsArriving(admin, today),
+      bookingsLeaving(admin, addDays(today, -LEFT_DAYS), today),
       getSettings(),
     ]);
     if (known.error) return { ok: false, error: known.error.message };
@@ -73,11 +73,12 @@ export async function checkUpload(input: unknown): Promise<ActionResult<UploadCh
       if (n) shared.add(n);
     }
 
-    const arrivals = bookings.map((b) => ({ ref: b.ref, name: b.guest_name, phone: b.guest_phone, check_in: b.check_in }));
+    const booked = bookings.map((b) => ({ ref: b.ref, name: b.guest_name, phone: b.guest_phone, checkIn: b.check_in, checkOut: b.check_out }));
+    const days = guests.map((g) => g.checkOut).sort();
     const matched = new Set<string>();
     const website: UploadCheck["website"] = {};
     for (const g of guests) {
-      const m = websiteMatch({ name: g.name, phone: g.phone && !shared.has(g.phone) ? g.phone : null }, arrivals) as (typeof arrivals)[number] | null;
+      const m = websiteMatch({ ...g, phone: g.phone && !shared.has(g.phone) ? g.phone : null }, booked);
       if (!m) continue;
       website[g.key] = { ref: m.ref, name: m.name, by: g.phone === m.phone ? "phone" : "name" };
       matched.add(m.ref);
@@ -89,7 +90,7 @@ export async function checkUpload(input: unknown): Promise<ActionResult<UploadCh
         saved: Object.fromEntries((known.data ?? []).filter((k) => !k.removed_at).map((k) => [k.stay_key, k.phone])),
         removed: (known.data ?? []).filter((k) => k.removed_at).map((k) => k.stay_key),
         website,
-        websiteOnly: arrivals.filter((a) => a.check_in === today && !matched.has(a.ref)).map(({ ref, name }) => ({ ref, name })),
+        websiteOnly: booked.filter((b) => b.checkOut >= days[0] && b.checkOut <= days[days.length - 1] && !matched.has(b.ref)).map(({ ref, name }) => ({ ref, name })),
         shared: Array.from(shared),
       },
     };
@@ -114,16 +115,12 @@ const SaveSchema = z.object({
         filePhone: phone,
       })
     )
-    .max(400),
-  /** Guests of other days in the file: only the departure date of one saved earlier is used. */
-  departures: z.array(z.object({ key, checkOut: isoDate })).max(3000),
+    .max(1000),
 });
 
 export interface UploadResult {
   added: number;
   updated: number;
-  /** Saved on an earlier day, leaving on another date than before. */
-  moved: number;
 }
 
 export async function saveUpload(input: unknown): Promise<ActionResult<UploadResult>> {
@@ -131,7 +128,7 @@ export async function saveUpload(input: unknown): Promise<ActionResult<UploadRes
     const { actor } = await requireStaff(FRONT_DESK_ROLES);
     const data = SaveSchema.parse(input);
     const today = muscatToday();
-    if (data.guests.some((g) => g.checkIn !== today)) return { ok: false, error: "not_today" };
+    if (data.guests.some((g) => !hasLeft(g.checkOut, today))) return { ok: false, error: "not_left" };
     if (data.guests.some((g) => g.checkOut < g.checkIn)) return { ok: false, error: "invalid_dates" };
     const { data: result, error } = await createAdminClient().rpc("bk_save_guest_stays", {
       p_guests: data.guests.map((g) => ({
@@ -147,11 +144,11 @@ export async function saveUpload(input: unknown): Promise<ActionResult<UploadRes
         check_in: g.checkIn,
         check_out: g.checkOut,
       })),
-      p_departures: data.departures.map((d) => ({ stay_key: d.key, check_out: d.checkOut })),
       p_actor: actor.userId ?? undefined,
     });
     if (error) return { ok: false, error: error.message };
-    const counts = result as unknown as UploadResult;
+    const { added, updated } = result as unknown as UploadResult;
+    const counts: UploadResult = { added, updated };
     await audit(actor, "guest_upload.save", "bk_guest_stays", null, { day: today, ...counts, with_number: data.guests.filter((g) => g.phone).length });
     revalidateAll();
     return { ok: true, data: counts };

@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0023 — Count visits that open a WhatsApp chat
+-- 0026 — Count visits that open a WhatsApp chat
 --
 -- The website already records where a visit came from (utm_source,
 -- utm_campaign) and the booking it ends in. Guests who ask on WhatsApp instead

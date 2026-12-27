@@ -2,7 +2,15 @@
 // website already, which language. Pure: used in the browser, by the server
 // actions and in tests.
 
+import { addDays } from "@/lib/booking-engine/pricing";
 import { nameKey } from "./report";
+
+/** The front-desk system lists a guest once they have checked out. A report may come this many days late; the database checks the same. */
+export const LEFT_DAYS = 7;
+
+export function hasLeft(checkOut: string, today: string): boolean {
+  return checkOut <= today && checkOut >= addDays(today, -LEFT_DAYS);
+}
 
 /** A number seen with this many different guests is a tour company's or a guide's. */
 export const SHARED_NAMES = 4;
@@ -54,12 +62,15 @@ export function guestLanguage(g: { name: string; nationality: string | null; pho
   return g.phone && GULF_NUMBER.test(g.phone) ? "ar" : "en";
 }
 
-export interface WebsiteArrival {
+export interface WebsiteStay {
   name: string;
   phone: string;
+  checkIn: string;
+  checkOut: string;
 }
 
-/** The website booking this guest already has, if any. */
-export function websiteMatch(g: { name: string; phone: string | null }, bookings: WebsiteArrival[]): WebsiteArrival | null {
+/** The website booking this guest already has for the same days, if any. */
+export function websiteMatch<B extends WebsiteStay>(g: { name: string; phone: string | null; checkIn: string; checkOut: string }, all: B[]): B | null {
+  const bookings = all.filter((b) => b.checkIn <= g.checkOut && b.checkOut >= g.checkIn);
   return bookings.find((b) => g.phone && b.phone === g.phone) ?? bookings.find((b) => sameGuestName(b.name, g.name)) ?? null;
 }

@@ -11,7 +11,7 @@ reviewed by the owner before launch.
 - 3-star mountain resort, **50 units** on the booking platform (incl. 14 chalets), canyon/mountain views, sunrise & sunset sides.
 - Facilities: Sama Restaurant (multi-cuisine, 06:00–22:00, 60 seats), **The Peak** speciality coffee shop (07:00–22:00), lounge & pergola seating, outdoor swimming pool on the cliff edge (no jacuzzi anywhere on the property), children's park, Sama Tower, fitness centre, Diana Point, free Wi-Fi, laundry, room service (12 h), banquet hall.
 - Family services: babysitter on request (free), children's playground (free), children's pool (common). **APEX Zipline** (inside the hotel): top speed 80 km/h (owner, Dec 24, 2026), booked at www.apexzipline.com. The room add-on (OMR 5) is switched off; while it is off the site sends guests to APEX (owner, Dec 24, 2026).
-- Meals (owner, 2026-12-24): breakfast OMR 5 (7–10 AM), lunch OMR 7 (12–3 PM), dinner OMR 7 (7–10 PM), **per room, per night, before taxes**. The room price does not include breakfast. Guests add them on the review step (`bk_addons`, kind `meal`, migration 0018). Kids menu and packed meals available.
+- Meals (owner, 2026-12-24): breakfast OMR 5 (7–10 AM), lunch OMR 7 (12:30–3 PM, owner 26 Dec), dinner OMR 7 (7–10 PM), **per room, per night, before taxes**. The room price does not include breakfast. Guests add them on the review step (`bk_addons`, kind `meal`, migration 0018). Kids menu and packed meals available.
 
 ## Room types (6) — canonical values match the CRM `ROOM_TYPES`
 | slug | CRM value | EN name | AR name | size | bed | capacity | units* | base OMR* |
@@ -35,7 +35,7 @@ Bed layouts: the two Deluxe types offer **twin beds or a king bed** (`bk_room_ty
 - Extra bed OMR 10 per night. Infants free; children 8 and above chargeable (placeholder — children currently priced as included up to the room's max_children).
 - No pets. Smoking on the balconies only, never inside the rooms; every room has a balcony, chalets included (owner, 2026-12-24).
 - Payment: **at the hotel** (cash or card). No online payment.
-- Taxes, one "Taxes and fees" line on the website that opens the exact ones, separate lines in emails: tourism fee 4 %, service charge 8 %, VAT 5 % (VAT applied on room + fees). Each toggleable.
+- Taxes, one "Taxes and fees" line on the website that opens the exact ones, separate lines in emails: tourism fee 4 %, municipality fee 5 %, service charge 8 %, VAT 5 % (VAT applied on room + fees). Each toggleable.
 - Weekend nights: Thursday & Friday (+20 % seed rate plan).
 - Currency OMR, 3 decimals (baisa); the final price of a booking is rounded to a whole rial (owner, Dec 25, 2026).
 

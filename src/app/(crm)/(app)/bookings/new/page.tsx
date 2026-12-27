@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, RefreshCw } from "lucide-react";
 import { COMMON, type Strings } from "@/lib/i18n";
 import { useLang } from "@/components/providers/lang-provider";
-import { COUNTRY_CODES, normalizePhone } from "@/lib/phone";
+import { countriesFor, joinPhone } from "@/lib/phone";
 import { generateBookingRef } from "@/lib/utils";
 import type { Booking, BookingSource } from "@/lib/database.types";
 import { Button } from "@/components/ui/button";
@@ -138,7 +138,7 @@ export default function NewBookingPage() {
 
   function validate(): string | null {
     if (!form.guest.trim()) return STR.errGuest[lang];
-    const phone = normalizePhone(form.countryCode + form.localNumber);
+    const phone = joinPhone(form.countryCode, form.localNumber);
     if (!form.localNumber.trim() || !phone) return STR.errPhone[lang];
     if (!form.checkIn) return STR.errCheckIn[lang];
     if (!form.checkOut || form.checkOut <= form.checkIn)
@@ -165,7 +165,7 @@ export default function NewBookingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           guest: form.guest.trim(),
-          phone: normalizePhone(form.countryCode + form.localNumber),
+          phone: joinPhone(form.countryCode, form.localNumber),
           check_in: form.checkIn,
           check_out: form.checkOut,
           room_type:
@@ -295,7 +295,7 @@ export default function NewBookingPage() {
                     onChange={(e) => set("countryCode", e.target.value)}
                     className="w-44 shrink-0"
                   >
-                    {COUNTRY_CODES.map((c) => (
+                    {countriesFor(lang).map((c) => (
                       <option key={c.iso} value={c.code}>
                         {c.flag} {c.code} — {c[lang]}
                       </option>

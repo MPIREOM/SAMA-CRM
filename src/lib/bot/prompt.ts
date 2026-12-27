@@ -57,6 +57,7 @@ function taxLine(t: BotKnowledgeSettings["taxes"]): string {
   const parts = [
     t.service_charge_enabled ? `service charge ${t.service_charge_pct}%` : null,
     t.tourism_fee_enabled ? `tourism fee ${t.tourism_fee_pct}%` : null,
+    t.municipality_fee_enabled ? `municipality fee ${t.municipality_fee_pct}%` : null,
     t.vat_enabled ? `VAT ${t.vat_pct}%` : null,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(", ") : "none";

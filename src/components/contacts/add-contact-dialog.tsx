@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, marketLabel, type Localized, type Strings } from "@/lib/i18n";
-import { COUNTRY_CODES, marketFromPhone, normalizePhone } from "@/lib/phone";
+import { countriesFor, joinPhone, marketFromPhone } from "@/lib/phone";
 import { Badge, marketVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -63,7 +63,7 @@ export function AddContactDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Localized | null>(null);
 
-  const previewMarket = marketFromPhone(normalizePhone(dialCode + localNumber));
+  const previewMarket = marketFromPhone(joinPhone(dialCode, localNumber));
 
   function reset() {
     setName("");
@@ -89,7 +89,7 @@ export function AddContactDialog({
       setError(STR.nameRequired);
       return;
     }
-    const phone = normalizePhone(dialCode + localNumber);
+    const phone = joinPhone(dialCode, localNumber);
     if (!phone) {
       setError(STR.invalidPhone);
       return;
@@ -159,7 +159,7 @@ export function AddContactDialog({
               onChange={(e) => setDialCode(e.target.value)}
               className="w-44 shrink-0"
             >
-              {COUNTRY_CODES.map((cc) => (
+              {countriesFor(lang).map((cc) => (
                 <option key={cc.iso} value={cc.code}>
                   {cc.flag} {cc.code} — {lang === "ar" ? cc.ar : cc.en}
                 </option>

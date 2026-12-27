@@ -146,6 +146,7 @@ export function sampleBooking(locale: Locale): BookingWithRelations {
     addons_omr: 25,
     service_charge_omr: 10.56,
     tourism_fee_omr: 5.28,
+    municipality_fee_omr: 0,
     vat_omr: 7.392,
     // 180.232 exact, rounded to a whole rial.
     total_omr: 180,

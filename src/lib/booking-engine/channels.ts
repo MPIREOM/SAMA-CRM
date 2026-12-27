@@ -13,7 +13,7 @@ export interface BookingChannel {
   name: string;
   /** Added to the website's price: 15 = 15% higher, -10 = 10% lower. */
   percent: number;
-  /** Show this channel's prices with service charge, tourism fee and VAT. */
+  /** Show this channel's prices with service charge, tourism fee, municipality fee and VAT. */
   with_taxes: boolean;
   active: boolean;
 }
@@ -62,18 +62,19 @@ export function cleanChannels(value: unknown): BookingChannel[] {
   return out;
 }
 
-/** A room price with service charge, tourism fee and VAT on top, as bk_quote adds them. */
+/** A room price with service charge, tourism fee, municipality fee and VAT on top, as bk_quote adds them. */
 export function withTaxes(room: number, taxes: TaxSettings): number {
   const t = taxLines(room, taxes);
-  return roundOmr(room + t.service + t.tourism + t.vat);
+  return roundOmr(room + t.service + t.tourism + t.municipality + t.vat);
 }
 
-function taxLines(room: number, taxes: TaxSettings): { service: number; tourism: number; vat: number } {
+function taxLines(room: number, taxes: TaxSettings): { service: number; tourism: number; municipality: number; vat: number } {
   const service = taxes.service_charge_enabled ? roundOmr((room * taxes.service_charge_pct) / 100) : 0;
   const tourism = taxes.tourism_fee_enabled ? roundOmr((room * taxes.tourism_fee_pct) / 100) : 0;
-  const base = taxes.vat_on_fees ? room + service + tourism : room;
+  const municipality = taxes.municipality_fee_enabled ? roundOmr((room * taxes.municipality_fee_pct) / 100) : 0;
+  const base = taxes.vat_on_fees ? room + service + tourism + municipality : room;
   const vat = taxes.vat_enabled ? roundOmr((base * taxes.vat_pct) / 100) : 0;
-  return { service, tourism, vat };
+  return { service, tourism, municipality, vat };
 }
 
 /** What to type into the channel for one night. */
@@ -118,6 +119,7 @@ export interface ChannelMoney {
   room_subtotal_omr: number;
   service_charge_omr: number;
   tourism_fee_omr: number;
+  municipality_fee_omr: number;
   vat_omr: number;
   total_omr: number;
 }
@@ -130,11 +132,13 @@ export interface ChannelMoney {
 export function splitChannelTotal(total: number, nights: string[], taxes: TaxSettings): ChannelMoney {
   const gross = roundOmr(total);
   const fees =
-    (taxes.service_charge_enabled ? taxes.service_charge_pct / 100 : 0) + (taxes.tourism_fee_enabled ? taxes.tourism_fee_pct / 100 : 0);
+    (taxes.service_charge_enabled ? taxes.service_charge_pct / 100 : 0) +
+    (taxes.tourism_fee_enabled ? taxes.tourism_fee_pct / 100 : 0) +
+    (taxes.municipality_fee_enabled ? taxes.municipality_fee_pct / 100 : 0);
   const vatPct = taxes.vat_enabled ? taxes.vat_pct / 100 : 0;
   const factor = 1 + fees + vatPct * (taxes.vat_on_fees ? 1 + fees : 1);
   const t = taxLines(roundOmr(gross / factor), taxes);
-  const room = roundOmr(gross - t.service - t.tourism - t.vat);
+  const room = roundOmr(gross - t.service - t.tourism - t.municipality - t.vat);
 
   const each = nights.length > 0 ? roundOmr(room / nights.length) : 0;
   let left = room;
@@ -143,5 +147,5 @@ export function splitChannelTotal(total: number, nights: string[], taxes: TaxSet
     left = roundOmr(left - rate);
     return { date, rate };
   });
-  return { nightly, room_subtotal_omr: room, service_charge_omr: t.service, tourism_fee_omr: t.tourism, vat_omr: t.vat, total_omr: gross };
+  return { nightly, room_subtotal_omr: room, service_charge_omr: t.service, tourism_fee_omr: t.tourism, municipality_fee_omr: t.municipality, vat_omr: t.vat, total_omr: gross };
 }

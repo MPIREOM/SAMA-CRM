@@ -3,7 +3,7 @@ import { isValidPhoneNumber, parsePhoneNumberFromString } from "libphonenumber-j
 import { addDays, nightsBetween } from "@/lib/booking-engine/pricing";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { encodeParties, encodePicks, parseParties, parsePicks, type Party, type RoomPick } from "@/lib/booking-engine/groups";
-import { COUNTRY_CODES } from "@/lib/phone";
+import { COUNTRY_CODES, latinDigits } from "@/lib/phone";
 
 // Zod schemas shared by the guest site (client validation + server actions).
 // Nothing here is server-only so the booking form can reuse the same rules.
@@ -123,18 +123,19 @@ export function bookingFormHref(q: Pick<SearchQuery, "checkin" | "checkout">, ro
 // Guest details (nationality is asked at check-in, on the kiosk)
 // ---------------------------------------------------------------------------
 
-/** Combine a dialling code and a national number into E.164, or null. */
+/**
+ * Combine a dialling code and a national number into E.164, or null. The number
+ * may carry its country ("+964…", "00964…"), repeat the code picked beside it,
+ * or start with a trunk 0; in a few countries that 0 is part of the number.
+ */
 export function toE164(countryCode: string, national: string): string | null {
-  const digits = national
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/\D/g, "")
-    .replace(/^0+/, "");
+  const split = splitPhone(national, countryCode);
+  const digits = latinDigits(split.phone).replace(/\D/g, "");
   if (!digits) return null;
-  const candidate = `${countryCode}${digits}`;
-  if (!isValidPhoneNumber(candidate)) return null;
-  const parsed = parsePhoneNumberFromString(candidate);
-  return parsed?.format("E.164") ?? null;
+  const candidates = [`${split.countryCode}${digits}`, `${split.countryCode}${digits.replace(/^0+/, "")}`];
+  if (`+${digits}`.startsWith(split.countryCode)) candidates.push(`+${digits}`);
+  const valid = candidates.find((c) => isValidPhoneNumber(c));
+  return valid ? (parsePhoneNumberFromString(valid)?.format("E.164") ?? null) : null;
 }
 
 /**
@@ -142,7 +143,7 @@ export function toE164(countryCode: string, national: string): string | null {
  * country: move the code to its own field. Anything else stays as typed.
  */
 export function splitPhone(phone: string, countryCode: string): { countryCode: string; phone: string } {
-  const compact = phone.trim().replace(/^00/, "+").replace(/[^\d+]/g, "");
+  const compact = latinDigits(phone).replace(/[^\d+]/g, "").replace(/^00/, "+");
   if (!compact.startsWith("+")) return { countryCode, phone };
   const code = COUNTRY_CODES.map((c) => c.code)
     .sort((a, b) => b.length - a.length)
