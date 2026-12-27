@@ -51,7 +51,7 @@ export function UploadDemo({ today }: { today: string }) {
   });
   const [stays, setStays] = useState<SavedStay[]>([
     make("s1", "Omar Example", "118", addDays(today, -1), today, "+96890000011", "+96890000011"),
-    make("s2", "Clara Example", "240", addDays(today, -2), addDays(today, -1), "+4915100000012", "+4915100000012", "sent"),
+    make("s2", "Clara Example", "240", addDays(today, -2), addDays(today, -1), "+491510000012", "+491510000012", "sent"),
     make("s4", "Huda Example", "242", addDays(today, -2), addDays(today, -1), "+96890000021", "+96890000021", "sent"),
     make("s5", "Huda Example", "243", addDays(today, -2), addDays(today, -1), "+96890000021", "+96890000021", "skipped", "sent_with_group"),
     make("s6", "Ivan Example", "244", addDays(today, -2), addDays(today, -1), "+971500000022", "+971500000022", "sent", null, "no"),
