@@ -9,12 +9,13 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 import type { Contact, Message } from "@/lib/database.types";
 import {
   ConversationList,
   type Conversation,
 } from "@/components/inbox/conversation-list";
-import { ChatThread, type SendResult } from "@/components/inbox/chat-thread";
+import { ChatThread, type PhotoSendResult, type SendResult } from "@/components/inbox/chat-thread";
 import { GuestPanel } from "@/components/inbox/guest-panel";
 
 // Orchestrates the three-pane WhatsApp inbox: loads recent messages + their
@@ -263,6 +264,31 @@ export function InboxClient() {
     [activeId]
   );
 
+  // ---- Photo send ------------------------------------------------------------
+  // No temporary bubble: the photo stays in the composer until it has gone, so
+  // a failed send loses nothing.
+  const sendPhoto = useCallback(
+    async (photo: Blob, caption: string): Promise<PhotoSendResult> => {
+      if (!activeId) return "failed";
+      const form = new FormData();
+      form.set("contactId", activeId);
+      form.set("caption", caption);
+      form.set("photo", photo, "photo.jpg");
+      try {
+        const res = await fetch("/api/messages/send-photo", { method: "POST", body: form });
+        if (res.status === 422) return "window_closed";
+        if (!res.ok) return "failed";
+        const data = (await res.json().catch(() => null)) as { message?: Message | null } | null;
+        const real = data?.message;
+        if (real) setMessages((prev) => (prev.some((m) => m.id === real.id) ? prev : [...prev, real]));
+        return "sent";
+      } catch {
+        return "failed";
+      }
+    },
+    [activeId]
+  );
+
   // ---- Derived state ----------------------------------------------------------
   const conversations = useMemo<Conversation[]>(() => {
     const byContact = new Map<string, Message[]>();
@@ -298,6 +324,8 @@ export function InboxClient() {
     return messages.filter((m) => m.contact_id === activeId).sort(bySentAtAsc);
   }, [messages, activeId]);
 
+  // On a phone the list and the chat take turns: side by side, the chat had no
+  // room left for its buttons.
   return (
     <div className="flex h-[calc(100vh-6rem)] gap-4">
       <ConversationList
@@ -305,11 +333,15 @@ export function InboxClient() {
         activeId={activeId}
         onSelect={setActiveId}
         loading={loading}
+        className={cn("max-md:w-full", activeId && "max-md:hidden")}
       />
       <ChatThread
         contact={activeContact}
         messages={activeMessages}
         onSend={sendMessage}
+        onSendPhoto={sendPhoto}
+        onBack={() => setActiveId(null)}
+        className={activeId ? undefined : "max-md:hidden"}
       />
       <GuestPanel contact={activeContact} onContactChange={mergeContact} />
     </div>

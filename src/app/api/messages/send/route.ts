@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendWhatsAppText, sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { isWithin24h } from "@/lib/utils";
-import { getSettings } from "@/lib/bk/settings";
+import { logStaffReply, pauseAssistantAfterReply } from "@/lib/inbox/staff-reply";
 
 // Manual staff reply from the WhatsApp Inbox. Both roles may send.
 // Inside the 24h customer-service window → free-form text.
@@ -70,38 +70,10 @@ export async function POST(req: Request) {
       ]);
     }
 
-    // --- Log every attempt (admin client — inserts bypass RLS) --------------
+    // --- Log every attempt; a person has answered, so the assistant pauses ---
     const admin = createAdminClient();
-    const { data: message, error: logErr } = await admin
-      .from("messages")
-      .insert({
-        contact_id: contact.id,
-        direction: "outbound",
-        channel: "whatsapp",
-        status: result.ok ? "sent" : "failed",
-        body,
-        provider_msg_id: result.messageId,
-        sent_at: new Date().toISOString(),
-      })
-      .select("*")
-      .single();
-    if (logErr) {
-      console.error("Failed to log outbound message:", logErr);
-    }
-
-    // A person has answered: the assistant stays quiet on this conversation
-    // for a while (see src/lib/bot). Best effort — never fails the send.
-    if (result.ok) {
-      try {
-        const { bot } = await getSettings();
-        if (bot.enabled) {
-          const until = new Date(Date.now() + Math.max(1, bot.pause_hours) * 3600_000).toISOString();
-          await admin.from("contacts").update({ bot_paused_until: until }).eq("id", contact.id);
-        }
-      } catch (e) {
-        console.error("Could not pause the assistant:", e);
-      }
-    }
+    const message = await logStaffReply(admin, contact.id, body, result);
+    if (result.ok) await pauseAssistantAfterReply(admin, contact.id);
 
     if (!result.ok) {
       return NextResponse.json(
@@ -110,7 +82,7 @@ export async function POST(req: Request) {
       );
     }
 
-    return NextResponse.json({ ok: true, message: message ?? null });
+    return NextResponse.json({ ok: true, message });
   } catch (err) {
     console.error("POST /api/messages/send failed:", err);
     return NextResponse.json({ error: "server_error" }, { status: 500 });

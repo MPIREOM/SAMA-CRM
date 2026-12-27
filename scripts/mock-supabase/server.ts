@@ -2,7 +2,7 @@
 //   /rest/v1/<table>       PostgREST (see postgrest.ts)
 //   /rest/v1/rpc/<fn>      SQL functions mirrored in rpc.ts
 //   /auth/v1/*             GoTrue password login for the staff back-office
-//   /storage/v1/*          room-image uploads (accepted, not stored)
+//   /storage/v1/*          room-image uploads (accepted, not stored); chat photos are kept
 //   /__mock/reset          reseed (POST) — handy between e2e specs
 //
 // Run:  npx tsx scripts/mock-supabase/server.ts        (or `npm run mock:db`)
@@ -138,6 +138,9 @@ function headersOf(req: IncomingMessage): Record<string, string> {
 /** Files sent through a signed upload link: path in the bucket → what a listing reports. */
 const signedUploads = new Map<string, { size: number; mimetype: string }>();
 
+/** Files of the private bucket `chat-photos` (migration 0027): path → bytes. */
+const chatPhotos = new Map<string, Buffer>();
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
   const method = (req.method ?? "GET").toUpperCase();
@@ -187,6 +190,25 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       const q = (body ?? {}) as { prefix?: string; search?: string };
       const files = Array.from(signedUploads).filter(([p]) => p.startsWith(`${q.prefix}/`) && p.includes(q.search ?? ""));
       return sendJson(res, 200, files.map(([p, metadata]) => ({ name: p.slice(`${q.prefix}/`.length), id: randomUUID(), metadata })));
+    }
+    // Private chat photos: only the server writes and reads them; WhatsApp gets a signed link.
+    const photo = /^\/object\/(sign\/)?chat-photos\/(.+)$/.exec(sub);
+    if (photo) {
+      const [, sign, name] = photo;
+      const file = chatPhotos.get(name);
+      const isServer = caller(req).role === "service_role";
+      if (sign && method === "GET" ? url.searchParams.get("token") !== "mock-photo-token" : !isServer) {
+        return sendJson(res, 400, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" });
+      }
+      if (method === "POST" && !sign) {
+        chatPhotos.set(name, raw);
+        return sendJson(res, 200, { Key: `chat-photos/${name}`, Id: randomUUID() });
+      }
+      if (!file) return sendJson(res, 400, { statusCode: "404", error: "not_found", message: "Object not found" });
+      if (method === "POST") return sendJson(res, 200, { signedURL: `/object/sign/chat-photos/${name}?token=mock-photo-token` });
+      res.writeHead(200, { ...CORS, "content-type": "image/jpeg" });
+      res.end(file);
+      return;
     }
     const upload = /^\/object\/([^/]+)\/(.+)$/.exec(sub);
     if (upload && (method === "POST" || method === "PUT")) {

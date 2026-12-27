@@ -60,11 +60,13 @@ export function ConversationList({
   activeId,
   onSelect,
   loading,
+  className,
 }: {
   conversations: Conversation[];
   activeId: string | null;
   onSelect: (contactId: string) => void;
   loading: boolean;
+  className?: string;
 }) {
   const { lang } = useLang();
   const [search, setSearch] = useState("");
@@ -79,7 +81,7 @@ export function ConversationList({
   }, [conversations, search]);
 
   return (
-    <Card className="flex w-80 shrink-0 flex-col overflow-hidden">
+    <Card className={cn("flex w-80 shrink-0 flex-col overflow-hidden", className)}>
       {/* Header + search */}
       <div className="border-b border-maroon-100 px-4 pb-3 pt-4">
         <div className="mb-3 flex items-center justify-between gap-2">

@@ -86,11 +86,11 @@ export async function sendWhatsAppText(
 }
 
 /**
- * One picture with its caption — like free text, only inside the 24h window.
+ * One picture with its caption ("" = none) — like free text, only inside the 24h window.
  * WhatsApp downloads `link` itself: a public JPEG or PNG of at most 5 MB.
  */
 export async function sendWhatsAppImage(phone: string, link: string, caption: string): Promise<WaSendResult> {
-  return waPost(phone, { type: "image", image: { link, caption: caption.slice(0, 1024) } });
+  return waPost(phone, { type: "image", image: { link, ...(caption ? { caption: caption.slice(0, 1024) } : {}) } });
 }
 
 /**

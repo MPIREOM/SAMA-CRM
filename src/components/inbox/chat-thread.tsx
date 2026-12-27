@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Send } from "lucide-react";
+import { ArrowLeft, ImagePlus, Loader2, MessageCircle, Send, X } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { type Localized, type Strings } from "@/lib/i18n";
 import { cn, formatDateTime, isWithin24h, WHATSAPP_WINDOW_MS } from "@/lib/utils";
@@ -14,12 +14,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { ContactAvatar } from "@/components/inbox/conversation-list";
 import { SentPicture } from "@/components/inbox/sent-picture";
 import { parsePictureRecord } from "@/lib/bot/picture-record";
+import { CHAT_PHOTO_MAX_CAPTION, parseChatPhotoRecord } from "@/lib/inbox/chat-photo";
+import { preparePhoto } from "@/lib/inbox/prepare-photo";
 
 /** Outcome of a send attempt, produced by the inbox orchestrator. */
 export type SendResult = {
   ok: boolean;
   code: "sent" | "no_template" | "failed";
 };
+
+export type PhotoSendResult = "sent" | "window_closed" | "failed";
 
 const STR = {
   assistant: { en: "Assistant", ar: "المساعد الآلي" },
@@ -44,10 +48,39 @@ const STR = {
     ar: "لا توجد رسائل بعد — ابدأ المحادثة!",
   },
   composerPlaceholder: {
-    en: "Type a message… (Enter to send, Shift+Enter for a new line)",
-    ar: "اكتب رسالة… (Enter للإرسال، Shift+Enter لسطر جديد)",
+    en: "Type a message…",
+    ar: "اكتب رسالة…",
   },
+  composerHint: {
+    en: "Enter to send, Shift+Enter for a new line",
+    ar: "Enter للإرسال، Shift+Enter لسطر جديد",
+  },
+  back: { en: "Back to conversations", ar: "العودة إلى المحادثات" },
   send: { en: "Send", ar: "إرسال" },
+  addPhoto: { en: "Add a photo", ar: "إضافة صورة" },
+  removePhoto: { en: "Remove the photo", ar: "إزالة الصورة" },
+  photoReady: { en: "Photo ready to send", ar: "الصورة جاهزة للإرسال" },
+  photoSending: { en: "Sending the photo…", ar: "جارٍ إرسال الصورة…" },
+  captionPlaceholder: {
+    en: "Add a caption (optional)",
+    ar: "أضف تعليقاً (اختياري)",
+  },
+  photoWindowClosed: {
+    en: "WhatsApp only allows photos within 24 hours of the guest's last message. You can send one as soon as the guest writes again.",
+    ar: "يسمح واتساب بإرسال الصور خلال 24 ساعة فقط من آخر رسالة من الضيف. يمكنك إرسال صورة عندما يكتب الضيف مجدداً.",
+  },
+  photoUnreadable: {
+    en: "This file can't be opened as a photo. Try a JPG or PNG picture.",
+    ar: "تعذر فتح هذا الملف كصورة. جرّب صورة بصيغة JPG أو PNG.",
+  },
+  photoFailed: {
+    en: "The photo could not be sent. It is still here, so you can try again.",
+    ar: "تعذر إرسال الصورة. ما زالت هنا ويمكنك المحاولة مجدداً.",
+  },
+  captionTooLong: {
+    en: "A caption can have up to 1,024 characters. Shorten it, or send the text on its own.",
+    ar: "الحد الأقصى للتعليق 1024 حرفاً. اختصره أو أرسل النص وحده.",
+  },
   noTemplateNotice: {
     en: "The 24-hour window is closed and no approved Meta template is configured. Set WHATSAPP_REENGAGE_TEMPLATE to an approved template name to re-engage this guest.",
     ar: "نافذة الـ24 ساعة مغلقة ولا يوجد قالب معتمد من ميتا. اضبط WHATSAPP_REENGAGE_TEMPLATE باسم قالب معتمد لإعادة التواصل مع هذا الضيف.",
@@ -75,17 +108,31 @@ export function ChatThread({
   contact,
   messages,
   onSend,
+  onSendPhoto,
+  onBack,
+  className,
 }: {
   contact: Contact | null;
   /** Messages of the active contact, ascending by sent_at. */
   messages: Message[];
   onSend: (body: string) => Promise<SendResult>;
+  onSendPhoto: (photo: Blob, caption: string) => Promise<PhotoSendResult>;
+  /** Phones show the list or the chat; this returns to the list. */
+  onBack: () => void;
+  className?: string;
 }) {
   const { lang } = useLang();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<Localized | null>(null);
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Which guest is open now: work that finishes after a switch must not land
+  // in the next guest's composer.
+  const contactIdRef = useRef(contact?.id);
+  contactIdRef.current = contact?.id;
 
   // Re-render every minute so the 24h-window pill stays accurate.
   const [, setTick] = useState(0);
@@ -98,7 +145,15 @@ export function ChatThread({
   useEffect(() => {
     setText("");
     setNotice(null);
+    setPhoto(null);
+    setPreparing(false);
   }, [contact?.id]);
+
+  // Free the preview's memory once it is replaced, sent or removed.
+  useEffect(() => {
+    if (!photo) return;
+    return () => URL.revokeObjectURL(photo.url);
+  }, [photo]);
 
   // Auto-scroll to the newest message.
   useEffect(() => {
@@ -106,9 +161,47 @@ export function ChatThread({
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length, contact?.id]);
 
+  async function pickPhoto(file: File) {
+    const guest = contact?.id;
+    setNotice(null);
+    setPreparing(true);
+    let blob: Blob | null = null;
+    try {
+      blob = await preparePhoto(file);
+    } catch {
+      // Not a picture, or a format this browser cannot open: said below.
+    }
+    if (contactIdRef.current !== guest) return;
+    setPreparing(false);
+    if (blob) setPhoto({ blob, url: URL.createObjectURL(blob) });
+    else setNotice(STR.photoUnreadable);
+  }
+
+  async function handleSendPhoto(blob: Blob) {
+    const guest = contact?.id;
+    const caption = text.trim();
+    if (caption.length > CHAT_PHOTO_MAX_CAPTION) {
+      setNotice(STR.captionTooLong);
+      return;
+    }
+    setSending(true);
+    setNotice(null);
+    const result = await onSendPhoto(blob, caption);
+    setSending(false);
+    if (contactIdRef.current !== guest) return;
+    if (result === "sent") {
+      setPhoto(null);
+      setText("");
+    } else {
+      setNotice(result === "window_closed" ? STR.photoWindowClosed : STR.photoFailed);
+    }
+  }
+
   async function handleSend() {
+    if (sending || preparing || !contact) return;
+    if (photo) return handleSendPhoto(photo.blob);
     const body = text.trim();
-    if (!body || sending || !contact) return;
+    if (!body) return;
     setSending(true);
     setNotice(null);
     setText("");
@@ -124,7 +217,7 @@ export function ChatThread({
 
   if (!contact) {
     return (
-      <Card className="flex min-w-0 flex-1 flex-col items-center justify-center overflow-hidden">
+      <Card className={cn("flex min-w-0 flex-1 flex-col items-center justify-center overflow-hidden", className)}>
         <EmptyState
           icon={<MessageCircle className="h-8 w-8" />}
           title={STR.selectConversation[lang]}
@@ -138,9 +231,12 @@ export function ChatThread({
   const rows = Math.min(4, Math.max(1, text.split("\n").length));
 
   return (
-    <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <Card className={cn("flex min-w-0 flex-1 flex-col overflow-hidden", className)}>
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3 border-b border-maroon-100 px-4 py-3">
+        <Button type="button" variant="ghost" onClick={onBack} aria-label={STR.back[lang]} title={STR.back[lang]} className="-ms-2 w-10 shrink-0 px-0 md:hidden">
+          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
+        </Button>
         <ContactAvatar name={contact.name} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-maroon-900">
@@ -175,7 +271,7 @@ export function ChatThread({
               const outbound = m.direction === "outbound";
               const status = m.status ?? "";
               const statusLabel = STATUS_LABELS[status];
-              const picture = outbound && m.sent_by === "bot" ? parsePictureRecord(m.body) : null;
+              const picture = outbound && (m.sent_by === "bot" || parseChatPhotoRecord(m.body)) ? parsePictureRecord(m.body) : null;
               return (
                 <div
                   key={m.id}
@@ -240,6 +336,26 @@ export function ChatThread({
             {notice[lang]}
           </div>
         )}
+        {photo && (
+          <div className="mb-2 flex items-center gap-3 rounded-lg border border-maroon-100 bg-maroon-50/50 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo.url} alt="" className="h-16 w-16 shrink-0 rounded-md object-cover" />
+            <p className="min-w-0 flex-1 text-xs font-semibold text-maroon-700" aria-live="polite">
+              {sending ? STR.photoSending[lang] : STR.photoReady[lang]}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setPhoto(null)}
+              disabled={sending}
+              aria-label={STR.removePhoto[lang]}
+              title={STR.removePhoto[lang]}
+              className="w-10 shrink-0 px-0"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -247,6 +363,29 @@ export function ChatThread({
           }}
           className="flex items-end gap-2"
         >
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            data-testid="photo-input"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = ""; // the same file can be picked again
+              if (file) void pickPhoto(file);
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => (windowOpen ? fileRef.current?.click() : setNotice(STR.photoWindowClosed))}
+            disabled={sending || preparing}
+            aria-label={STR.addPhoto[lang]}
+            title={STR.addPhoto[lang]}
+            className={cn("w-10 shrink-0 px-0", !windowOpen && "opacity-50")}
+          >
+            {preparing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+          </Button>
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -257,13 +396,14 @@ export function ChatThread({
               }
             }}
             rows={rows}
-            placeholder={STR.composerPlaceholder[lang]}
+            placeholder={(photo ? STR.captionPlaceholder : STR.composerPlaceholder)[lang]}
+            title={STR.composerHint[lang]}
             className="resize-none"
             disabled={sending}
           />
           <Button
             type="submit"
-            disabled={!text.trim() || sending}
+            disabled={(!text.trim() && !photo) || sending || preparing}
             loading={sending}
             aria-label={STR.send[lang]}
             className="shrink-0"

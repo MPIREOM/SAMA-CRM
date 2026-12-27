@@ -22,6 +22,7 @@ import type { Booking, Contact, Message } from "@/lib/database.types";
 import { sourceLabel, statusLabel } from "@/components/bookings/booking-shared";
 import { Badge, marketVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { parsePictureRecord } from "@/lib/bot/picture-record";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -47,6 +48,7 @@ const STR = {
   totalNights: { en: "nights in total", ar: "ليلة إجمالًا" },
   messagesTitle: { en: "Recent messages", ar: "أحدث الرسائل" },
   noMessages: { en: "No messages yet", ar: "لا توجد رسائل بعد" },
+  picture: { en: "Picture", ar: "صورة" },
   openInInbox: { en: "Open in inbox", ar: "فتح في المحادثات" },
   addTagPlaceholder: { en: "New tag…", ar: "وسم جديد…" },
   noTags: { en: "No tags yet", ar: "لا توجد وسوم بعد" },
@@ -407,6 +409,7 @@ export default function ContactDetailPage() {
                 <ul className="divide-y divide-maroon-100">
                   {messages.map((m) => {
                     const inbound = m.direction === "in" || m.direction === "inbound";
+                    const picture = inbound ? null : parsePictureRecord(m.body);
                     return (
                       <li key={m.id} className="flex items-start gap-3 px-5 py-3">
                         <span
@@ -437,7 +440,7 @@ export default function ContactDetailPage() {
                             )}
                           </div>
                           <p dir="auto" className="mt-1 line-clamp-2 text-sm text-maroon-700">
-                            {m.body || "—"}
+                            {picture ? `[${STR.picture[lang]}] ${picture.caption}` : m.body || "—"}
                           </p>
                         </div>
                       </li>

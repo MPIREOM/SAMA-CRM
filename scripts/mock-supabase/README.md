@@ -34,6 +34,7 @@ and `desk@sama.test` / `Desk1234!` (reservation_desk).
 | `POST /auth/v1/token?grant_type=password\|refresh_token`, `GET /auth/v1/user`, `POST /auth/v1/logout`, `/auth/v1/admin/users*` | HS256 JWTs (payload has `sub`, `email`, `role: authenticated`, `exp`); `admin/users` POST applies the `handle_new_user()` rule. |
 | `POST /storage/v1/object/bk-room-images/*` | Returns `{Key, Id}`; nothing is stored. `GET /storage/v1/object/public/**` → 404. |
 | `POST` + `PUT /storage/v1/object/upload/sign/**`, `POST /storage/v1/object/list/*` | Signed upload link for the hero videos. Only the name and size are kept, for the listing. |
+| `POST` + `GET /storage/v1/object/chat-photos/**`, `/object/sign/chat-photos/**` | Photos staff send from the inbox (private bucket, migration 0027): kept in memory, service role only, or anyone holding the signed link. |
 | `POST /__mock/reset` | Reseed (bookings, contacts, blocks, audit gone; settings and rooms back to the seed). `GET /__mock/health`. |
 
 Seed = migration 0006 exactly (six room types with deterministic ids
