@@ -45,13 +45,13 @@ describe("booking draft for several rooms", () => {
     expect(loadBookingDraft(["city", "mountain", "city"])).toMatchObject({ beds: ["twin", "king", ""], addons: { breakfast: { without: [0] } } });
   });
 
-  it("an extra bed stays in its room: not in one added later, and gone with the room that had it", () => {
-    const withBed = (slugs: string[], without: number[]) => saveBookingDraft(slugs, { ...contact, beds: [] }, { "extra-bed": { quantity: 1, note: "", without } });
-    withBed(["family"], []);
-    expect(loadBookingDraft(["family", "chalet"])?.addons["extra-bed"]).toMatchObject({ quantity: 1, without: [1] });
-    withBed(["family", "chalet"], [1]);
+  it("extra beds stay in their room: none in one added later, and gone with the room that had them", () => {
+    const withBeds = (slugs: string[], counts: number[]) => saveBookingDraft(slugs, { ...contact, beds: [] }, { "extra-bed": { quantity: counts.reduce((s, c) => s + c, 0), note: "", counts } });
+    withBeds(["family"], [2]);
+    expect(loadBookingDraft(["family", "chalet"])?.addons["extra-bed"]).toMatchObject({ quantity: 2, counts: [2, 0] });
+    withBeds(["family", "chalet"], [2, 1]);
     takeOutOfDraft(["family", "chalet"], 0);
-    expect(loadBookingDraft(["chalet"])?.addons["extra-bed"].quantity).toBe(0);
+    expect(loadBookingDraft(["chalet"])?.addons["extra-bed"]).toMatchObject({ quantity: 1, counts: [1] });
   });
 
   it("uses the newest choices, not older ones kept for the same rooms", () => {

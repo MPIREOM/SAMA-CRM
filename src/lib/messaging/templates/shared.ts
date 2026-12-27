@@ -3,6 +3,7 @@ import { asBedType, bedLabel } from "@/lib/booking-engine/beds";
 import { formatLongDate } from "@/lib/booking-engine/dates";
 import { formatOmr, nightsBetween, roundOmr } from "@/lib/booking-engine/pricing";
 import { countedRooms, groupRef, roomsOf } from "@/lib/booking-engine/groups";
+import { EXTRA_BED_SLUG } from "@/lib/booking-engine/extra-bed";
 import { TRANSFER_DOWN_SLUG, TRANSFER_NOT_INCLUDED, TRANSFER_UP_SLUG, TRANSFER_WAY_NAMES, addonNameOf, joinTransfers } from "@/lib/booking-engine/transfers";
 import type { BookingAddonWithAddon, BookingWithRelations } from "@/lib/bk/bookings";
 import type { Locale, TemplateContext } from "../types";
@@ -189,19 +190,22 @@ export interface AddonLine {
   nights: number;
   /** How many rooms have it; 0 in a booking of one room. */
   rooms: number;
+  /** Extra beds in a booking of several rooms: the room they go to, as each has its own number. */
+  roomNo?: number;
   total: number;
 }
 
 export function addonLines(rooms: BookingWithRelations[], keep: (row: BookingAddonWithAddon) => boolean = (r) => r.status !== "cancelled"): AddonLine[] {
   const lines = new Map<string, AddonLine>();
-  for (const b of rooms) {
+  for (const [i, b] of Array.from(rooms.entries())) {
     const nights = b.nights && b.nights > 0 ? b.nights : nightsBetween(b.check_in, b.check_out);
     for (const row of (b.addons ?? []).filter(keep)) {
-      const nightly = row.addon?.unit === "per_night";
+      const bed = row.addon?.slug === EXTRA_BED_SLUG;
+      const nightly = row.addon?.unit === "per_night" && !bed;
       const key = nightly ? [row.addon_id, row.quantity, row.status, row.taxable, nights, row.note ?? ""].join("|") : row.id;
       const seen = lines.get(key);
       if (seen) lines.set(key, { ...seen, rooms: seen.rooms + 1, total: roundOmr(seen.total + Number(row.total_omr)) });
-      else lines.set(key, { row, nights, rooms: rooms.length > 1 && nightly ? 1 : 0, total: Number(row.total_omr) });
+      else lines.set(key, { row, nights, rooms: rooms.length > 1 && nightly ? 1 : 0, ...(bed && rooms.length > 1 ? { roomNo: Number(b.group_no ?? i + 1) } : {}), total: Number(row.total_omr) });
     }
   }
   return joinTransfers(
@@ -227,11 +231,12 @@ export function addonName(row: BookingAddonWithAddon, locale: Locale): string {
 }
 
 /** "APEX Zipline × 2"; per-night lines (meals) name the nights instead: "Breakfast · 2 nights", "Breakfast · 3 rooms, 2 nights". */
-export function addonQuantityLabel({ row, back, nights, rooms }: Omit<AddonLine, "total">, locale: Locale): string {
+export function addonQuantityLabel({ row, back, nights, rooms, roomNo }: Omit<AddonLine, "total">, locale: Locale): string {
   const name = back ? TRANSFER_WAY_NAMES.both[locale] : addonName(row, locale);
   const qty = Number(row.quantity);
   const counted = `${name} × ${qty}`;
-  return row.addon?.unit === "per_night" ? `${qty > 1 ? counted : name} · ${rooms > 0 ? `${roomsLabel(rooms, locale)}${pick(locale, { en: ", ", ar: "، " })}` : ""}${nightsLabel(nights, locale)}` : counted;
+  const where = roomNo ? `${pick(locale, { en: "Room", ar: "الغرفة" })} ${roomNo}` : rooms > 0 ? roomsLabel(rooms, locale) : "";
+  return row.addon?.unit === "per_night" ? `${qty > 1 ? counted : name} · ${where ? `${where}${pick(locale, { en: ", ", ar: "، " })}` : ""}${nightsLabel(nights, locale)}` : counted;
 }
 
 /** The quantity label (+ " — note" when the guest left one). */
@@ -295,6 +300,15 @@ export function carLine(ctx: TemplateContext, locale: Locale): string {
       return qty > 1 ? `${qty} × ${name}` : name;
     })
     .join(" + ");
+}
+
+/** Extra beds in the WhatsApp confirmation, behind the room: "Extra bed", "2 × Extra bed" for all rooms together. */
+export function extraBedLine(ctx: TemplateContext, locale: Locale): string {
+  const beds = bookingAddons(ctx).filter((a) => a.addon?.slug === EXTRA_BED_SLUG);
+  if (beds.length === 0) return "";
+  const count = beds.reduce((s, a) => s + Number(a.quantity), 0);
+  const name = addonName(beds[0], locale);
+  return count > 1 ? `${count} × ${name}` : name;
 }
 
 /** The pickup line used by the confirmation and pre-arrival emails; a car up alone says that the way back isn't booked. */

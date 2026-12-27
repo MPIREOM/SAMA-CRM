@@ -54,7 +54,7 @@ export default async function PoliciesPage({ params }: { params: { locale: strin
   const sections = [
     { key: "times", title: t("checkTimesTitle"), body: t("checkTimesBody", { checkIn: times.check_in, checkOut: times.check_out }) },
     { key: "cancellation", title: t("cancellationTitle"), body: locale === "ar" ? cancellation.policy_ar : cancellation.policy_en },
-    { key: "children", title: t("childrenTitle"), body: t(bed.bookable ? "childrenBodyBook" : "childrenBody", { age: n(booking.child_free_under), price: formatRate(bed.price) }) },
+    { key: "children", title: t("childrenTitle"), body: t(bed.bookable ? "childrenBodyBook" : "childrenBody", { age: n(booking.child_free_under), max: bed.max, maxN: n(bed.max), price: formatRate(bed.price) }) },
     { key: "pets", title: t("petsTitle"), body: t("petsBody") },
     { key: "smoking", title: t("smokingTitle"), body: t("smokingBody") },
     { key: "payment", title: t("paymentTitle"), body: t("paymentBody") },

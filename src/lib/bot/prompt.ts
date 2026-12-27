@@ -38,7 +38,8 @@ const UNIT_LABEL: Record<string, string> = {
 };
 
 /** Meals are priced per room, so their nightly price must not read as per person. */
-function unitLabel(a: Pick<BkAddon, "kind" | "unit">): string {
+function unitLabel(a: Pick<BkAddon, "slug" | "kind" | "unit">): string {
+  if (a.slug === EXTRA_BED_SLUG && a.unit === "per_night") return "per bed, per night";
   if (a.kind === "meal" && a.unit === "per_night") return "per room, per night";
   return UNIT_LABEL[a.unit] ?? a.unit;
 }
@@ -165,8 +166,7 @@ ${extra ? `\n# More facts from the hotel team\n${extra}\n` : ""}`;
 function extraBedLine(k: BotKnowledge): string {
   const bed = extraBedOf(k.addons, k.settings.booking.extra_bed_omr);
   if (!bed.bookable) return `An extra bed costs OMR ${bed.price} per night, on request and subject to availability — hand over to arrange one.`;
-  const most = k.addons.find((a) => a.slug === EXTRA_BED_SLUG)?.max_quantity ?? 1;
-  return `An extra bed costs OMR ${bed.price} per night, before taxes and fees. The guest adds it to any room in the online booking form, under "Meals and extras", at most ${most} per room; the totals from your tools do not include it. It does not raise the number of guests a room takes. To add one to a booking already made, hand over.`;
+  return `An extra bed costs OMR ${bed.price} per bed, per night, before taxes and fees. The guest adds it to any room in the online booking form, under "Meals and extras", at most ${bed.max} per room; the totals from your tools do not include it. Extra beds do not raise the number of guests a room takes. To add one to a booking already made, hand over.`;
 }
 
 /** One car is one drive: said with the price of both, so nobody books half a trip by mistake. */

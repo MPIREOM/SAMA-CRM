@@ -10,6 +10,7 @@ import {
   taxedAddonItemRows,
   bookingSummaryRows,
   contactsBlock,
+  extraBedLine,
   emailFooter,
   firstName,
   friendlyTime,
@@ -40,8 +41,8 @@ export function confirmationParams(ctx: TemplateContext, locale: Locale): string
   return [
     guestName(ctx),
     cleanParam(groupRef(b)),
-    // One plain line: "Deluxe Room, Mountain & Sunset View, Twin beds", and the car if one is booked.
-    [roomNameWithBeds(ctx, locale).replace(/\s+[—·]\s+/g, pick(locale, { en: ", ", ar: "، " })), carLine(ctx, locale)].filter(Boolean).join(" + "),
+    // One plain line: "Deluxe Room, Mountain & Sunset View, Twin beds", and the extra bed and the car if booked.
+    [roomNameWithBeds(ctx, locale).replace(/\s+[—·]\s+/g, pick(locale, { en: ", ", ar: "، " })), extraBedLine(ctx, locale), carLine(ctx, locale)].filter(Boolean).join(" + "),
     longDate(b.check_in, locale),
     longDate(b.check_out, locale),
     String(nightsOf(ctx)),

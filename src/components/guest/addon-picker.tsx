@@ -15,34 +15,39 @@ import { ADDON_NOTE_MAX } from "./schemas";
 // quantity stepper and, once something is selected, a short note field
 // (preferred day, arrival time …). The parent owns the state, re-quotes on
 // change and sends the selection. With several rooms a meal is added to every
-// room and an extra bed to the first; the numbers under it change that room by room. The 4WD car is one row
+// room; the numbers under it take single rooms out again. Extra beds are counted room by room. The 4WD car is one row
 // for its two add-ons: one way up, one way down or both ways, each with its price.
 
 export interface AddonChoice {
   quantity: number;
   note: string;
-  /** Rooms (from 0) that go without this meal or bed; only for bookings of several rooms. */
+  /** Rooms (from 0) that go without this meal; only for bookings of several rooms. */
   without?: number[];
+  /** Extra beds of each room, in order; `quantity` is then their sum. */
+  counts?: number[];
 }
 
-/** The rooms that get this extra: a meal or an extra bed every room but those taken out, anything else the first room, for the whole booking. */
+/** The rooms that get this extra: a meal every room but those taken out, anything else the first room, for the whole booking. */
 export function roomsWith(addon: Pick<LocalizedAddon, "kind" | "unit">, choice: AddonChoice | undefined, roomCount: number): number[] {
   if (!choice || choice.quantity <= 0) return [];
   if (!isPerRoom(addon)) return [0];
   return Array.from({ length: roomCount }, (_, i) => i).filter((i) => !choice.without?.includes(i));
 }
 
-/** Where an extra starts when it is added: a meal in every room, a bed in the first, as few groups need one in each. */
-export function firstWithout(slug: string, roomCount: number): number[] {
-  return slug === EXTRA_BED_SLUG ? Array.from({ length: roomCount - 1 }, (_, i) => i + 1) : [];
+/** How many of this extra room `room` (from 0) gets: what is priced and booked for it. */
+export function quantityIn(addon: Pick<LocalizedAddon, "slug" | "kind" | "unit">, choice: AddonChoice | undefined, room: number, roomCount: number): number {
+  if (addon.slug === EXTRA_BED_SLUG) return choice?.counts?.[room] ?? 0;
+  return roomsWith(addon, choice, roomCount).includes(room) ? (choice?.quantity ?? 0) : 0;
 }
+
+export const countsChoice = (choice: AddonChoice, counts: number[]): AddonChoice => ({ ...choice, counts, quantity: counts.reduce((s, c) => s + c, 0) });
 
 export type AddonSelectionMap = Record<string, AddonChoice>;
 
 export function AddonPicker({
   addons,
   nights,
-  roomCount = 1,
+  roomNames,
   selection,
   onChange,
   errors,
@@ -50,7 +55,8 @@ export function AddonPicker({
   addons: LocalizedAddon[];
   /** Length of the stay: per-night add-ons (meals, extra bed) are charged for every night. */
   nights: number;
-  roomCount?: number;
+  /** The rooms of the booking, in order. */
+  roomNames: string[];
   selection: AddonSelectionMap;
   onChange: (slug: string, choice: AddonChoice) => void;
   errors?: Record<string, string>;
@@ -60,6 +66,7 @@ export function AddonPicker({
   const tr = useTranslations("booking");
   const locale = useLocale();
   const uid = useId();
+  const roomCount = roomNames.length;
   if (addons.length === 0) return null;
   const up = addons.find((a) => a.slug === TRANSFER_UP_SLUG);
   const down = addons.find((a) => a.slug === TRANSFER_DOWN_SLUG);
@@ -74,14 +81,16 @@ export function AddonPicker({
             return addon === addons.find((a) => transferWay(a.slug)) ? <CarRow key="car" up={up} down={down} selection={selection} onChange={onChange} errors={errors} /> : null;
           }
           const choice = selection[addon.slug] ?? { quantity: 0, note: "" };
+          const bed = addon.slug === EXTRA_BED_SLUG;
+          const setBeds = (room: number, count: number) => onChange(addon.slug, countsChoice(choice, roomNames.map((_, i) => (i === room ? count : quantityIn(addon, choice, i, roomCount)))));
           const selected = choice.quantity > 0;
           const noteId = `${uid}-${addon.slug}-note`;
           const qtyId = `${uid}-${addon.slug}-qty`;
           const noteError = errors?.[addon.slug];
           const perNight = addon.unit === "per_night";
-          const perRoom = isPerRoom(addon) && roomCount > 1;
+          const perRoom = isPerRoom(addon) && !bed && roomCount > 1;
           const inRooms = roomsWith(addon, choice, roomCount);
-          const times = perRoom ? (selected ? inRooms.length : roomCount - firstWithout(addon.slug, roomCount).length) : 1;
+          const times = perRoom ? (selected ? inRooms.length : roomCount) : 1;
           const nightsText = tc("nights", { count: nights, n: n(nights) });
           const roomsText = perRoom ? `${tc("rooms", { count: times, n: n(times) })}${locale === "ar" ? "،" : ","} ` : "";
           const lineTotal = formatRate(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1) * times);
@@ -90,8 +99,8 @@ export function AddonPicker({
             // The last room taken out takes the extra out.
             onChange(addon.slug, without.length >= roomCount ? { ...choice, quantity: 0, without: [] } : { ...choice, without });
           };
-          // One per room (a meal plan, an extra bed): a single add / added button instead of a 0–1 stepper.
-          const single = addon.maxQuantity === 1;
+          // One per room (a meal plan): a single add / added button instead of a 0–1 stepper.
+          const single = addon.maxQuantity === 1 && !bed;
           return (
             <li key={addon.slug} className="relative border-t border-ink-line py-6">
               {/* A gold bar draws in the margin once something is picked; the row itself never reflows. */}
@@ -114,7 +123,7 @@ export function AddonPicker({
                     </p>
                     <p className="shrink-0 whitespace-nowrap">
                       <span className="g-price text-lg">{tc("omrAmount", { amount: formatRate(addon.price) })}</span>{" "}
-                      <span className="g-small">{t(`unit.${addonUnitKey(addon.unit, addon.kind)}`)}</span>
+                      <span className="g-small">{t(`unit.${addonUnitKey(addon.unit, addon.kind, addon.slug)}`)}</span>
                       {addon.taxable && <span className="g-small block text-start">{t("beforeTaxes")}</span>}
                     </p>
                   </div>
@@ -124,7 +133,7 @@ export function AddonPicker({
                     <p className="g-small" aria-live="polite">
                       {perNight && (single || selected) ? (
                         <span className={cn("tabular-nums", selected && "text-ink")}>
-                          {t("lineTotalNights", { nights: `${roomsText}${choice.quantity > 1 ? `${n(choice.quantity)} × ${nightsText}` : nightsText}`, amount: lineTotal })}
+                          {t("lineTotalNights", { nights: bed ? t("bedsNights", { count: choice.quantity, n: n(choice.quantity), nights: nightsText }) : `${roomsText}${choice.quantity > 1 ? `${n(choice.quantity)} × ${nightsText}` : nightsText}`, amount: lineTotal })}
                         </span>
                       ) : selected ? (
                         <span className="text-ink tabular-nums">
@@ -139,24 +148,48 @@ export function AddonPicker({
                         type="button"
                         aria-pressed={selected}
                         aria-label={t("toggle", { name: addon.name })}
-                        onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1, without: selected ? [] : firstWithout(addon.slug, roomCount) })}
+                        onClick={() => onChange(addon.slug, { ...choice, quantity: selected ? 0 : 1, without: [] })}
                         className="g-toggle"
                       >
                         {selected ? <Check className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" /> : <Plus className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />}
                         {selected ? t("added") : t("add")}
                       </button>
-                    ) : (
+                    ) : bed && roomCount > 1 ? null : (
                       <Stepper
                         id={qtyId}
                         labelledBy={`${uid}-${addon.slug}-name`}
                         value={choice.quantity}
                         min={0}
                         max={addon.maxQuantity}
-                        onChange={(quantity) => onChange(addon.slug, { ...choice, quantity })}
+                        onChange={(quantity) => (bed ? setBeds(0, quantity) : onChange(addon.slug, { ...choice, quantity }))}
                         labels={{ less: t("decrease", { name: addon.name }), more: t("increase", { name: addon.name }), value: t("quantityLabel", { name: addon.name }) }}
                       />
                     )}
                   </div>
+
+                  {bed && roomCount > 1 && (
+                    <ul className="mt-3 space-y-3">
+                      {roomNames.map((name, i) => {
+                        const room = tr("roomNo", { n: n(i + 1) });
+                        const forRoom = `${addon.name}, ${room}`;
+                        return (
+                          <li key={i} className="flex items-center justify-between gap-4">
+                            <p className="min-w-0 text-sm text-ink">
+                              <span className="font-semibold">{room}</span>
+                              <span className="g-small block">{name}</span>
+                            </p>
+                            <Stepper
+                              value={quantityIn(addon, choice, i, roomCount)}
+                              min={0}
+                              max={addon.maxQuantity}
+                              onChange={(count) => setBeds(i, count)}
+                              labels={{ less: t("decrease", { name: forRoom }), more: t("increase", { name: forRoom }), value: t("quantityLabel", { name: forRoom }) }}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
 
                   {perRoom && selected && (
                     <div className="g-enter mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={tr("mealRooms", { name: addon.name })}>
