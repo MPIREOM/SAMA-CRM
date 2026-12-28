@@ -26,6 +26,10 @@ export async function GoogleRating({ className }: { className?: string }) {
       <span className="g-price text-2xl leading-none" aria-hidden="true">
         {rating}
       </span>
+      {/* Search engines read the text without the gaps: this keeps 4.4 and 932 apart. */}
+      <span className="sr-only" aria-hidden="true">
+        {" / 5 · "}
+      </span>
       <span className="relative inline-flex" dir="ltr" aria-hidden="true">
         {stars.map((i) => (
           <Star key={i} className="h-4 w-4 shrink-0 fill-ink/15 text-transparent" />

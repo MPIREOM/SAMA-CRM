@@ -49,7 +49,7 @@ export default async function PoliciesPage({ params }: { params: { locale: strin
   }
   const omr = (value: number) => tc("omrAmount", { amount: formatRate(value) });
   const maxGuests = typeof transfer?.details.max_guests_per_car === "number" ? transfer.details.max_guests_per_car : 4;
-  const maxWeight = typeof apex?.details.max_weight_kg === "number" ? apex.details.max_weight_kg : 120;
+  const maxWeight = typeof apex?.details.max_weight_kg === "number" ? apex.details.max_weight_kg : 100;
 
   const sections = [
     { key: "times", title: t("checkTimesTitle"), body: t("checkTimesBody", { checkIn: times.check_in, checkOut: times.check_out }) },

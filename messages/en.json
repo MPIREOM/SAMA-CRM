@@ -2,8 +2,8 @@
   "meta": {
     "siteName": "Sama Hotel",
     "siteTitle": "Sama Hotel — Jabal Al Akhdar, Oman",
-    "siteDescription": "Book direct with Sama Hotel, a mountain resort at 2,000 m in Saih Qatanah, Jabal Al Akhdar, Oman. No prepayment — you pay at the hotel.",
-    "homeTitle": "Jabal Al Akhdar mountain resort — book direct",
+    "siteDescription": "Book direct with Sama Hotel, a mountain hotel at 2,000 m in Saih Qatanah, Jabal Al Akhdar, Oman. No prepayment — you pay at the hotel.",
+    "homeTitle": "Jabal Al Akhdar mountain hotel — book direct",
     "roomsTitle": "Rooms, suites & chalets",
     "roomsDescription": "Deluxe rooms, family rooms and suites at Sama Hotel, Jabal Al Akhdar, facing the canyon or Saih Qatanah, and chalets beside the pool. Book direct and pay at the hotel.",
     "roomDescription": "{name} at Sama Hotel, Jabal Al Akhdar. {tagline} From OMR {price} per night — book direct and pay at the hotel.",
@@ -68,8 +68,8 @@
     "locationEyebrow": "Getting here",
     "locationTitle": "About two hours from Muscat",
     "locationBody": "Take the road through Nizwa and Birkat Al Mouz, then climb. The last stretch, with the canyon opening beside you, is the best part of the drive.",
-    "fourWdTitle": "A 4WD is required past the checkpoint",
-    "fourWdBody": "The police checkpoint at Birkat Al Mouz does not allow two-wheel-drive cars up the mountain. Without a 4WD, park at the checkpoint and let us bring you up.",
+    "fourWdTitle": "You need a 4WD or an electric car past the checkpoint",
+    "fourWdBody": "The police checkpoint at Birkat Al Mouz lets only 4WD and electric cars up the mountain. Charge an electric car well before the climb. Without either, park at the checkpoint and let us bring you up.",
     "fuelTip": "Fill up in Nizwa or Birkat Al Mouz before the climb. There is also a petrol station on top of the mountain, near the hotel.",
     "openMaps": "Open in Google Maps",
     "stickyCta": "Check availability",
@@ -347,8 +347,8 @@
     "next1": "You will receive a confirmation by email and WhatsApp within a few minutes.",
     "next2": "Three days before arrival we will send a short pre-arrival guide with directions and tips.",
     "next3": "Pay at the hotel by cash or card when you check in. Nothing has been charged.",
-    "fourWdTitle": "A reminder: 4WD only past the checkpoint",
-    "fourWdBody": "The Birkat Al Mouz checkpoint does not let two-wheel-drive cars up the mountain. No 4WD? Park at the checkpoint and message us in advance for a transfer.",
+    "fourWdTitle": "A reminder: 4WD or electric cars only past the checkpoint",
+    "fourWdBody": "The Birkat Al Mouz checkpoint lets only 4WD and electric cars up the mountain. Charge an electric car well before the climb. No 4WD or electric car? Park at the checkpoint and message us in advance for a transfer.",
     "transferLink": "How our 4WD transfer works",
     "transferBookedTitle": "Your 4WD pickup is booked",
     "transferBookedBody": "Your 4WD pickup at the Birkat Al Mouz checkpoint is booked — we will confirm the time on WhatsApp. Park at the checkpoint car park and message us when you arrive; the drive up takes about 30 minutes.",
@@ -467,7 +467,7 @@
     "taxesTitle": "Taxes & fees",
     "taxesBody": "Prices are shown per night before taxes. A service charge of {service}%, a tourism fee of {tourism}%{municipality, select, none {} other {, a municipality fee of {municipality}%}} and VAT of {vat}% are added as separate lines on your quote and on your bill.",
     "fourWdTitle": "Getting up the mountain",
-    "fourWdBody": "A 4WD vehicle is required by the police checkpoint at Birkat Al Mouz. Guests without a 4WD can park at the checkpoint car park and book our 4WD transfer with their room — see Transfers & activities below."
+    "fourWdBody": "The police checkpoint at Birkat Al Mouz lets only 4WD and electric cars up. Charge an electric car well before the climb, because the road is long and steep. Other guests can park at the checkpoint car park and book our 4WD transfer with their room — see Transfers & activities below."
   },
   "addons": {
     "pickerTitle": "Add to your stay",
@@ -521,7 +521,7 @@
       "done": "Done",
       "cancelled": "Cancelled"
     },
-    "transferUpInstruction": "Park at the Birkat Al Mouz checkpoint car park — 2WD cars are not allowed past the checkpoint. Our 4WD collects you there and drives you up to the hotel (about 30 minutes).",
+    "transferUpInstruction": "Park at the Birkat Al Mouz checkpoint car park — only 4WD and electric cars are allowed past the checkpoint. Our 4WD collects you there and drives you up to the hotel (about 30 minutes).",
     "transferDownInstruction": "On your check-out day our 4WD takes you and your luggage back down to your car at the checkpoint car park.",
     "homeEyebrow": "Add to your stay",
     "homeTitle": "Two things worth booking with your room",
@@ -531,14 +531,14 @@
     "apexCardBody": "310 m over the canyon at up to 80 km/h — the launch platform is inside the hotel.",
     "apexCardCta": "About the zipline",
     "transferCardTitle": "4WD transfers",
-    "transferCardBody": "No 4WD? Park at the Birkat Al Mouz checkpoint and our 4WD brings you up — and back down after check-out.",
+    "transferCardBody": "No 4WD or electric car? Park at the Birkat Al Mouz checkpoint and our 4WD brings you up — and back down after check-out.",
     "transferCardCta": "How transfers work",
     "transferTeaser": "Book our 4WD transfer with your room — per car, up to 4 guests.",
     "transferTeaserPriced": "Book our 4WD transfer with your room — {price} per car each way, up to 4 guests.",
     "transferTeaserLink": "Transfer details",
     "policy": {
       "title": "Transfers & activities",
-      "checkpoint": "Two-wheel-drive cars are not allowed past the Birkat Al Mouz police checkpoint. Guests without a 4WD park at the checkpoint car park; the drive up to the hotel takes about 30 minutes.",
+      "checkpoint": "Only 4WD and electric cars are allowed past the Birkat Al Mouz police checkpoint. Guests without either park at the checkpoint car park; the drive up to the hotel takes about 30 minutes.",
       "transfer": "Our 4WD transfer is priced per car (up to {guests} guests) each way — up from the checkpoint on arrival and back down after check-out. Add it when you book and tell us your expected arrival time.",
       "transferPriced": "Our 4WD transfer costs {price} per car (up to {guests} guests) each way — up from the checkpoint on arrival and back down after check-out. Add it when you book and tell us your expected arrival time.",
       "apex": "APEX Zipline rides are booked at www.apexzipline.com. Maximum rider weight is {kg} kg; children ride with a guardian's consent; closed-toe shoes are required and rides depend on the weather.",
@@ -728,7 +728,7 @@
       "confirm": "You confirm in writing and we book your group in."
     },
     "roadTitle": "Getting your group here",
-    "roadBody": "Only 4WD cars may go up past the police checkpoint at Birkat Al Mouz. If your group comes by bus or without a 4WD, tell us in your request and we will talk through cars from the checkpoint.",
+    "roadBody": "Only 4WD and electric cars may go up past the police checkpoint at Birkat Al Mouz. Electric cars should be charged well before the climb. If your group comes by bus or in other cars, tell us in your request and we will talk through cars from the checkpoint.",
     "times": "Check-in is from {checkIn} and check-out is by {checkOut}.",
     "form": {
       "eyebrow": "Your request",
