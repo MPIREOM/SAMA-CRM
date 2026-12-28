@@ -16,6 +16,7 @@ import { RoomCard } from "@/components/guest/room-card";
 import { StickyCta } from "@/components/guest/sticky-cta";
 import { JsonLd } from "@/components/guest/json-ld";
 import { getSiteContent, safePublicSettings, siteUrl } from "@/components/guest/data";
+import { GuideLinks } from "@/components/guest/guide-page";
 import { pageMetadata } from "@/components/guest/metadata";
 import { APEX_SLUG, TRANSFER_UP_SLUG, addonUnitKey, formatRate, localizeAddon, localizeRoom, prettyPhone, telLink, waLink, type LocalizedAddon } from "@/components/guest/lib";
 import type { BkRoomType } from "@/lib/database.types";
@@ -48,12 +49,13 @@ const FACILITIES = [
 export default async function HomePage({ params }: { params: { locale: string } }) {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";
   setRequestLocale(locale);
-  const [t, tRooms, tMeta, tc, ta, settings, site] = await Promise.all([
+  const [t, tRooms, tMeta, tc, ta, tGuides, settings, site] = await Promise.all([
     getTranslations("home"),
     getTranslations("rooms"),
     getTranslations("meta"),
     getTranslations("common"),
     getTranslations("addons"),
+    getTranslations("guides"),
     safePublicSettings(),
     getSiteContent(),
   ]);
@@ -398,6 +400,10 @@ export default async function HomePage({ params }: { params: { locale: string } 
                   </p>
                 )}
                 <p className="g-small mt-2">{t("fuelTip")}</p>
+                <Link href="/getting-here" className="g-link mt-4">
+                  {tGuides("roadLink")}
+                  <ArrowRight className="g-arrow h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
               </div>
               <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <a href={contact.maps_link} target="_blank" rel="noopener noreferrer" className="g-btn-outline g-btn-sm">
@@ -412,6 +418,22 @@ export default async function HomePage({ params }: { params: { locale: string } 
           </div>
         </section>
       )}
+
+      {/* Before you come: the traveller pages ------------------------------ */}
+      <section className="g-container g-section !pb-0" aria-labelledby="home-guides">
+        <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+          <Reveal>
+            <p className="g-eyebrow-gold">{tGuides("eyebrow")}</p>
+            <h2 id="home-guides" className="g-h2 mt-4">
+              {tGuides("homeTitle")}
+            </h2>
+            <p className="g-body mt-5 max-w-md">{tGuides("homeBody")}</p>
+          </Reveal>
+          <Reveal delay={120}>
+            <GuideLinks />
+          </Reveal>
+        </div>
+      </section>
 
       {/* Pay at hotel ------------------------------------------------------ */}
       <section className="g-container g-section">

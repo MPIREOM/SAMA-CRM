@@ -2,6 +2,7 @@ import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "@/i18n/routing";
+import { GUIDE_SLUGS } from "@/content/guides";
 import { siteImage } from "@/lib/bk/site-content";
 import { getSiteContent, safePublicSettings } from "./data";
 import { prettyPhone, telLink, waLink } from "./lib";
@@ -9,9 +10,10 @@ import { prettyPhone, telLink, waLink } from "./lib";
 // Ink-dark footer: the wordmark, three quiet columns, one hairline row.
 
 export async function SiteFooter() {
-  const [t, tNav, locale, settings, site] = await Promise.all([
+  const [t, tNav, tGuides, locale, settings, site] = await Promise.all([
     getTranslations("footer"),
     getTranslations("nav"),
+    getTranslations("guides"),
     getLocale(),
     safePublicSettings(),
     getSiteContent(),
@@ -96,6 +98,21 @@ export async function SiteFooter() {
             </ul>
           </div>
         </div>
+
+        <nav aria-labelledby="footer-guides" className="flex flex-col gap-4 border-t border-paper/15 py-7 sm:flex-row sm:items-baseline sm:gap-10">
+          <h2 id="footer-guides" className={cn(columnTitle, "shrink-0")}>
+            {tGuides("eyebrow")}
+          </h2>
+          <ul className="flex flex-wrap gap-x-7 gap-y-2.5 text-sm">
+            {GUIDE_SLUGS.map((slug) => (
+              <li key={slug}>
+                <Link href={`/${slug}`} className={link}>
+                  {tGuides(`names.${slug}`)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         {/* Room at the foot for the WhatsApp button, until the page is wide enough to have it in the margin. */}
         <div className="flex flex-col gap-3 border-t border-paper/15 pb-24 pt-6 text-xs min-[1500px]:pb-6 text-paper/50 sm:flex-row sm:items-center sm:justify-between">

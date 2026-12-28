@@ -1,5 +1,6 @@
 import { appOrigin } from "@/lib/app-url";
 import type { MetadataRoute } from "next";
+import { GUIDE_SLUGS } from "@/content/guides";
 import { LOCALES } from "@/i18n/routing";
 import { getRoomTypes } from "@/lib/bk/catalogue";
 import { logger } from "@/lib/logger";
@@ -24,7 +25,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (err) {
     logger.warn("sitemap", "room types unavailable", { error: err instanceof Error ? err.message : String(err) });
   }
-  const paths = [...STATIC_PATHS, ...roomSlugs.map((slug) => `/rooms/${slug}`)];
+  const guidePaths = GUIDE_SLUGS.map((slug) => `/${slug}`);
+  const paths: string[] = [...STATIC_PATHS, ...guidePaths, ...roomSlugs.map((slug) => `/rooms/${slug}`)];
   const now = new Date();
 
   return paths.flatMap((path) =>
@@ -32,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${origin}/${locale}${path}`,
       lastModified: now,
       changeFrequency: path === "" ? "weekly" : "monthly",
-      priority: path === "" ? 1 : path.startsWith("/rooms") || path === "/apex-zipline" ? 0.8 : 0.5,
+      priority: path === "" ? 1 : path.startsWith("/rooms") || path === "/apex-zipline" || guidePaths.includes(path) ? 0.8 : 0.5,
       alternates: {
         languages: Object.fromEntries(LOCALES.map((l) => [l, `${origin}/${l}${path}`])),
       },

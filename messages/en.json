@@ -787,5 +787,36 @@
       "comma": ", ",
       "notes": "Notes"
     }
+  },
+  "guides": {
+    "eyebrow": "Plan your trip",
+    "home": "Home",
+    "homeTitle": "Before you come",
+    "homeBody": "Short answers to what guests ask us most.",
+    "moreTitle": "More for your trip",
+    "roadLink": "More about the road up",
+    "names": {
+      "getting-here": "Getting here",
+      "families": "With kids",
+      "things-to-do": "Things to do",
+      "when-to-visit": "When to visit",
+      "questions": "Hotel questions"
+    },
+    "hints": {
+      "getting-here": "The checkpoint, 4WD and electric cars, and our car from below",
+      "families": "What children can do, and which room fits a family",
+      "things-to-do": "The village walk, the zipline and Wadi Bani Habib",
+      "when-to-visit": "Weather, roses and pomegranates, and what to wear",
+      "questions": "Breakfast, the pool, check-in, payment and cancellation"
+    },
+    "actions": {
+      "book": "Check availability",
+      "maps": "Open in Google Maps",
+      "whatsapp": "Ask us on WhatsApp",
+      "apex": "Book the zipline",
+      "peak": "See The Peak",
+      "rooms": "See the family rooms",
+      "things": "Things to do"
+    }
   }
 }
