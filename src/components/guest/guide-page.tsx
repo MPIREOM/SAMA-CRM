@@ -244,14 +244,14 @@ export async function GuidePage({ slug, locale: rawLocale }: { slug: GuideSlug; 
                 {group.title && <h2 className="g-h3 mb-7">{group.title}</h2>}
                 <div className="border-b border-ink-line">
                   {group.items.map((item) => (
-                    <Reveal as="article" key={item.question} className={ARTICLE}>
+                    <article key={item.question} className={ARTICLE}>
                       <Question className="g-h4">{item.question}</Question>
                       <div className="space-y-4">
                         {item.blocks.map((block, i) => (
                           <Block key={i} block={block} />
                         ))}
                       </div>
-                    </Reveal>
+                    </article>
                   ))}
                 </div>
               </div>
