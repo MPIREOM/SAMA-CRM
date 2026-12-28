@@ -12,7 +12,7 @@ export const families: Guide = {
         "Pools, parks, easy village walks and the zipline: what children can do in Jabal Al Akhdar, plus the best rooms for a family at Sama Hotel.",
       title: "Jabal Al Akhdar with kids",
       intro:
-        "Jabal Al Akhdar is an easy mountain to enjoy with children. The air is cool, the village walks are short, and at Sama Hotel there is a shallow pool and a children's park just outside your room.",
+        "Jabal Al Akhdar is an easy mountain to enjoy with children. The air is cool, the village path is easy, and at Sama Hotel there is a shallow pool and a children's park just outside your room.",
       body: `
 ## What can children do at the hotel?
 - **Swim:** a shallow children's pool sits beside the main pool. The main pool is outdoors, open all the time and heated in winter.
@@ -44,7 +44,7 @@ Bring a warm layer for the evening in any month, and proper jackets from Novembe
         "مسابح وحدائق ومشي سهل بين القرى: ماذا يفعل الأطفال في الجبل الأخضر، وأنسب الغرف للعائلات في فندق سما.",
       title: "الجبل الأخضر مع الأطفال",
       intro:
-        "الجبل الأخضر وجهة مريحة للعائلات. فالهواء عليل، والمشي بين القرى قصير، وفي فندق سما مسبح ضحل وحديقة للأطفال على بُعد خطوات من غرفتكم.",
+        "الجبل الأخضر وجهة مريحة للعائلات. فالهواء عليل، والمشي بين القرى سهل، وفي فندق سما مسبح ضحل وحديقة للأطفال على بُعد خطوات من غرفتكم.",
       body: `
 ## ماذا يفعل الأطفال في الفندق؟
 - **السباحة:** مسبح ضحل للأطفال بجانب المسبح الرئيسي. والمسبح الرئيسي خارجي، ومفتوح في كل الأوقات، ومدفأ شتاءً.
