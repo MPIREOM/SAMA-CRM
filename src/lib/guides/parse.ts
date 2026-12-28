@@ -17,7 +17,8 @@ export type GuideValues = Partial<Record<string, string>>;
 
 export type GuideBlock =
   | { type: "p"; text: string }
-  | { type: "ul" | "ol"; items: string[] }
+  | { type: "ul"; items: string[] }
+  | { type: "ol"; items: string[] }
   | { type: "table"; head: string[]; rows: string[][] };
 
 export interface GuideItem {
