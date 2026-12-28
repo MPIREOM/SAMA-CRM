@@ -419,11 +419,12 @@ function ReviewCard({
     return new Set(Array.from(last.values()).filter((r) => !r.late).map((r) => r.key));
   }, [rows]);
 
+  const tickable = rows.filter((r) => canTickOffers(r, review.offers));
   const ticks = useOffersTicks(
-    rows.filter((r) => canTickOffers(r, review.offers)).map((r) => r.key),
+    tickable.map((r) => r.key),
     onOffers
   );
-  const wanting = countGuests(rows.filter((r) => r.wantsOffers && canTickOffers(r, review.offers)).map((r) => r.name));
+  const wanting = countGuests(tickable.filter((r) => r.wantsOffers).map((r) => r.name));
 
   const chosen = rows.filter((r) => r.include);
   // Latest check-out first in the list: first and last row are the ends of the period.
@@ -468,7 +469,7 @@ function ReviewCard({
             <span className="font-semibold">{review.websiteOnly.map((w) => w.name).join(lang === "ar" ? "، " : ", ")}</span>
           </p>
         )}
-        <OffersToolbar ticks={ticks} disabled={saving} />
+        <OffersToolbar ticks={ticks} disabled={saving} allTicked={tickable.length > 0 && tickable.every((r) => r.wantsOffers)} />
       </CardHeader>
       <Table>
         <THead>

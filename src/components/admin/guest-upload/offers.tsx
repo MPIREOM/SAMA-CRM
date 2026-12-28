@@ -1,11 +1,11 @@
 "use client";
 
 // The box for a guest who told the desk they want offers. Never pre-ticked:
-// the desk ticks each guest, or a run of guests between two clicks, and reads
-// what the ticks say before saving. There is no button that ticks everybody.
+// the desk ticks each guest, a run of guests between two clicks, or in an
+// upload all of them, and reads what the ticks say before saving.
 
 import { useRef, useState } from "react";
-import { ListChecks } from "lucide-react";
+import { CheckCheck, ListChecks } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Lang, type Strings } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,12 @@ export const OFFERS = {
   column: { en: "Wants offers", ar: "يرغب بالعروض" },
   several: { en: "Tick several", ar: "تحديد عدة ضيوف" },
   stopSeveral: { en: "Done ticking", ar: "إنهاء التحديد" },
+  all: { en: "Tick all", ar: "تحديد الكل" },
+  none: { en: "Untick all", ar: "إلغاء تحديد الكل" },
+  allHint: {
+    en: "Ask the guests, press Tick all, then untick anyone who said no or was not asked.",
+    ar: "اسألوا الضيوف، ثم اضغطوا «تحديد الكل»، ثم ألغوا تحديد من رفض أو لم يُسأل.",
+  },
   first: { en: "Tick the first guest.", ar: "حدّدوا أول ضيف." },
   last: { en: "Now tick the last one. Everyone between them is ticked too.", ar: "حدّدوا الآن آخر ضيف، وسيُحدَّد كل من بينهما." },
   hint: { en: "For guests who told you they want offers.", ar: "للضيوف الذين أخبروكم برغبتهم في العروض." },
@@ -60,6 +66,14 @@ export function useOffersTicks(keys: string[], set: (keys: string[], on: boolean
 
   return {
     tick,
+    /** Everyone who can be ticked, on the desk's press only. */
+    tickAll: (on: boolean) => {
+      setSeveral(false);
+      setAnchor(null);
+      last.current = null;
+      set(keys, on);
+    },
+    count: keys.length,
     anchor,
     several,
     toggle: () => {
@@ -70,17 +84,24 @@ export function useOffersTicks(keys: string[], set: (keys: string[], on: boolean
 }
 export type OffersTicks = ReturnType<typeof useOffersTicks>;
 
-export function OffersToolbar({ ticks, disabled }: { ticks: OffersTicks; disabled?: boolean }) {
+/** `allTicked` = set where the list has "Tick all", once pressed it takes the ticks off again. */
+export function OffersToolbar({ ticks, disabled, allTicked }: { ticks: OffersTicks; disabled?: boolean; allTicked?: boolean }) {
   const { lang } = useLang();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-maroon-600">
+      {allTicked !== undefined && (
+        <Button type="button" size="sm" variant="outline" disabled={disabled || ticks.count === 0} onClick={() => ticks.tickAll(!allTicked)}>
+          <CheckCheck className="h-4 w-4" />
+          {allTicked ? OFFERS.none[lang] : OFFERS.all[lang]}
+        </Button>
+      )}
       <Button type="button" size="sm" variant={ticks.several ? "gold" : "outline"} aria-pressed={ticks.several} disabled={disabled} onClick={ticks.toggle}>
         <ListChecks className="h-4 w-4" />
         {ticks.several ? OFFERS.stopSeveral[lang] : OFFERS.several[lang]}
       </Button>
       <span role="status">
         <span className="font-semibold text-maroon-800">{OFFERS.column[lang]}:</span>{" "}
-        {ticks.several ? (ticks.anchor === null ? OFFERS.first[lang] : OFFERS.last[lang]) : OFFERS.hint[lang]}
+        {ticks.several ? (ticks.anchor === null ? OFFERS.first[lang] : OFFERS.last[lang]) : allTicked === undefined ? OFFERS.hint[lang] : OFFERS.allHint[lang]}
       </span>
     </div>
   );
