@@ -93,7 +93,7 @@ const INLINE = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(((?:\/|https:\/\/|mailto:)[^)\s]*)
 export function parseInline(text: string): GuideInline[] {
   const out: GuideInline[] = [];
   let at = 0;
-  for (const m of text.matchAll(INLINE)) {
+  for (const m of Array.from(text.matchAll(INLINE))) {
     const start = m.index ?? 0;
     if (start > at) out.push({ type: "text", text: text.slice(at, start) });
     if (m[1] !== undefined) out.push({ type: "bold", text: m[1] });
