@@ -181,7 +181,7 @@ describe("Emails", () => {
     const email = mail("confirmation", ctx, "en");
     expect(email.html).not.toContain("Add-ons (paid at the hotel)");
     expect(email.html).not.toContain("pickup at the Birkat Al Mouz checkpoint is booked");
-    expect(email.html).toContain("You need a 4WD for the climb");
+    expect(email.html).toContain("You need a 4WD or an electric car for the climb");
     expect(email.html).toContain("155.232");
     expect(email.html).not.toContain("Rounding");
   });
@@ -223,7 +223,7 @@ describe("Emails", () => {
     const ctx = sampleContext("en");
     ctx.booking.addons = [];
     const email = mail("pre_arrival", ctx, "en");
-    for (const s of ["4WD is mandatory", "Birkat Al Mouz", "warm layers", "Fuel up", "Directions", "The Peak", "2:00 PM"]) {
+    for (const s of ["Only 4WD and electric cars can go up", "Charge an electric car well", "Birkat Al Mouz", "warm layers", "Fuel up", "Directions", "The Peak", "2:00 PM"]) {
       expect(email.html).toContain(s);
     }
     expect(email.html).toContain(`href="${SAMPLE_SETTINGS.contact.maps_link}"`);
@@ -235,7 +235,7 @@ describe("Emails", () => {
     const email = mail("pre_arrival", sampleContext("en"), "en");
     expect(email.html).toContain("Your 4WD pickup is booked");
     expect(email.html).toContain("we will confirm the time on WhatsApp");
-    expect(email.html).not.toContain("4WD is mandatory");
+    expect(email.html).not.toContain("Only 4WD and electric cars can go up");
     expect(email.html).toContain("APEX Zipline × 2 · 4WD car, one way up to the hotel × 1");
     expect(email.text).toContain("Add-ons: APEX Zipline × 2");
   });

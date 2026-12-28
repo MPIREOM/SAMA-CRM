@@ -174,8 +174,8 @@ export function buildConfirmation(ctx: TemplateContext, locale: Locale): BuiltMe
     {
       type: "paragraph",
       text: pick(locale, {
-        en: `**Before you travel:** We'll email you ${days} ${days === 1 ? "day" : "days"} before arrival with directions and mountain tips.${transferUp ? "" : " You need a 4WD for the climb."}${pickup} Check-in starts at ${checkInTime}. Please keep your booking reference handy.`,
-        ar: `**قبل السفر:** سنرسل لكم بريداً إلكترونياً قبل الوصول بـ ${days} ${days === 1 ? "يوم" : "أيام"} بالاتجاهات وإرشادات الجبل.${transferUp ? "" : " يلزم سيارة دفع رباعي للصعود."}${pickup} تسجيل الوصول من الساعة ${checkInTime}. يرجى الاحتفاظ برقم الحجز.`,
+        en: `**Before you travel:** We'll email you ${days} ${days === 1 ? "day" : "days"} before arrival with directions and mountain tips.${transferUp ? "" : " You need a 4WD or an electric car for the climb, and an electric car should be charged well first."}${pickup} Check-in starts at ${checkInTime}. Please keep your booking reference handy.`,
+        ar: `**قبل السفر:** سنرسل لكم بريداً إلكترونياً قبل الوصول بـ ${days} ${days === 1 ? "يوم" : "أيام"} بالاتجاهات وإرشادات الجبل.${transferUp ? "" : " يلزم للصعود سيارة دفع رباعي أو سيارة كهربائية مشحونة جيداً."}${pickup} تسجيل الوصول من الساعة ${checkInTime}. يرجى الاحتفاظ برقم الحجز.`,
       }),
     },
     {

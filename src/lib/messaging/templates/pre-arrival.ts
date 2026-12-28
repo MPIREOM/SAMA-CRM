@@ -75,10 +75,10 @@ export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMess
             }
           : {
               emoji: "🚙",
-              title: pick(locale, { en: "A 4WD is mandatory", ar: "سيارة الدفع الرباعي إلزامية" }),
+              title: pick(locale, { en: "Only 4WD and electric cars can go up", ar: "الصعود لسيارات الدفع الرباعي والكهربائية فقط" }),
               text: pick(locale, {
-                en: `The police checkpoint at Birkat Al Mouz does not allow 2WD cars up the mountain. No 4WD? Park at the checkpoint and arrange a transfer with us in advance: WhatsApp us on ${whatsapp}.`,
-                ar: `نقطة التفتيش في بركة الموز لا تسمح بصعود سيارات الدفع الثنائي. لا تملكون دفع رباعي؟ يمكنكم ركن السيارة عند نقطة التفتيش وترتيب خدمة النقل معنا مسبقاً: راسلونا على واتساب \u2066${whatsapp}\u2069.`,
+                en: `The police checkpoint at Birkat Al Mouz lets only 4WD and electric cars up the mountain. Charge an electric car well before the climb. No 4WD or electric car? Park at the checkpoint and arrange a transfer with us in advance: WhatsApp us on ${whatsapp}.`,
+                ar: `لا تسمح نقطة تفتيش الشرطة في بركة الموز بالصعود إلا لسيارات الدفع الرباعي والسيارات الكهربائية. اشحنوا السيارة الكهربائية جيداً قبل الصعود. ليس لديكم سيارة دفع رباعي أو كهربائية؟ يمكنكم ركن السيارة عند نقطة التفتيش وترتيب خدمة النقل معنا مسبقاً: راسلونا على واتساب \u2066${whatsapp}\u2069.`,
               }),
             },
         {
@@ -139,8 +139,8 @@ export function buildPreArrival(ctx: TemplateContext, locale: Locale): BuiltMess
     locale,
     title: preArrivalSubject(ctx, locale),
     preheader: pick(locale, {
-      en: `${transferUp ? "4WD pickup booked" : "4WD required"} · warm layers · fuel up in Nizwa · directions inside`,
-      ar: `${transferUp ? "تم حجز سيارة الدفع الرباعي" : "يلزم دفع رباعي"} · ملابس دافئة · عبّئوا الوقود في نزوى · الاتجاهات بالداخل`,
+      en: `${transferUp ? "4WD pickup booked" : "4WD or electric car required"} · warm layers · fuel up in Nizwa · directions inside`,
+      ar: `${transferUp ? "تم حجز سيارة الدفع الرباعي" : "يلزم دفع رباعي أو سيارة كهربائية"} · ملابس دافئة · عبّئوا الوقود في نزوى · الاتجاهات بالداخل`,
     }),
     blocks,
     footer: emailFooter(ctx, locale),
