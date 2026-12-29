@@ -44,12 +44,22 @@ const SCHEMAS = {
     instagram: z.string().trim().max(200),
     website: url,
   }),
-  reviews: z.object({
-    google: url,
-    tripadvisor: url,
-    google_rating: z.number().min(0).max(5),
-    google_count: z.number().int().min(0).max(1_000_000),
-  }),
+  // Two forms save into this one row: the links with Google's figures, and
+  // Booking.com's figures. Each is stamped with the day of its own save.
+  reviews: z.union([
+    z.object({
+      google: url,
+      tripadvisor: url,
+      google_rating: z.number().min(0).max(5),
+      google_count: z.number().int().min(0).max(1_000_000),
+    }),
+    z
+      .object({
+        bookingcom_score: z.number().min(0).max(10),
+        bookingcom_count: z.number().int().min(0).max(1_000_000),
+      })
+      .strict(),
+  ]),
   booking: z.object({
     max_nights: z.number().int().min(1).max(365),
     max_advance_days: z.number().int().min(1).max(1095),
@@ -100,8 +110,10 @@ export async function saveSettings(key: unknown, patch: unknown): Promise<Action
       }
     }
     if (k === "reviews") {
-      // Saving confirms the two Google figures as read today.
-      (data as Partial<AllSettings["reviews"]>).google_checked = muscatToday();
+      // Saving confirms the two figures on that form as read today.
+      const r = data as Partial<AllSettings["reviews"]>;
+      if (r.bookingcom_score !== undefined) r.bookingcom_checked = muscatToday();
+      else r.google_checked = muscatToday();
     }
     if (k === "promo") {
       const codes = (data as AllSettings["promo"]).codes;

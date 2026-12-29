@@ -37,7 +37,7 @@ export const SAMPLE_SETTINGS: AllSettings = {
     legal_name: "Riyadh Al Jabal Al Akhdhar Trading LLC (Sama Hotel)",
     star_rating: 3,
   },
-  reviews: { google: "", tripadvisor: "", google_rating: 0, google_count: 0, google_checked: "" },
+  reviews: { google: "", tripadvisor: "", google_rating: 0, google_count: 0, google_checked: "", bookingcom_score: 0, bookingcom_count: 0, bookingcom_checked: "" },
   booking: {
     max_nights: 30,
     max_advance_days: 365,

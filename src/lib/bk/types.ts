@@ -46,6 +46,10 @@ export interface ReviewSettings {
   google_count: number;
   /** The day the two figures were read, YYYY-MM-DD (see google-rating.ts). */
   google_checked: string;
+  /** The hotel's score on Booking.com (0 to 10; 0 = none), its reviews and the day both were read. */
+  bookingcom_score: number;
+  bookingcom_count: number;
+  bookingcom_checked: string;
 }
 
 export interface BookingSettings {
