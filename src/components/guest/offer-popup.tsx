@@ -58,7 +58,7 @@ function busy(): boolean {
   return (
     document.hidden ||
     document.documentElement.classList.contains("splash-open") ||
-    document.querySelector('[role="dialog"], [aria-expanded="true"], [aria-busy="true"]') !== null ||
+    document.querySelector('[role="dialog"], dialog[open], .g-page[aria-busy="true"]') !== null ||
     !!at?.matches("input, textarea, select") ||
     !!at?.closest("#availability") ||
     hasBookingDraft() ||
