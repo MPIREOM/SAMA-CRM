@@ -37,6 +37,8 @@ export default async function GuestLayout({ children, params }: { children: Reac
       <Suspense fallback={null}>
         <WhatsAppButton phone={settings.contact.whatsapp} rooms={roomNames} />
       </Suspense>
+      {/* PREVIEW ONLY: the hosting tool's own button would sit on the popup's close button. */}
+      <style>{"vercel-live-feedback{display:none!important}"}</style>
       {popups.length > 0 && <OfferPopup offers={popups} />}
       <PageFade />
       <AnalyticsTracker />
