@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TAXES, quoteFromNightly, roundOmr } from "../pricing";
-import { cleanOffers, currentOffers, discountName, firstStay, lastArrival, lastDay, offerFor, quoteWithOffer, type Offer } from "../offers";
+import { cleanOffers, currentOffers, discountName, firstStay, lastArrival, lastDay, offerFor, quoteWithOffer, stayWith, type Offer } from "../offers";
 
 const offer: Offer = {
   id: "o1",
@@ -91,6 +91,12 @@ describe("what guests see", () => {
   it("opens the rooms on the first stay that has it", () => {
     expect(firstStay(offer, "2027-01-15")).toEqual({ checkin: "2027-02-01", checkout: "2027-02-03" });
     expect(firstStay(offer, "2027-02-12")).toEqual({ checkin: "2027-02-12", checkout: "2027-02-14" });
+  });
+
+  it("keeps the guest's own arrival where the offer takes it", () => {
+    expect(stayWith(offer, "2027-01-15", "2027-02-10")).toEqual({ checkin: "2027-02-10", checkout: "2027-02-12" });
+    expect(stayWith(offer, "2027-01-15", "2027-02-27")).toEqual({ checkin: "2027-02-01", checkout: "2027-02-03" });
+    expect(stayWith(offer, "2027-01-15", null)).toEqual({ checkin: "2027-02-01", checkout: "2027-02-03" });
   });
 
   it("leaves out a record that is not a whole offer", () => {

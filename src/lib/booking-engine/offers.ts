@@ -122,6 +122,12 @@ export function firstStay(o: Offer, today: string): { checkin: string; checkout:
   return { checkin, checkout: addDays(checkin, o.nights) };
 }
 
+/** A stay that has the offer: from the guest's own arrival where the offer takes it, otherwise its first days. */
+export function stayWith(o: Offer, today: string, arrival: string | null): { checkin: string; checkout: string } {
+  if (!arrival || arrival < today || arrival < o.stay_from || arrival > lastArrival(o)) return firstStay(o, today);
+  return { checkin: arrival, checkout: addDays(arrival, o.nights) };
+}
+
 /** What one rial of room price comes to with taxes and fees. */
 export function taxFactor(t: TaxSettings): number {
   const fees = (t.service_charge_enabled ? t.service_charge_pct : 0) + (t.tourism_fee_enabled ? t.tourism_fee_pct : 0) + (t.municipality_fee_enabled ? t.municipality_fee_pct : 0);

@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ArrowRight } from "lucide-react";
 import { Link, type Locale } from "@/i18n/routing";
 import type { Party, RoomPick } from "@/lib/booking-engine/groups";
-import { firstStay, lastArrival, type Offer } from "@/lib/booking-engine/offers";
+import { stayWith, type Offer } from "@/lib/booking-engine/offers";
 import { addDays } from "@/lib/booking-engine/pricing";
 import { offerWords, plainDay } from "./offer-text";
 import { searchParamsFor, type SearchQuery } from "./schemas";
@@ -37,9 +37,7 @@ export async function OfferNotes({
       {offers.map((o) => {
         const words = offerWords(o, locale, t, tc);
         const has = applied.filter((id) => id === o.id).length;
-        // The guest's own arrival where the offer takes it, otherwise its first days.
-        const own = query.checkin >= o.stay_from && query.checkin <= lastArrival(o);
-        const stay = own ? { checkin: query.checkin, checkout: addDays(query.checkin, o.nights) } : firstStay(o, today);
+        const stay = stayWith(o, today, query.checkin);
         const same = stay.checkin === query.checkin && stay.checkout === query.checkout;
         return (
           <li key={o.id} className={has > 0 ? "g-note-green" : "g-note-gold"}>

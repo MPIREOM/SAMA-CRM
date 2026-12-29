@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, X } from "lucide-react";
 import { Link, usePathname, type Locale } from "@/i18n/routing";
 import { muscatToday } from "@/lib/booking-engine/dates";
-import { currentOffers, firstStay, type Offer } from "@/lib/booking-engine/offers";
+import { currentOffers, stayWith, type Offer } from "@/lib/booking-engine/offers";
 import { cn } from "@/lib/utils";
 import { hasBookingDraft } from "./booking-draft";
 import { offerWords } from "./offer-text";
@@ -14,16 +14,21 @@ import { searchParamsFor } from "./schemas";
 
 // The offer popup (owner, 29 Dec 2026: "a popup page shows up the offer").
 // A sheet at the foot of a phone, a card in the middle of a computer. It waits
-// until the guest has had a look at the page, and it never comes up while they
-// are booking: not on the booking pages, not over the booking box or another
-// window, not once they have started to fill in the form. The ✕, the dark
-// ground, Escape and the phone's own focus all close it.
+// until the guest has had a look at the page. On the first booking page it comes
+// up as they arrive (owner, 29 Dec: "Can this pop up when they enter the booking
+// page?"), and not at all once they have pressed something there. It never comes
+// up later in a booking: not while adding another room, not on the form, not over
+// the booking box or another window. The ✕, the dark ground and Escape close it.
 
 const WAIT_MS = 4000;
+/** On the booking page: as soon as the rooms are there. */
+const WAIT_BOOKING_MS = 1200;
 const LEAVE_MS = 300;
 const WEEK_MS = 7 * 86_400_000;
-/** Pages where a guest books or looks at a booking, and the page that lists the offers anyway. */
-const QUIET = /^\/(book|booking|whats-on)(\/|$)/;
+/** The first booking page: dates and rooms. */
+const BOOKING = "/book";
+/** The booking form, a booking already made, and the page that lists the offers anyway. */
+const QUIET = /^\/(book\/|booking(\/|$)|whats-on(\/|$))/;
 const FOCUSABLE = "button:not([disabled]), [href]";
 
 const keyOf = (id: string) => `sama:offer:${id}`;
@@ -47,17 +52,27 @@ function markSeen(o: Offer) {
   }
 }
 
-/** The guest is in the middle of something: a date, a field, a photo, the opening logo. */
+/** The guest is in the middle of something: a date, a field, a photo, a second room; or the page is still coming. */
 function busy(): boolean {
   const at = document.activeElement;
   return (
     document.hidden ||
     document.documentElement.classList.contains("splash-open") ||
-    document.querySelector('[role="dialog"]') !== null ||
+    document.querySelector('[role="dialog"], [aria-expanded="true"], [aria-busy="true"]') !== null ||
     !!at?.matches("input, textarea, select") ||
     !!at?.closest("#availability") ||
-    hasBookingDraft()
+    hasBookingDraft() ||
+    ["rooms", "next"].some((k) => new URLSearchParams(window.location.search).has(k))
   );
+}
+
+/** The rooms with the offer. On the booking page the guest keeps their arrival, where the offer takes it, and their party. */
+function roomsWith(o: Offer, booking: boolean): Record<string, string> {
+  const here = new URLSearchParams(booking ? window.location.search : "");
+  const count = (key: string, usual: number) => (/^\d{1,2}$/.test(here.get(key) ?? "") ? Number(here.get(key)) : usual);
+  const checkin = here.get("checkin");
+  const arrival = checkin && /^\d{4}-\d{2}-\d{2}$/.test(checkin) ? checkin : null;
+  return searchParamsFor({ ...stayWith(o, muscatToday(), arrival), adults: count("adults", 2), children: count("children", 0) });
 }
 
 export function OfferPopup({ offers }: { offers: Offer[] }) {
@@ -75,6 +90,7 @@ export function OfferPopup({ offers }: { offers: Offer[] }) {
     setOffer(null);
     setLeaving(false);
     if (QUIET.test(pathname)) return;
+    const booking = pathname === BOOKING;
     const timer = window.setInterval(() => {
       // Asked again each time: the page may have been open since before the offer's last day.
       const next = currentOffers(offers, muscatToday()).find((o) => o.popup && !seen(o));
@@ -83,8 +99,16 @@ export function OfferPopup({ offers }: { offers: Offer[] }) {
       window.clearInterval(timer);
       markSeen(next);
       setOffer(next);
-    }, WAIT_MS);
-    return () => window.clearInterval(timer);
+    }, booking ? WAIT_BOOKING_MS : WAIT_MS);
+    // A guest who is already choosing dates or a room is not stopped.
+    function onClick() {
+      if (booking && !document.documentElement.classList.contains("splash-open")) window.clearInterval(timer);
+    }
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [pathname, offers]);
 
   const close = useCallback(() => {
@@ -152,7 +176,8 @@ export function OfferPopup({ offers }: { offers: Offer[] }) {
           {words.until}
         </p>
         <Link
-          href={{ pathname: "/book", query: searchParamsFor({ ...firstStay(offer, muscatToday()), adults: 2, children: 0 }) }}
+          href={{ pathname: "/book", query: roomsWith(offer, pathname === BOOKING) }}
+          onClick={close}
           className="g-btn-gold mt-7 w-full"
         >
           {t("rooms")}
