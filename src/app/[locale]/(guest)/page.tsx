@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link, isLocale, type Locale } from "@/i18n/routing";
@@ -7,6 +7,9 @@ import { maxRoomsOf } from "@/lib/booking-engine/groups";
 import { getAddons, getRoomTypes } from "@/lib/bk/catalogue";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { logger } from "@/lib/logger";
+import { cn } from "@/lib/utils";
+import { headlineRises, phoneStill } from "@/lib/bk/headline-rise";
+import { HERO_CLIP_SHADE } from "@/lib/bk/hero-video";
 import { siteCopy, siteImage, siteSectionShown, siteVideo } from "@/lib/bk/site-content";
 import { AvailabilityWidget } from "@/components/guest/availability-widget";
 import { GoogleRating } from "@/components/guest/google-rating";
@@ -111,6 +114,24 @@ export default async function HomePage({ params }: { params: { locale: string } 
   const copy = (key: Parameters<typeof siteCopy>[1], fallback: string) => siteCopy(site, key, locale) ?? fallback;
   const show = (key: Parameters<typeof siteSectionShown>[1]) => siteSectionShown(site, key);
 
+  // Phones start on the clip's own first picture, so the clip carries on from
+  // it; computers keep the photo. One <picture>: each screen loads only its own.
+  const heroTitle = copy("hero_title", t("heroTitle"));
+  const phoneClip = siteVideo(site, "home_hero_phone");
+  const still = phoneStill(phoneClip);
+  const rises = headlineRises(phoneClip, heroTitle);
+  const { props: heroPhoto } = getImageProps({
+    src: siteImage(site, "home_hero"),
+    alt: t("heroImageAlt"),
+    fill: true,
+    priority: true,
+    sizes: "100vw",
+    className: "g-kenburns object-cover object-[center_65%]",
+  });
+  const heroStill = still
+    ? getImageProps({ src: still, alt: "", fill: true, priority: true, quality: 80, sizes: "max(100vw, 57vh)" }).props
+    : null;
+
   const experiences = [
     { key: "peak", slot: "home_experience_peak", href: { pathname: "/the-peak" } as const, tall: false },
     { key: "pool", slot: "home_experience_pool", href: { pathname: "/rooms" } as const, tall: true },
@@ -160,29 +181,34 @@ export default async function HomePage({ params }: { params: { locale: string } 
 
       {/* Hero ------------------------------------------------------------- */}
       <section className="relative isolate" data-hero>
-        <div className="relative h-[100svh] min-h-[600px] w-full overflow-hidden lg:max-h-[960px]">
-          <Image
-            src={siteImage(site, "home_hero")}
-            alt={t("heroImageAlt")}
-            fill
-            priority
-            sizes="100vw"
-            className="g-kenburns object-cover object-[center_65%]"
-          />
-          <HeroVideo
-            wide={siteVideo(site, "home_hero")}
-            phone={siteVideo(site, "home_hero_phone")}
-          />
+        <div className={cn("relative h-[100svh] min-h-[600px] w-full overflow-hidden lg:max-h-[960px]", rises && "g-rise")} data-hero-box>
+          <picture className={heroStill ? "g-hero-still" : undefined}>
+            {heroStill && <source media="(max-aspect-ratio: 1/1)" srcSet={heroStill.srcSet} sizes={heroStill.sizes} />}
+            {/* eslint-disable-next-line jsx-a11y/alt-text -- next/image's own props, alt included */}
+            <img {...heroPhoto} />
+          </picture>
+          {heroStill && (
+            <div className={cn(HERO_CLIP_SHADE, "hidden [@media(max-aspect-ratio:1/1)]:block")} aria-hidden="true" />
+          )}
+          <HeroVideo wide={siteVideo(site, "home_hero")} phone={phoneClip} still={still} />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-ink/25" aria-hidden="true" />
           <div className="g-container relative flex h-full flex-col justify-end pb-44 sm:pb-40 lg:pb-36">
             <p className="g-eyebrow g-fade-up text-gold-300" style={{ "--g-delay": "200ms" } as React.CSSProperties}>
               {copy("hero_eyebrow", t("heroEyebrow"))}
             </p>
             <h1
-              className="g-h1 g-fade-up mt-5 max-w-4xl text-paper [text-wrap:balance]"
+              className="g-rise-title g-h1 g-fade-up mt-5 max-w-4xl text-paper [text-wrap:balance]"
               style={{ "--g-delay": "350ms" } as React.CSSProperties}
+              data-rise-title={rises || undefined}
             >
-              {copy("hero_title", t("heroTitle"))}
+              {/* On phones these words come up from behind the hotel in the clip (globals.css, .g-rise). */}
+              {rises ? (
+                <span className="g-rise-words" data-rise-words>
+                  {heroTitle}
+                </span>
+              ) : (
+                heroTitle
+              )}
             </h1>
             <p className="g-fade-up mt-6 max-w-xl text-base leading-relaxed text-paper/80 sm:text-lg" style={{ "--g-delay": "550ms" } as React.CSSProperties}>
               {copy("hero_subtitle", t("heroSubtitle"))}

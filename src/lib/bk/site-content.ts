@@ -29,7 +29,7 @@ export const SITE_IMAGE_SLOTS: readonly SiteImageSlot[] = [
   { key: "brand_mark", page: "brand", label: { en: "Logo mark", ar: "رمز الشعار" }, hint: { en: "The small mark in the header.", ar: "الرمز الصغير في الترويسة." }, default: "/images/brand/logo-mark.png", ratio: "1:1" },
 
   // Home
-  { key: "home_hero", page: "home", label: { en: "Hero photo", ar: "صورة الواجهة" }, hint: { en: "Full-screen behind the headline. Landscape, at least 1800 px wide.", ar: "بملء الشاشة خلف العنوان. أفقية، بعرض 1800 بكسل على الأقل." }, default: "/images/hotel/sunset-chalets.jpg", ratio: "16:9" },
+  { key: "home_hero", page: "home", label: { en: "Hero photo", ar: "صورة الواجهة" }, hint: { en: "Full-screen behind the headline. Landscape, at least 1800 px wide. Phones with the hotel's own video show its first picture instead.", ar: "بملء الشاشة خلف العنوان. أفقية، بعرض 1800 بكسل على الأقل. الهواتف التي تعرض فيديو الفندق تبدأ بأول صورة منه بدلاً منها." }, default: "/images/hotel/sunset-chalets.jpg", ratio: "16:9" },
   { key: "home_welcome_1", page: "home", label: { en: "Welcome — large photo", ar: "الترحيب — الصورة الكبيرة" }, default: "/images/hotel/pergola-seating.jpg", ratio: "3:4" },
   { key: "home_welcome_2", page: "home", label: { en: "Welcome — small photo", ar: "الترحيب — الصورة الصغيرة" }, default: "/images/hotel/canyon-view.jpg", ratio: "1:1" },
   { key: "home_experience_peak", page: "home", label: { en: "Experience — The Peak", ar: "التجارب — ذا بيك" }, default: "/images/hotel/peak-4.jpg", ratio: "4:3" },

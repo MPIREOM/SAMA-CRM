@@ -788,6 +788,65 @@
     animation: g-enter 600ms var(--g-ease) backwards;
     animation-delay: var(--g-delay, 0ms);
   }
+  /* ---- Home hero on phones (DECISIONS 78) ------------------------------ */
+  /* The clip's first picture stands exactly where the clip will: same crop,
+     no slow zoom, so nothing jumps when it starts. */
+  @media (max-aspect-ratio: 1/1) {
+    .g-hero-still img {
+      animation: none;
+      object-position: center;
+    }
+  }
+  /* The headline as a box laid over the clip, cropped like object-cover, with
+     the words in the sky above the roof. hero-video.tsx slides them down behind
+     the building and lets them rise. Keep the query in step with RISE_SCREEN. */
+  @media (max-aspect-ratio: 4/5) {
+    .g-rise {
+      --clip-h: max(100svh, 600px, 177.78vw);
+      --clip-w: max(100vw, 56.25svh, 337.5px);
+    }
+    .g-rise .g-rise-title {
+      position: absolute;
+      left: calc(50% - var(--clip-w) / 2);
+      top: calc(50% - var(--clip-h) / 2);
+      width: var(--clip-w);
+      height: var(--clip-h);
+      max-width: none;
+      margin: 0;
+      animation: none;
+      pointer-events: none;
+      font-size: calc(var(--clip-w) * 0.118);
+      text-align: center;
+    }
+    .g-rise .g-rise-words {
+      position: absolute;
+      left: 17%;
+      right: 17%;
+      bottom: 64.5%;
+      text-shadow: 0 0 0.5em rgb(34 20 22 / 0.35);
+    }
+    .g-rise[data-headline="show"] .g-rise-words {
+      animation: g-fade 800ms ease both;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      /* Hidden while the clip loads; without a clip or a script it still comes. */
+      .g-rise:not([data-headline]) .g-rise-words {
+        animation: g-fade-late 800ms ease 4s both;
+      }
+    }
+  }
+  /* The hero box's own measure, where known: free of scroll bars and rounding. */
+  @supports (width: 1cqw) {
+    @media (max-aspect-ratio: 4/5) {
+      .g-rise {
+        container-type: size;
+      }
+      .g-rise .g-rise-title {
+        --clip-h: max(100cqh, 177.78cqw);
+        --clip-w: max(100cqw, 56.25cqh);
+      }
+    }
+  }
   /* Dialog backdrop fade; the panel inside uses .g-fade-up. */
   .g-backdrop {
     animation: g-fade 400ms ease both;
@@ -1128,6 +1187,15 @@
   }
 }
 @keyframes g-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* A name of its own, so that a change to .g-fade's keyframes starts afresh. */
+@keyframes g-fade-late {
   from {
     opacity: 0;
   }

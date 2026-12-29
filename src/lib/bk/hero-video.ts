@@ -8,6 +8,9 @@ export const MAX_VIDEO_SECONDS = 60;
 /** MP4 only: the one format every phone and browser plays. */
 export const VIDEO_TYPE = "video/mp4";
 
+/** A clip changes under the words, so its lower part is shaded a little more. The page lays the same shade over the clip's still. */
+export const HERO_CLIP_SHADE = "absolute inset-0 bg-gradient-to-t from-ink/35 from-0% via-ink/35 via-40% to-transparent to-60%";
+
 export interface HeroVideoSources {
   /** Landscape clip, "" when none. */
   wide: string;
