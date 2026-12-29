@@ -99,6 +99,7 @@ export function PhotoSwiper({
     <div className={cn("g-frame g-zoom group/photos", className)}>
       <div
         ref={track}
+        data-photos=""
         onScroll={onScroll}
         onTouchStart={() => (target.current = null)}
         className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-none"

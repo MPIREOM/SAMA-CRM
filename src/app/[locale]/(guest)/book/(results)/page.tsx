@@ -18,6 +18,7 @@ import { OfferNotes } from "@/components/guest/offer-notes";
 import { PhotoSwiper } from "@/components/guest/photo-swiper";
 import { Reveal } from "@/components/guest/reveal";
 import { SelectLink } from "@/components/guest/select-link";
+import { RoomList, StayLink, StayResults, StaySearch } from "@/components/guest/stay-search";
 import { SearchSummary } from "@/components/guest/search-summary";
 import { pageMetadata } from "@/components/guest/metadata";
 import { localizeRoom, n, waLink } from "@/components/guest/lib";
@@ -116,201 +117,217 @@ export default async function BookPage({ params, searchParams }: Props) {
     return next.length > 0 ? { pathname: "/book", query: searchParamsFor({ ...query, ...next[0] }, now, next.slice(1)) } : bookingFormHref(query, now);
   };
 
+  const heading = result.error
+    ? t(`errors.${result.error}`, { n: n(settings.booking.max_nights) })
+    : full
+      ? t("maxRoomsTitle")
+      : tooSmall
+        ? t("noFitTitle")
+        : nothing
+          ? t("noResultsTitle")
+          : adding
+            ? t("chooseRoom", { n: n(roomNo) })
+            : t("resultsTitle");
+
   return (
     <div className="g-page pb-24 sm:pb-32">
       <div className="g-container">
-        <Reveal>
+        <StaySearch>
+          {/* The title and the bar stand where loading.tsx already showed them: no second entrance. */}
           <p className="g-eyebrow-gold">{t("eyebrow")}</p>
           <h1 className="g-h1 mt-5">{t("title")}</h1>
-        </Reveal>
 
-        <Reveal delay={120} className="mt-8 sm:mt-10">
-          <SearchSummary query={query} picks={picks} next={next} locale={locale} today={today} maxNights={settings.booking.max_nights} maxAdvanceDays={settings.booking.max_advance_days} severalRooms={roomNo + next.length < maxRooms} />
-        </Reveal>
+          <div className="mt-8 sm:mt-10">
+            <SearchSummary query={query} picks={picks} next={next} locale={locale} today={today} maxNights={settings.booking.max_nights} maxAdvanceDays={settings.booking.max_advance_days} severalRooms={roomNo + next.length < maxRooms} answer={heading} />
+          </div>
 
-        {picks.length > 0 && !result.error && (
-          <Reveal delay={160} className="mt-6">
-            <ChosenRooms rooms={chosen} query={query} next={next}>
-              {allFree && next.length === 0 && (
-                <Link href={bookingFormHref(query, picks)} className={full ? "g-btn-primary g-btn-sm" : "g-btn-outline g-btn-sm"}>
-                  {t("continueRooms", { rooms: tc("rooms", { count: picks.length, n: n(picks.length) }) })}
-                </Link>
-              )}
-            </ChosenRooms>
-          </Reveal>
-        )}
+          <StayResults>
+            {picks.length > 0 && !result.error && (
+              <Reveal delay={160} className="mt-6">
+                <ChosenRooms rooms={chosen} query={query} next={next}>
+                  {allFree && next.length === 0 && (
+                    <Link href={bookingFormHref(query, picks)} className={full ? "g-btn-primary g-btn-sm" : "g-btn-outline g-btn-sm"}>
+                      {t("continueRooms", { rooms: tc("rooms", { count: picks.length, n: n(picks.length) }) })}
+                    </Link>
+                  )}
+                </ChosenRooms>
+              </Reveal>
+            )}
 
-        {fallback && (
-          <p role="status" className="g-note mt-4">
-            {t("invalidParams")}
-          </p>
-        )}
+            {fallback && (
+              <p role="status" className="g-note mt-4">
+                {t("invalidParams")}
+              </p>
+            )}
 
-        {result.error && (
-          <p role="alert" className="g-note-red mt-4">
-            {t(`errors.${result.error}`, { n: n(settings.booking.max_nights) })}
-          </p>
-        )}
+            {result.error && (
+              <p role="alert" className="g-note-red mt-4">
+                {heading}
+              </p>
+            )}
 
-        {!result.error && (
-          <>
-            <Reveal delay={200} className="mt-14 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 border-t border-ink-line pt-10 sm:mt-16">
-              <div className="max-w-2xl">
-                <h2 className="g-h2">
-                  {full ? t("maxRoomsTitle") : tooSmall ? t("noFitTitle") : nothing ? t("noResultsTitle") : adding ? t("chooseRoom", { n: n(roomNo) }) : t("resultsTitle")}
-                </h2>
-                <p className="g-body mt-4">
-                  {full
-                    ? t("maxRoomsBody", { rooms: tc("rooms", { count: maxRooms, n: n(maxRooms) }) })
-                    : tooSmall
-                      ? t(parties ? "noFitTogether" : "noFitBody", { guests, rooms: tc("rooms", { count: parties?.length ?? 2, n: n(parties?.length ?? 2) }) })
-                      : nothing
-                        ? t("noResultsBody")
-                        : t("resultsIntro", { nights: tc("nights", { count: nights, n: n(nights) }), guests })}
-                </p>
-                {!adding && !nothing && maxRooms > 1 && <p className="g-body mt-3">{t("severalHint")}</p>}
-                {parties && (
-                  <Link href={{ pathname: "/book", query: searchParamsFor({ ...query, ...parties[0] }, picks, [...parties.slice(1), ...next]) }} className="g-btn-primary mt-7">
-                    {t("noFitChoose")}
-                    <ArrowRight className="g-btn-arrow" strokeWidth={1.7} aria-hidden="true" />
-                  </Link>
-                )}
-                {(tooSmall || full) && (
-                  <a href={askForRooms} target="_blank" rel="noopener noreferrer" className={parties || full ? "g-link mt-7 flex w-fit" : "g-btn-primary mt-7"}>
-                    {t("noFitCta")}
-                  </a>
-                )}
-              </div>
-              {!nothing && (
-                <div className="flex flex-col items-start gap-2">
-                  <p className="g-note-green g-note-inline">
-                    <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{t("payAtHotel")}</span>
-                  </p>
-                  <GoogleRating />
-                </div>
-              )}
-            </Reveal>
-
-            {!full && <OfferNotes offers={currentOffers(offers.list, today)} applied={bookable.map((r) => r.offer?.id ?? "")} query={query} picks={picks} next={next} locale={locale} today={today} maxAdvanceDays={settings.booking.max_advance_days} />}
-
-            {nothing && !tooSmall && (
-              <Reveal className="g-card mt-8 p-6 sm:p-8">
-                {shifts.length > 0 && <h3 className="g-h3">{t("tryDates")}</h3>}
-                <ul className={shifts.length > 0 ? "mb-6 mt-5 flex flex-wrap gap-3" : "hidden"}>
-                  {shifts.map(({ d, q }) => (
-                    <li key={d}>
-                      <Link href={{ pathname: "/book", query: searchParamsFor(q, picks, next) }} className="g-btn-outline g-btn-sm">
-                        {d < 0 ? t("shiftEarlier", { n: Math.abs(d), d: n(Math.abs(d)) }) : t("shiftLater", { n: d, d: n(d) })}
+            {!result.error && (
+              <>
+                <Reveal className="g-reveal-quick relative mt-14 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 border-t border-ink-line pt-10 sm:mt-16">
+                  <span className="g-glide" aria-hidden="true" />
+                  <div className="max-w-2xl">
+                    <h2 className="g-h2">{heading}</h2>
+                    <p className="g-body mt-4" data-fresh="">
+                      {full
+                        ? t("maxRoomsBody", { rooms: tc("rooms", { count: maxRooms, n: n(maxRooms) }) })
+                        : tooSmall
+                          ? t(parties ? "noFitTogether" : "noFitBody", { guests, rooms: tc("rooms", { count: parties?.length ?? 2, n: n(parties?.length ?? 2) }) })
+                          : nothing
+                            ? t("noResultsBody")
+                            : t("resultsIntro", { nights: tc("nights", { count: nights, n: n(nights) }), guests })}
+                    </p>
+                    {!adding && !nothing && maxRooms > 1 && <p className="g-body mt-3">{t("severalHint")}</p>}
+                    {parties && (
+                      <Link href={{ pathname: "/book", query: searchParamsFor({ ...query, ...parties[0] }, picks, [...parties.slice(1), ...next]) }} className="g-btn-primary mt-7">
+                        {t("noFitChoose")}
+                        <ArrowRight className="g-btn-arrow" strokeWidth={1.7} aria-hidden="true" />
                       </Link>
-                    </li>
-                  ))}
-                </ul>
-                <p className="g-body">
-                  {t("contactForHelp")}{" "}
-                  <a href={waLink(settings.contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="g-inline">
-                    {tc("whatsapp")}
-                  </a>
-                </p>
-              </Reveal>
-            )}
+                    )}
+                    {(tooSmall || full) && (
+                      <a href={askForRooms} target="_blank" rel="noopener noreferrer" className={parties || full ? "g-link mt-7 flex w-fit" : "g-btn-primary mt-7"}>
+                        {t("noFitCta")}
+                      </a>
+                    )}
+                  </div>
+                  {!nothing && (
+                    <div className="flex flex-col items-start gap-2">
+                      <p className="g-note-green g-note-inline">
+                        <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{t("payAtHotel")}</span>
+                      </p>
+                      <GoogleRating />
+                    </div>
+                  )}
+                </Reveal>
 
-            {!full && bookable.length > 0 && (
-              <ul className="mt-10 space-y-12 lg:space-y-14">
-                {bookable.map(({ room, avail, offer, quote }, i) => {
-                  const fewLeft = avail.available_count <= 3;
-                  // One quiet line of facts under the tagline: who it sleeps, then size, beds and view.
-                  const facts = [
-                    t("capacity", { adults: room.maxAdults, a: n(room.maxAdults), children: room.maxChildren, c: n(room.maxChildren) }),
-                    room.sizeSqm ? tRooms("sizeSqm", { n: n(room.sizeSqm) }) : null,
-                    room.bed || null,
-                    room.view || null,
-                  ].filter(Boolean);
-                  return (
-                    <Reveal as="li" key={room.id} data-testid="room-result" className="g-reveal-quick">
-                      <div className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-cols-[minmax(0,4.4fr)_minmax(0,4.6fr)_minmax(0,3.4fr)] lg:gap-x-10">
-                        <PhotoSwiper
-                          images={room.images}
-                          name={room.name}
-                          priority={i === 0}
-                          sizes="(min-width: 1024px) 420px, (min-width: 768px) 42vw, 100vw"
-                          className="g-arch aspect-[5/4] md:min-h-[260px]"
-                        >
-                          {fewLeft && (
-                            <span className="g-tag-gold absolute inset-x-0 top-4 mx-auto w-max">{t("leftOnly", { count: avail.available_count, n: n(avail.available_count) })}</span>
-                          )}
-                        </PhotoSwiper>
+                {!full && <OfferNotes offers={currentOffers(offers.list, today)} applied={bookable.map((r) => r.offer?.id ?? "")} query={query} picks={picks} next={next} locale={locale} today={today} maxAdvanceDays={settings.booking.max_advance_days} />}
 
-                        <div className="flex flex-col px-1 md:px-0 md:py-4">
-                          <h3 className="g-h3">
-                            <Link
-                              href={`/rooms/${room.slug}`}
-                              className="rounded-sm transition-colors duration-300 hover:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+                {nothing && !tooSmall && (
+                  <Reveal className="g-card mt-8 p-6 sm:p-8">
+                    {shifts.length > 0 && <h3 className="g-h3">{t("tryDates")}</h3>}
+                    <ul className={shifts.length > 0 ? "mb-6 mt-5 flex flex-wrap gap-3" : "hidden"}>
+                      {shifts.map(({ d, q }) => (
+                        <li key={d}>
+                          <StayLink href={{ pathname: "/book", query: searchParamsFor(q, picks, next) }} className="g-btn-outline g-btn-sm">
+                            {d < 0 ? t("shiftEarlier", { n: Math.abs(d), d: n(Math.abs(d)) }) : t("shiftLater", { n: d, d: n(d) })}
+                          </StayLink>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="g-body">
+                      {t("contactForHelp")}{" "}
+                      <a href={waLink(settings.contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="g-inline">
+                        {tc("whatsapp")}
+                      </a>
+                    </p>
+                  </Reveal>
+                )}
+
+                {!full && bookable.length > 0 && (
+                  <RoomList order={bookable.map((r) => r.room.id)} className="mt-10 space-y-12 lg:space-y-14">
+                    {bookable.map(({ room, avail, offer, quote }, i) => {
+                      const fewLeft = avail.available_count <= 3;
+                      // One quiet line of facts under the tagline: who it sleeps, then size, beds and view.
+                      const facts = [
+                        t("capacity", { adults: room.maxAdults, a: n(room.maxAdults), children: room.maxChildren, c: n(room.maxChildren) }),
+                        room.sizeSqm ? tRooms("sizeSqm", { n: n(room.sizeSqm) }) : null,
+                        room.bed || null,
+                        room.view || null,
+                      ].filter(Boolean);
+                      return (
+                        <Reveal as="li" key={room.id} data-testid="room-result" className="g-reveal-quick">
+                          <div className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-cols-[minmax(0,4.4fr)_minmax(0,4.6fr)_minmax(0,3.4fr)] lg:gap-x-10">
+                            <PhotoSwiper
+                              images={room.images}
+                              name={room.name}
+                              priority={i === 0}
+                              sizes="(min-width: 1024px) 420px, (min-width: 768px) 42vw, 100vw"
+                              className="g-arch aspect-[5/4] md:min-h-[260px]"
                             >
-                              {room.name}
-                            </Link>
-                          </h3>
-                          {room.tagline && <p className="g-body mt-3">{room.tagline}</p>}
-                          <p className="g-small mt-4">{facts.join(" · ")}</p>
-                          {avail.min_stay > 1 && <p className="g-small mt-3">{t("minStay", { count: avail.min_stay, n: n(avail.min_stay) })}</p>}
-                        </div>
+                              {fewLeft && (
+                                <span className="g-tag-gold absolute inset-x-0 top-4 mx-auto w-max" data-fresh="">{t("leftOnly", { count: avail.available_count, n: n(avail.available_count) })}</span>
+                              )}
+                            </PhotoSwiper>
 
-                        <div className="flex flex-col px-1 md:col-span-2 md:px-0 lg:col-span-1 lg:border-s lg:border-ink-line lg:py-4 lg:ps-10">
-                          {offer && (
-                            <p className="g-tag-gold mb-5 w-fit" data-testid="room-offer">
-                              {locale === "ar" ? offer.title_ar : offer.title_en}
-                            </p>
-                          )}
-                          <StayPrice quote={quote} before={offer ? quoteFromNightly(avail.nightly, settings.taxes) : undefined} />
-                          <div className="mt-auto pt-6" data-keep-clear="">
-                            <SelectLink href={selectHref(room.slug)} label={t("select")} />
+                            <div className="flex flex-col px-1 md:px-0 md:py-4">
+                              <h3 className="g-h3">
+                                <Link
+                                  href={`/rooms/${room.slug}`}
+                                  className="rounded-sm transition-colors duration-300 hover:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+                                >
+                                  {room.name}
+                                </Link>
+                              </h3>
+                              {room.tagline && <p className="g-body mt-3">{room.tagline}</p>}
+                              <p className="g-small mt-4">{facts.join(" · ")}</p>
+                              {avail.min_stay > 1 && <p className="g-small mt-3">{t("minStay", { count: avail.min_stay, n: n(avail.min_stay) })}</p>}
+                            </div>
+
+                            <div className="flex flex-col px-1 md:col-span-2 md:px-0 lg:col-span-1 lg:border-s lg:border-ink-line lg:py-4 lg:ps-10">
+                              {offer && (
+                                <p className="g-tag-gold mb-5 w-fit" data-testid="room-offer" data-fresh="">
+                                  {locale === "ar" ? offer.title_ar : offer.title_en}
+                                </p>
+                              )}
+                              <div data-fresh="">
+                                <StayPrice quote={quote} before={offer ? quoteFromNightly(avail.nightly, settings.taxes) : undefined} />
+                              </div>
+                              <div className="mt-auto pt-6" data-keep-clear="" data-fresh="button">
+                                <SelectLink href={selectHref(room.slug)} label={t("select")} />
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    </Reveal>
-                  );
-                })}
-              </ul>
-            )}
+                        </Reveal>
+                      );
+                    })}
+                  </RoomList>
+                )}
 
-            {/* Not for this stay: one slim row each, no price (owner, 25 Dec), so they never stand before a free room. */}
-            {!full && others.length > 0 && (
-              <Reveal as="section" className="mt-12" aria-labelledby="other-rooms-title">
-                <h2 id="other-rooms-title" className="g-h4">
-                  {t("otherTitle")}
-                </h2>
-                <ul className="g-list mt-5">
-                  {others.map(({ room, avail, taken }) => {
-                    const soldOut = !avail || avail.available_count <= 0;
-                    const minStayFail = !soldOut && !avail.min_stay_ok;
-                    return (
-                      <li key={room.id} className="g-list-row flex items-center gap-4 sm:gap-6">
-                        <div className="g-frame h-16 w-20 shrink-0 rounded-[14px] sm:h-[4.5rem] sm:w-24">
-                          <Image src={room.images[0]} alt="" fill sizes="96px" className={cn("object-cover", soldOut && "grayscale")} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-base font-semibold leading-snug text-ink">
-                            <Link href={`/rooms/${room.slug}`} className="rounded-sm transition-colors duration-300 hover:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500">
-                              {room.name}
-                            </Link>
-                          </h3>
-                          <p className="g-small mt-1">
-                            {soldOut
-                              ? t(taken > 0 ? "noMoreFree" : "soldOut")
-                              : minStayFail
-                                ? t("minStayBody", { count: avail.min_stay, n: n(avail.min_stay) })
-                                : `${t("tooSmall")} · ${tRooms("sleepsShort", { a: n(room.maxAdults), c: n(room.maxChildren), adults: room.maxAdults, children: room.maxChildren })}`}
-                          </p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Reveal>
+                {/* Not for this stay: one slim row each, no price (owner, 25 Dec), so they never stand before a free room. */}
+                {!full && others.length > 0 && (
+                  <Reveal as="section" className="mt-12" aria-labelledby="other-rooms-title">
+                    <h2 id="other-rooms-title" className="g-h4">
+                      {t("otherTitle")}
+                    </h2>
+                    <ul className="g-list mt-5">
+                      {others.map(({ room, avail, taken }) => {
+                        const soldOut = !avail || avail.available_count <= 0;
+                        const minStayFail = !soldOut && !avail.min_stay_ok;
+                        return (
+                          <li key={room.id} className="g-list-row flex items-center gap-4 sm:gap-6">
+                            <div className="g-frame h-16 w-20 shrink-0 rounded-[14px] sm:h-[4.5rem] sm:w-24">
+                              <Image src={room.images[0]} alt="" fill sizes="96px" className={cn("object-cover", soldOut && "grayscale")} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h3 className="text-base font-semibold leading-snug text-ink">
+                                <Link href={`/rooms/${room.slug}`} className="rounded-sm transition-colors duration-300 hover:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500">
+                                  {room.name}
+                                </Link>
+                              </h3>
+                              <p className="g-small mt-1">
+                                {soldOut
+                                  ? t(taken > 0 ? "noMoreFree" : "soldOut")
+                                  : minStayFail
+                                    ? t("minStayBody", { count: avail.min_stay, n: n(avail.min_stay) })
+                                    : `${t("tooSmall")} · ${tRooms("sleepsShort", { a: n(room.maxAdults), c: n(room.maxChildren), adults: room.maxAdults, children: room.maxChildren })}`}
+                              </p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </Reveal>
+                )}
+                <p className="g-small mt-8">{t("weekendNote")}</p>
+              </>
             )}
-            <p className="g-small mt-8">{t("weekendNote")}</p>
-          </>
-        )}
+          </StayResults>
+        </StaySearch>
       </div>
     </div>
   );

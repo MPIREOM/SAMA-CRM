@@ -716,6 +716,46 @@
     @apply animate-pulse rounded-[14px] bg-paper-300/70;
   }
 
+  /* The results of the last search while the next one runs (stay-search.tsx):
+     the rooms stay, and what depends on the dates steps back until the new
+     prices are in. */
+  .g-results [data-fresh] {
+    transition: opacity 350ms ease;
+  }
+  .g-results.is-busy {
+    pointer-events: none;
+  }
+  .g-results.is-busy [data-fresh] {
+    opacity: 0.16;
+  }
+  .g-results.is-busy [data-fresh="button"] {
+    opacity: 0.4;
+  }
+  /* A thin gold line that runs along the top of the list meanwhile. */
+  .g-glide {
+    @apply absolute inset-x-0 -top-px h-px overflow-hidden;
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+  .g-glide::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, var(--brand-gold), transparent);
+    animation: g-glide 1500ms ease-in-out infinite;
+    animation-play-state: paused;
+  }
+  .g-glide.is-on,
+  .g-results.is-busy .g-glide {
+    opacity: 1;
+  }
+  .g-glide.is-on::after,
+  .g-results.is-busy .g-glide::after {
+    animation-play-state: running;
+  }
+
   /* A room's photo: arched like the hotel's windows. */
   .g-arch {
     border-radius: 50% 50% 26px 26px / 30% 30% 26px 26px;
@@ -1119,6 +1159,12 @@
       transform: none;
       transition: none;
     }
+    /* The line stands still, whole, instead of running. */
+    .g-glide::after {
+      width: 100%;
+      animation: none;
+      background: var(--brand-gold);
+    }
     .g-zoom img,
     .g-kenburns,
     .g-fade-up,
@@ -1198,6 +1244,14 @@
    Tailwind layers so they are always emitted (the theme keyframes in
    tailwind.config.ts only ship for `animate-*` utilities).
 --------------------------------------------------------------------------- */
+@keyframes g-glide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
 @keyframes g-kenburns {
   from {
     transform: scale(1.08);

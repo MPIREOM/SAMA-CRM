@@ -1,10 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { ArrowRight } from "lucide-react";
-import { Link, type Locale } from "@/i18n/routing";
+import { type Locale } from "@/i18n/routing";
 import type { Party, RoomPick } from "@/lib/booking-engine/groups";
 import { stayWith, type Offer } from "@/lib/booking-engine/offers";
 import { addDays } from "@/lib/booking-engine/pricing";
 import { offerWords, plainDay } from "./offer-text";
+import { StayLink } from "./stay-search";
 import { searchParamsFor, type SearchQuery } from "./schemas";
 
 // The offers of today over the room list (/book): whether the prices below
@@ -52,10 +53,10 @@ export async function OfferNotes({
                   {t("inAll")}. {words.stay}. {words.until}.
                 </p>
                 {!same && stay.checkin <= addDays(today, maxAdvanceDays) && (
-                  <Link href={{ pathname: "/book", query: searchParamsFor({ ...query, ...stay }, picks, next) }} className="g-link mt-2">
+                  <StayLink href={{ pathname: "/book", query: searchParamsFor({ ...query, ...stay }, picks, next) }} className="g-link mt-2">
                     {t("otherDates", { from: plainDay(stay.checkin, locale), to: plainDay(stay.checkout, locale) })}
                     <ArrowRight className="g-arrow h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
+                  </StayLink>
                 )}
               </>
             )}
