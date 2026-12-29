@@ -852,8 +852,8 @@
   "offers": {
     "title": "العروض",
     "eyebrow": "عرض",
-    "price": "{amount} ر.ع لإقامة {nights}",
-    "priceFrom": "ابتداءً من {amount} ر.ع لإقامة {nights}",
+    "price": "{nights} بسعر {amount} ر.ع",
+    "priceFrom": "{nights} ابتداءً من {amount} ر.ع",
     "inAll": "شاملة الضرائب والرسوم",
     "stay": "للإقامات من {from} إلى {to}",
     "until": "احجزوا حتى {date}",

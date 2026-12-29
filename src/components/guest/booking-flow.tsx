@@ -311,6 +311,13 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
   const soldOut = state.error === "sold_out";
   const quote = quotes[0];
   const codeUsed = quotes.find((q) => q.promo_applied);
+  // Shown with the stay on phones, where the price details start closed.
+  const offerName = discountName(quotes.map((q) => q.offer), null, locale);
+  const offerTag = offerName && (
+    <p className="mt-3 w-fit rounded-[14px] bg-gold-500 px-3.5 py-1 text-[13px] font-semibold leading-snug text-ink" data-testid="booking-offer">
+      {offerName}
+    </p>
+  );
   const priceLines: PriceLines = {
     ...sumMoney(quotes),
     discount_pct: quote.discount_pct,
@@ -411,6 +418,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
               </p>
               {change}
             </div>
+            {offerTag}
             <div className="mt-4">{roomList}</div>
             {addRoom && <div className="mt-5 border-t border-ink-line pt-5">{addRoom}</div>}
           </div>
@@ -431,6 +439,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
                   </p>
                   {change}
                 </div>
+                {offerTag}
               </div>
             </div>
             {addRoom && <div className="mt-5 px-1">{addRoom}</div>}
