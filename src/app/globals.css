@@ -818,6 +818,10 @@
       font-size: calc(var(--clip-w) * 0.118);
       text-align: center;
     }
+    /* Arabic runs on one line: a little smaller, so it stays within the building's width. */
+    [dir="rtl"] .g-rise .g-rise-title {
+      font-size: calc(var(--clip-w) * 0.104);
+    }
     .g-rise .g-rise-words {
       position: absolute;
       left: 17%;
