@@ -146,7 +146,8 @@ export function HeroVideo({
     };
     video.addEventListener("playing", onFirstPlaying, { once: true });
     const attempt = () => {
-      video.play().catch((err: unknown) => {
+      // PREVIEW ONLY: refuse like an iPhone in Low Power Mode until the visitor taps.
+      (navigator.userActivation?.hasBeenActive ? video.play() : Promise.reject(new DOMException("preview", "NotAllowedError"))).catch((err: unknown) => {
         // Refused: the photo stays until the visitor's first tap. Any other
         // failure (the clip was paused while starting) is settled by the next try.
         if (err instanceof DOMException && err.name === "NotAllowedError" && !closed) {
