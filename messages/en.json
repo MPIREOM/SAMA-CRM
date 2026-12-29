@@ -307,7 +307,8 @@
       "addon_quantity": "You have asked for more of an add-on than we can take in one booking. Please reduce the quantity.",
       "sold_out_group": "Sorry, one of your rooms was booked by someone else a moment ago, so we booked none of them. Search again to see what is still free.",
       "too_many_rooms": "One booking holds up to {n} rooms. Remove a room, or message us on WhatsApp and we will arrange the rest.",
-      "rooms_required": "Please choose your rooms again."
+      "rooms_required": "Please choose your rooms again.",
+      "price_changed": "The price has changed since you opened this page, so nothing is booked yet. Please check the new total below and confirm again."
     },
     "offers": "Send me season news and offers from Sama Hotel on WhatsApp and email (optional).",
     "offersStop": "You can stop them at any time by replying STOP.",
@@ -320,7 +321,8 @@
     "addRoom": "Add another room",
     "removeRoom": "Remove room {n}, {name}",
     "roomNo": "Room {n}",
-    "mealRooms": "Rooms with {name}"
+    "mealRooms": "Rooms with {name}",
+    "promoOffer": "The offer already gives you a better price than {code}, so we kept the offer."
   },
   "confirmation": {
     "eyebrow": "Booking confirmed",
@@ -846,5 +848,22 @@
       }
     },
     "months": "J F M A M J J A S O N D"
+  },
+  "offers": {
+    "title": "Offers",
+    "eyebrow": "Offer",
+    "price": "OMR {amount} for {nights}",
+    "priceFrom": "From OMR {amount} for {nights}",
+    "inAll": "Taxes and fees included",
+    "stay": "For stays from {from} to {to}",
+    "until": "Book by {date}",
+    "room": "{name}: OMR {amount}",
+    "rooms": "See rooms",
+    "details": "What the offer includes",
+    "before": "Without the offer:",
+    "inPrices": "The prices below include this offer.",
+    "someRooms": "The rooms with this offer are marked below.",
+    "otherDates": "See rooms from {from} to {to}",
+    "close": "Close the offer"
   }
 }

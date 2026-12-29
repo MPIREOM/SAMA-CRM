@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
+import { offerOfBooking } from "@/lib/booking-engine/offers";
 import { roundingOf } from "@/lib/booking-engine/pricing";
 import type { BkAddon, BkRoomType, Json } from "@/lib/database.types";
 import type { AddonSelection, AvailabilityRow, QuoteResult } from "./types";
@@ -116,6 +117,8 @@ export async function getQuote(params: {
     quote: {
       ...q,
       rounding,
+      offer: offerOfBooking(q.offer),
+      promo_applied: q.promo_applied ?? q.promo_valid,
       room_subtotal: Number(q.room_subtotal),
       discount: Number(q.discount),
       discount_pct: Number(q.discount_pct),

@@ -1,5 +1,6 @@
 // Booking confirmation — WhatsApp `sama_booking_confirmation_v2` (8 params) + full email.
 import { groupRef, moneyOf, sumMoney } from "@/lib/booking-engine/groups";
+import { discountName, offerOfBooking } from "@/lib/booking-engine/offers";
 import { formatOmr, formatTotal } from "@/lib/booking-engine/pricing";
 import type { BuiltMessage, Locale, TemplateContext } from "../types";
 import type { Block } from "./email-shell";
@@ -70,7 +71,8 @@ export function itemisedRows(ctx: TemplateContext, locale: Locale): Extract<Bloc
     });
   }
   if (money.discount > 0) {
-    const code = b.promo_code ? ` (${cleanParam(b.promo_code)})` : "";
+    const why = discountName(rooms.map((r) => offerOfBooking(r.offer)), rooms.find((r) => r.promo_code)?.promo_code, locale);
+    const code = why ? ` (${cleanParam(why)})` : "";
     rows.push({
       label: pick(locale, { en: `Discount${code}`, ar: `الخصم${code}` }),
       value: `− OMR ${formatOmr(money.discount)}`,

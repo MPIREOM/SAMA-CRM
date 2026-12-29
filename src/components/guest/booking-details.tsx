@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/routing";
 import type { BookingWithRelations } from "@/lib/bk/bookings";
 import type { PublicSettings } from "@/lib/bk/types";
 import { formatLongDate } from "@/lib/booking-engine/dates";
+import { discountName, offerOfBooking } from "@/lib/booking-engine/offers";
 import { countedRooms, isLiveRoom, moneyOf, roomsOf, sumMoney } from "@/lib/booking-engine/groups";
 import { cn } from "@/lib/utils";
 import { PriceSummary } from "./price-summary";
@@ -102,6 +103,7 @@ export async function BookingDetails({ booking, settings, locale }: { booking: B
                 ...money,
                 nightly: nightlyOf(lead),
                 discount_pct: money.room_subtotal > 0 ? Math.round((money.discount / money.room_subtotal) * 100) : 0,
+                discount_name: counted.some((b) => b.offer) ? discountName(counted.map((b) => offerOfBooking(b.offer)), counted.find((b) => b.promo_code)?.promo_code, locale) : undefined,
                 addons: groupBookingAddonLines(counted, locale),
                 ...(several ? { rooms: counted.map((b) => ({ name: nameOf(b), amount: Number(b.room_subtotal_omr), nightly: nightlyOf(b) })) } : {}),
               }}

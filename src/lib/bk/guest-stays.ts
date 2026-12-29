@@ -56,6 +56,7 @@ export function stayAsBooking(s: BkGuestStay): BookingWithRelations {
     total_omr: 0,
     addons_omr: 0,
     promo_code: null,
+    offer: null,
     special_requests: null,
     internal_notes: null,
     source: "staff",

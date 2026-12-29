@@ -246,6 +246,7 @@ export type Database = {
           nightly_rates: Json
           nights: number | null
           preferred_lang: string
+          offer: Json | null
           promo_code: string | null
           ref: string
           room_id: string | null
@@ -290,6 +291,7 @@ export type Database = {
           nightly_rates?: Json
           nights?: number | null
           preferred_lang?: string
+          offer?: Json | null
           promo_code?: string | null
           ref: string
           room_id?: string | null
@@ -334,6 +336,7 @@ export type Database = {
           nightly_rates?: Json
           nights?: number | null
           preferred_lang?: string
+          offer?: Json | null
           promo_code?: string | null
           ref?: string
           room_id?: string | null
@@ -1255,6 +1258,20 @@ export type Database = {
           p_check_out: string
           p_children?: number
           p_promo_code?: string
+          p_room_type_id: string
+        }
+        Returns: Json
+      }
+      bk_quote_at: {
+        Args: {
+          p_addons: Json | null
+          p_adults: number
+          p_booked_on: string
+          p_check_in: string
+          p_check_out: string
+          p_children: number
+          p_keep_offer?: string
+          p_promo_code: string | null
           p_room_type_id: string
         }
         Returns: Json

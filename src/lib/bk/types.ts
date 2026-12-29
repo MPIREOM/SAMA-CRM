@@ -1,5 +1,6 @@
 // Typed views of the jsonb rows in bk_settings (seeded in migration 0006).
 import type { BookingChannel } from "@/lib/booking-engine/channels";
+import type { OfferHit, OfferSettings } from "@/lib/booking-engine/offers";
 import type { TaxSettings } from "@/lib/booking-engine/pricing";
 import type { MessagingSchedule } from "@/lib/booking-engine/dates";
 import type { Json } from "@/lib/database.types";
@@ -128,6 +129,8 @@ export interface AllSettings {
   site: SiteSettings;
   /** Booking channels and their price rules (see booking-engine/channels.ts). */
   channels: { list: BookingChannel[] };
+  /** Offers staff set on /offers (see booking-engine/offers.ts). */
+  offers: OfferSettings;
 }
 
 export type SettingsKey = keyof AllSettings;
@@ -173,7 +176,12 @@ export interface QuoteResult {
   nightly: { date: string; rate: number }[];
   room_subtotal: number;
   promo_code: string | null;
+  /** The code exists and is in date … */
   promo_valid: boolean;
+  /** … and took something off: false when an offer that does not go with codes is the better price. */
+  promo_applied: boolean;
+  /** The offer in this price, or null. */
+  offer: OfferHit | null;
   discount_pct: number;
   discount: number;
   addons: QuoteAddonLine[];

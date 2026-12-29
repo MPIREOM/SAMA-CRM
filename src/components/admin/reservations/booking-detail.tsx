@@ -18,6 +18,7 @@ import { COMMON, type Strings } from "@/lib/i18n";
 import type { BkAuditLog, BkMessageLog, BkScheduledMessage, Role } from "@/lib/database.types";
 import type { BookingWithRelations } from "@/lib/bk/bookings";
 import { isLiveRoom } from "@/lib/booking-engine/groups";
+import { discountName, offerOfBooking } from "@/lib/booking-engine/offers";
 import { bookingRounding, nightsBetween } from "@/lib/booking-engine/pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -268,6 +269,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
   const nights = nightsBetween(booking.check_in, booking.check_out);
   const group = booking.group ?? [];
   const rounding = bookingRounding(booking);
+  const discountWhy = discountName([offerOfBooking(booking.offer)], booking.promo_code, lang);
   const nightly = Array.isArray(booking.nightly_rates)
     ? (booking.nightly_rates as { date?: string; rate?: number | string }[])
     : [];
@@ -581,7 +583,7 @@ export function BookingDetail({ booking, catalogue, scheduled, log, auditRows, t
                   <div className="flex justify-between text-jabal-700">
                     <dt>
                       {STR.discount[lang]}
-                      {booking.promo_code ? ` (${booking.promo_code})` : ""}
+                      {discountWhy ? ` (${discountWhy})` : ""}
                     </dt>
                     <dd>− {fmtMoney(booking.discount_omr, lang)}</dd>
                   </div>

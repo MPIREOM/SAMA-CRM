@@ -7,6 +7,7 @@ import { ArrowLeft, Car, Minus, Plus, Sparkles, UtensilsCrossed, Zap } from "luc
 import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import { countriesFor, joinPhone } from "@/lib/phone";
+import { discountName } from "@/lib/booking-engine/offers";
 import { nightsBetween } from "@/lib/booking-engine/pricing";
 import type { QuoteResult } from "@/lib/bk/types";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ const STR = {
   available: { en: "available", ar: "متاح" },
   soldOut: { en: "Sold out for these dates — the booking will be refused.", ar: "لا توجد غرف متاحة لهذه التواريخ — سيتم رفض الحجز." },
   overCapacity: { en: "More guests than this room type normally takes (staff can override).", ar: "عدد النزلاء يفوق سعة نوع الغرفة (يمكن للموظفين تجاوز ذلك)." },
+  promoOffer: { en: "The offer is the better price, so the promo code is not used", ar: "سعر العرض أفضل، لذلك لم يُستخدم رمز الخصم" },
   promoInvalid: { en: "Promo code not valid", ar: "رمز الخصم غير صالح" },
   subtotal: { en: "Room subtotal", ar: "إجمالي الغرفة" },
   discount: { en: "Discount", ar: "الخصم" },
@@ -636,10 +638,11 @@ export function NewBookingForm({ types, addons, channels, channelsReady, initial
                       <dd>{fmtMoney(quote.room_subtotal, lang)}</dd>
                     </div>
                     {form.promo_code && !quote.promo_valid && <p className="text-xs text-crimson-700">{STR.promoInvalid[lang]}</p>}
+                    {quote.promo_valid && !quote.promo_applied && <p className="text-xs text-maroon-500">{STR.promoOffer[lang]}</p>}
                     {quote.discount > 0 && (
                       <div className="flex justify-between text-jabal-700">
                         <dt>
-                          {STR.discount[lang]} ({quote.discount_pct}%)
+                          {STR.discount[lang]} ({quote.offer ? discountName([quote.offer], quote.promo_applied ? quote.promo_code : null, lang) : `${quote.discount_pct}%`})
                         </dt>
                         <dd>− {fmtMoney(quote.discount, lang)}</dd>
                       </div>

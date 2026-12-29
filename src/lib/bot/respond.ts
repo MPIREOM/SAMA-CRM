@@ -17,6 +17,7 @@ import { parsePictureRecord, pictureRecord } from "./picture-record";
 import { buildPictures, pictureReachable, picturesFallbackText } from "./pictures";
 import { generateReply, HANDOFF_FALLBACK_TEXT, type CreateMessage, type ReplyDeps, type ReplyResult } from "./reply";
 import { GROUP_DISCOUNT_MIN_ROOMS } from "@/lib/booking-engine/group-plan";
+import { currentOffers } from "@/lib/booking-engine/offers";
 import { maxRoomsOf } from "@/lib/booking-engine/groups";
 import type { GroupRequest, Handoff } from "./tool-shared";
 
@@ -61,7 +62,7 @@ async function loadKnowledge(settings: AllSettings, effects: Pick<ReplyDeps, "on
   const siteOrigin = appOrigin();
   const pictures = buildPictures(roomTypes, settings.site, siteOrigin);
   return {
-    system: buildSystemPrompt({ settings, roomTypes, addons, pictures, siteOrigin, maxOnlineRooms: Math.min(maxRoomsOf(settings.booking), GROUP_DISCOUNT_MIN_ROOMS - 1) }),
+    system: buildSystemPrompt({ settings, roomTypes, addons, pictures, siteOrigin, maxOnlineRooms: Math.min(maxRoomsOf(settings.booking), GROUP_DISCOUNT_MIN_ROOMS - 1), offers: { ...settings.offers, list: currentOffers(settings.offers.list, muscatToday()) } }),
     deps: {
       searchAvailability,
       getQuote,

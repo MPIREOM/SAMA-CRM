@@ -9,6 +9,7 @@ import { safePublicSettings, siteUrl } from "./data";
 import { GuideLinks, Inline } from "./guide-page";
 import { JsonLd } from "./json-ld";
 import { waLink } from "./lib";
+import { OfferList } from "./offer-list";
 import { Reveal } from "./reveal";
 import { searchParamsFor } from "./schemas";
 
@@ -57,6 +58,8 @@ export async function WhatsOnPage({ locale, today = muscatToday() }: { locale: L
             <h1 className="g-h1 mt-5 [text-wrap:balance]">{text.title}</h1>
             <p className="g-lead mt-6 max-w-2xl">{text.intro}</p>
           </Reveal>
+
+          <OfferList locale={locale} today={today} />
 
           {/* On now ------------------------------------------------------- */}
           {now.length > 0 && (

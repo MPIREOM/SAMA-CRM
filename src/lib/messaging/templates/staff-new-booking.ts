@@ -4,6 +4,7 @@
 // pay. Pure — no database, no providers — like the guest templates.
 import { appOrigin } from "@/lib/app-url";
 import { groupRef, moneyOf, sumMoney } from "@/lib/booking-engine/groups";
+import { discountName, offerOfBooking } from "@/lib/booking-engine/offers";
 import { formatOmr, formatTotal } from "@/lib/booking-engine/pricing";
 import type { TemplateContext } from "../types";
 import { itemisedRows } from "./confirmation";
@@ -144,7 +145,8 @@ export function buildStaffNewBooking(
   const nationality = (b.nationality ?? "").trim();
   const requests = (b.special_requests ?? "").trim();
   const notes = (b.internal_notes ?? "").trim();
-  const promo = (b.promo_code ?? "").trim();
+  const promo = (rooms.find((r) => r.promo_code)?.promo_code ?? "").trim();
+  const offer = discountName(rooms.map((r) => offerOfBooking(r.offer)), null, "en");
   const nightly = rooms
     .map((r) => {
       const line = nightlyRatesLine(r.nightly_rates);
@@ -171,6 +173,7 @@ export function buildStaffNewBooking(
     { label: "Check-out", value: `${longDate(b.check_out, "en")} · by ${friendlyTime(times.check_out, "en")}` },
     { label: "Nights", value: String(nights) },
     { label: "Guests", value: guests },
+    ...(offer ? [{ label: "Offer", value: offer }] : []),
     ...(promo ? [{ label: "Promo code", value: promo, ltr: true }] : []),
   ];
 

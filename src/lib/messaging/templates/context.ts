@@ -136,6 +136,7 @@ export function sampleBooking(locale: Locale): BookingWithRelations {
     special_requests: locale === "ar" ? "غرفة في طابق مرتفع إن أمكن" : "High floor if possible",
     internal_notes: null,
     promo_code: null,
+    offer: null,
     // Thu 17 + Fri 18 Sep = two weekend nights at 55 × 1.2 = 66.000 each.
     nightly_rates: [
       { date: "2026-09-17", rate: 66 },

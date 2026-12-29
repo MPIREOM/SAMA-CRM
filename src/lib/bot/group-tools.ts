@@ -101,6 +101,8 @@ const fail = (content: string): ToolOutcome => ({ content, isError: true });
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 interface Stock extends RoomStock {
+  /** The offer in `price`, by name. */
+  offer: string | null;
   name: { en: string; ar: string };
 }
 
@@ -135,12 +137,20 @@ async function loadStock(q: StayInput, deps: ToolDeps): Promise<{ stock: Stock[]
           maxChildren: room.maxChildren,
           free: Math.max(0, res.quote.web_available_count),
           price: res.quote.total,
-          groupPrice: discountedTotal(res.quote, GROUP_DISCOUNT_PCT),
+          // An offer and the group discount are not added up: each room gets the lower of the two.
+          groupPrice: Math.min(res.quote.total, discountedTotal(res.quote, GROUP_DISCOUNT_PCT)),
+          offer: res.quote.offer ? `${res.quote.offer.title_en} / ${res.quote.offer.title_ar}` : null,
         };
       })
   );
   if (mealProblem) return { error: fail("One of these meals cannot be added right now. Call the tool again with no meals, and say that the team will help with meals.") };
   return { stock: stock.filter((s): s is Stock => s !== null && s.free > 0), nights, minStay, error: null };
+}
+
+/** The offers in these rooms' prices; for a group only where the offer is the better price. */
+function offerNames(rooms: RoomCount[], stock: Stock[], group: boolean): string {
+  const used = rooms.flatMap((r) => stock.filter((s) => s.slug === r.slug && s.offer && (!group || s.groupPrice === s.price)).map((s) => s.offer!));
+  return Array.from(new Set(used)).join("; ");
 }
 
 const limitsOf = (stock: RoomStock[]) => (slug: string) => stock.find((s) => s.slug === slug) ?? { maxAdults: 0, maxChildren: 0 };
@@ -225,7 +235,8 @@ export async function quoteGroup(raw: unknown, deps: ToolDeps): Promise<ToolOutc
       }),
       who_sleeps_where: describeSeats(seats),
       total_omr_including_taxes: formatTotal(price.total),
-      ...(price.discountPct > 0 ? { group_discount: `${price.discountPct}% off the room price, already in the total`, total_without_discount_omr: formatTotal(price.normalTotal) } : {}),
+      ...(price.discountPct > 0 && price.total < price.normalTotal ? { group_discount: `${price.discountPct}% off the room price, already in the total`, total_without_discount_omr: formatTotal(price.normalTotal) } : {}),
+      ...(offerNames(rooms, stock, price.discountPct > 0) ? { offer: `${offerNames(rooms, stock, price.discountPct > 0)}: already in the total` } : {}),
       ...(online ? { booking: "online", booking_link: link } : { booking: "team" }),
     };
   };

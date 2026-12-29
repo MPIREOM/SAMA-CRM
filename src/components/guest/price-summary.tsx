@@ -20,6 +20,8 @@ export interface PriceLines {
   room_subtotal: number;
   discount_pct?: number;
   discount?: number;
+  /** What the discount is: the offer's name, with the code where both count. Without it the line gives the percentage. */
+  discount_name?: string;
   service_charge: number;
   tourism_fee: number;
   municipality_fee: number;
@@ -116,7 +118,7 @@ export function PriceSummary({
 
         {(discount > 0 || taxed.length > 0) && (
           <div className="space-y-2">
-            {discount > 0 && <Row label={t("discount", { pct: pct(discountPct) })} amount={money(discount)} negative accent testId="price-discount" />}
+            {discount > 0 && <Row label={quote.discount_name || t("discount", { pct: pct(discountPct) })} amount={money(discount)} negative accent testId="price-discount" />}
             {taxed.map((a) => (
               <Row key={a.key} label={addonLabel(a)} amount={money(a.total)} testId="price-addon" />
             ))}
@@ -172,11 +174,17 @@ export function PriceSummary({
   );
 }
 
-/** A room in the search results: the price of a night before taxes, then what the whole stay costs. */
-export function StayPrice({ quote }: { quote: Pick<Quote, "nightly" | "total"> }) {
+/**
+ * A room in the search results: the price of a night before taxes, then what
+ * the whole stay costs. With an offer both are the offer's, each beside the
+ * price the same nights have without it.
+ */
+export function StayPrice({ quote, before }: { quote: Pick<Quote, "nightly" | "total" | "discount">; before?: Pick<Quote, "total"> }) {
   const t = useTranslations("search");
   const tc = useTranslations("common");
-  const night = nightlyPrice(quote.nightly);
+  const usual = nightlyPrice(quote.nightly);
+  const off = before && quote.nightly.length > 0 ? quote.discount / quote.nightly.length : 0;
+  const night = off > 0 ? nightlyPrice(quote.nightly.map((x) => ({ rate: x.rate - off }))) : usual;
   return (
     <div className="text-sm text-ink-soft">
       {night && (
@@ -184,6 +192,7 @@ export function StayPrice({ quote }: { quote: Pick<Quote, "nightly" | "total"> }
           <div className="w-fit" data-keep-clear="">
             <p dir="ltr" className="g-price text-4xl leading-none rtl:text-right">
               {tc("omrAmount", { amount: formatTotal(night.amount) })}
+              {before && usual && usual.amount > night.amount && <Before amount={usual.amount} className="ms-3 text-lg" />}
             </p>
             <p className="mt-2.5 font-semibold text-ink rtl:mt-4">{night.varies ? t("perNightAverage") : t("perNight")}</p>
             <p className="mt-0.5 text-ink-mute">{t("excludingTaxes")}</p>
@@ -191,13 +200,25 @@ export function StayPrice({ quote }: { quote: Pick<Quote, "nightly" | "total"> }
         </div>
       )}
       <div data-keep-clear="">
-        <TotalLine total={quote.total} hint={t("includingTaxes")} />
+        <TotalLine total={quote.total} before={before?.total} hint={t("includingTaxes")} />
       </div>
     </div>
   );
 }
 
-function TotalLine({ total, hint, large, className }: { total: number; hint?: string; large?: boolean; className?: string }) {
+/** The price without the offer, struck through; read out as "without the offer". */
+function Before({ amount, className }: { amount: number; className?: string }) {
+  const t = useTranslations("offers");
+  const tc = useTranslations("common");
+  return (
+    <span className={cn("font-sans text-sm font-normal tracking-normal text-ink-mute", className)} data-testid="price-before">
+      <span className="sr-only">{t("before")} </span>
+      <s>{tc("omrAmount", { amount: formatTotal(amount) })}</s>
+    </span>
+  );
+}
+
+function TotalLine({ total, before, hint, large, className }: { total: number; before?: number; hint?: string; large?: boolean; className?: string }) {
   const t = useTranslations("search");
   const tc = useTranslations("common");
   return (
@@ -205,6 +226,7 @@ function TotalLine({ total, hint, large, className }: { total: number; hint?: st
       <p className="flex items-baseline justify-between gap-4">
         <span className={cn("font-semibold text-ink", large && "text-base")}>{t("total")}</span>
         <span dir="ltr" data-testid="price-total" className={cn("g-price shrink-0 text-xl", large && "text-2xl sm:text-3xl")}>
+          {before !== undefined && before > total && <Before amount={before} className="me-2.5" />}
           {tc("omrAmount", { amount: formatTotal(total) })}
         </span>
       </p>

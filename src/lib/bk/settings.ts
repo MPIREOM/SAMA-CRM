@@ -6,9 +6,11 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { DEFAULT_TAXES } from "@/lib/booking-engine/pricing";
 import { DEFAULT_SCHEDULE } from "@/lib/booking-engine/dates";
 import { DEFAULT_CHANNELS, cleanChannels } from "@/lib/booking-engine/channels";
+import { cleanOffers, type OfferSettings } from "@/lib/booking-engine/offers";
 import type { Json } from "@/lib/database.types";
 import type { AllSettings, PublicSettings, SettingsKey } from "./types";
 import { SITE_DEFAULTS } from "./site-content";
+import { logger } from "@/lib/logger";
 
 // Defaults mirror migration 0006 so the app renders sensibly even if a key is
 // missing. Values from the database always win.
@@ -73,6 +75,7 @@ export const SETTINGS_DEFAULTS: AllSettings = {
   bot: { enabled: false, only_phones: "", extra_knowledge: "", pause_hours: 12, max_replies_per_day: 30 },
   site: SITE_DEFAULTS,
   channels: { list: DEFAULT_CHANNELS },
+  offers: cleanOffers(null),
 };
 
 function merge<K extends SettingsKey>(key: K, value: Json | undefined): AllSettings[K] {
@@ -103,6 +106,7 @@ export const getSettings = cache(async (): Promise<AllSettings> => {
     bot: merge("bot", map.get("bot")),
     site: merge("site", map.get("site")),
     channels: { list: cleanChannels(map.get("channels")) },
+    offers: cleanOffers(map.get("offers")),
   };
 });
 
@@ -117,6 +121,22 @@ export const getSiteSettings = cache(async (): Promise<AllSettings["site"]> => {
   const { data, error } = await admin.from("bk_settings").select("value").eq("key", "site").maybeSingle();
   if (error) throw new Error(`bk_settings site read failed: ${error.message}`);
   return merge("site", data?.value ?? undefined);
+});
+
+/**
+ * The offers staff set, switched-off and future ones included. Never throws: a
+ * page without its offers is better than no page, and the price of a booking
+ * comes from the database either way.
+ */
+export const getOffers = cache(async (): Promise<OfferSettings> => {
+  try {
+    const { data, error } = await createAdminClient().from("bk_settings").select("value").eq("key", "offers").maybeSingle();
+    if (error) throw new Error(error.message);
+    return cleanOffers(data?.value);
+  } catch (err) {
+    logger.warn("offers", "offers unavailable", { error: err instanceof Error ? err.message : String(err) });
+    return cleanOffers(null);
+  }
 });
 
 /** Whitelisted settings for the public site (anon RPC). Cached per request. */

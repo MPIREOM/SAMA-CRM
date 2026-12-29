@@ -92,6 +92,7 @@ export async function getQuotesAction(input: unknown): Promise<QuoteState> {
 export type BookingErrorKey =
   | CreateBookingError
   | "rate_limited"
+  | "price_changed"
   | "validation";
 
 export interface CreateBookingState {
@@ -210,6 +211,26 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
       });
     }
     if (Object.keys(fields).length > 0) return { error: "validation", fields };
+
+    // The price is worked out again when the booking is made. If it is no longer
+    // the one on the guest's screen (an offer ended, a rate changed), they see the new one first.
+    const shown = Number(formValue(formData, "shownTotal"));
+    if (shown > 0) {
+      const quotes = await Promise.all(
+        rooms.map((r) =>
+          getQuote({
+            roomTypeId: r.room_type_id,
+            checkIn: data.checkin,
+            checkOut: data.checkout,
+            adults: r.adults,
+            children: r.children,
+            promoCode: data.promoCode || null,
+            addons: r.addons,
+          })
+        )
+      );
+      if (quotes.every((q) => q.quote) && quotes.reduce((s, q) => s + (q.quote?.total ?? 0), 0) > shown + 0.0005) return { error: "price_changed" };
+    }
 
     const guest = {
       check_in: data.checkin,

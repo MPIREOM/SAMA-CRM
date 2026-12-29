@@ -10,6 +10,7 @@ import { COUNTRY_CODES, countriesFor } from "@/lib/phone";
 import type { BedType } from "@/lib/booking-engine/beds";
 import { formatLongDate } from "@/lib/booking-engine/dates";
 import { encodePicks, sumMoney, type RoomPick } from "@/lib/booking-engine/groups";
+import { discountName } from "@/lib/booking-engine/offers";
 import { formatTotal, nightsBetween, type TaxSettings } from "@/lib/booking-engine/pricing";
 import type { QuoteResult } from "@/lib/bk/types";
 import { cn } from "@/lib/utils";
@@ -196,6 +197,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
       focusFirst(state.fields);
       return;
     }
+    if (state.error === "price_changed") setQuotedKey(""); // asks for the price again
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [state, t, focusFirst, miss]);
 
@@ -308,9 +310,12 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
   // The last room went while the guest was booking: the note above says so, and the prices go (owner, 25 Dec).
   const soldOut = state.error === "sold_out";
   const quote = quotes[0];
+  const codeUsed = quotes.find((q) => q.promo_applied);
   const priceLines: PriceLines = {
     ...sumMoney(quotes),
     discount_pct: quote.discount_pct,
+    // An offer goes by its name; a code alone keeps its percentage.
+    discount_name: quotes.some((q) => q.offer) ? discountName(quotes.map((q) => q.offer), quotes.find((q) => q.promo_applied)?.promo_code, locale) : undefined,
     nightly: quote.nightly,
     addons: groupAddonLines(quotes.map((q) => q.addons ?? []), locale, nights),
     ...(several ? { rooms: rooms.map(({ room }, i) => ({ name: room.name, amount: quotes[i].room_subtotal, nightly: quotes[i].nightly })) } : {}),
@@ -438,6 +443,8 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
           <input type="hidden" name="checkout" value={checkout} />
           {extras.map((list, i) => (list.length > 0 ? <input key={i} type="hidden" name={`extras.${i}`} value={JSON.stringify(list)} /> : null))}
           <input type="hidden" name="locale" value={locale} />
+          {/* What this guest was shown: the booking stops if the price has changed since (an offer that ended, a new rate). */}
+          <input type="hidden" name="shownTotal" value={priceLines.total} />
 
           <h2 className="g-h3">{t("guestDetails")}</h2>
 
@@ -612,8 +619,8 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
                     </button>
                   </div>
                   {promo && !quoteStale && !quoteError && (
-                    <p role="status" className={cn("mt-4", quote.promo_valid ? "g-note-green" : "g-note")}>
-                      {quote.promo_valid ? t("promoApplied", { code: promo, pct: n(quote.discount_pct) }) : t("promoInvalid", { code: promo })}
+                    <p role="status" className={cn("mt-4", codeUsed ? "g-note-green" : "g-note")}>
+                      {codeUsed ? t("promoApplied", { code: promo, pct: n(codeUsed.discount_pct) }) : quote.promo_valid ? t("promoOffer", { code: promo }) : t("promoInvalid", { code: promo })}
                     </p>
                   )}
                 </Field>

@@ -5,6 +5,7 @@
 // room types, add-ons, the admin's "extra facts") or from its tools (live
 // availability and prices). It is told to hand over rather than guess.
 
+import { lastDay, type Offer, type OfferSettings } from "@/lib/booking-engine/offers";
 import type { BkAddon, BkRoomType, Message } from "@/lib/database.types";
 import type { AllSettings } from "@/lib/bk/types";
 import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, addonNameOf } from "@/lib/booking-engine/transfers";
@@ -28,6 +29,8 @@ export interface BotKnowledge {
   siteOrigin: string;
   /** Rooms one booking on the website may hold, below the group discount. */
   maxOnlineRooms: number;
+  /** Offers guests can book today. */
+  offers?: OfferSettings;
 }
 
 const UNIT_LABEL: Record<string, string> = {
@@ -152,6 +155,10 @@ ${k.pictures.map((p) => `- ${p.id}: ${p.caption.en}`).join("\n") || "- (none)"}
 # Room types
 ${k.roomTypes.map(roomLine).join("\n") || "- (none configured — hand over for room questions)"}
 
+# Offers on now
+${(k.offers?.list ?? []).map((o) => offerLine(o, k)).join("\n") || "- (none)"}
+These are the only offers. The tools already take an offer off when the room and the dates have it, and say so: name it then, and never take anything off yourself. An offer does not add to the group discount: each room gets the lower price. Do not press a guest to book because of an offer.
+
 # Extras guests can add when booking
 ${
   k.addons
@@ -160,6 +167,13 @@ ${
 }
 ${carNote(k.addons)}Extras are chosen in the online booking form, under "Meals and extras".
 ${extra ? `\n# More facts from the hotel team\n${extra}\n` : ""}`;
+}
+
+function offerLine(o: Offer, k: BotKnowledge): string {
+  const nameOf = (slug: string) => k.roomTypes.find((r) => r.slug === slug)?.name_en ?? slug;
+  const what = `a stay of exactly ${o.nights} ${o.nights === 1 ? "night" : "nights"} costs, for the room with all taxes and fees: ${Object.entries(o.prices).map(([slug, price]) => `${nameOf(slug)} OMR ${price}`).join(", ")}`;
+  const words = o.text_en ? ` ${o.text_en.replace(/\s+/g, " ").trim()}` : "";
+  return `- ${o.title_en} / ${o.title_ar}: ${what}. For nights from ${o.stay_from} to ${o.stay_until}, booked by ${lastDay(o)}.${words}`;
 }
 
 /** Guests add the bed themselves in the booking form; only a booking already made, or a bed that is off in the form, needs the team. */

@@ -4,15 +4,17 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, Check } from "lucide-react";
 import { Link, isLocale, type Locale } from "@/i18n/routing";
 import { getRoomTypes, searchAvailability } from "@/lib/bk/catalogue";
-import { getPublicSettings } from "@/lib/bk/settings";
+import { getOffers, getPublicSettings } from "@/lib/bk/settings";
 import { formatLongDate, muscatToday } from "@/lib/booking-engine/dates";
 import { maxRoomsOf, splitParty, type RoomPick } from "@/lib/booking-engine/groups";
+import { currentOffers, offerFor, quoteWithOffer } from "@/lib/booking-engine/offers";
 import { addDays, nightsBetween, quoteFromNightly } from "@/lib/booking-engine/pricing";
 import type { AvailabilityRow } from "@/lib/bk/types";
 import { cn } from "@/lib/utils";
 import { ChosenRooms, type ChosenRoom } from "@/components/guest/chosen-rooms";
 import { StayPrice } from "@/components/guest/price-summary";
 import { GoogleRating } from "@/components/guest/google-rating";
+import { OfferNotes } from "@/components/guest/offer-notes";
 import { PhotoSwiper } from "@/components/guest/photo-swiper";
 import { Reveal } from "@/components/guest/reveal";
 import { SelectLink } from "@/components/guest/select-link";
@@ -34,13 +36,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BookPage({ params, searchParams }: Props) {
   const locale: Locale = isLocale(params.locale) ? params.locale : "en";
   setRequestLocale(locale);
-  const [t, tc, tChat, tRooms, settings, roomTypes] = await Promise.all([
+  const [t, tc, tChat, tRooms, settings, roomTypes, offers] = await Promise.all([
     getTranslations("search"),
     getTranslations("common"),
     getTranslations("chat"),
     getTranslations("rooms"),
     getPublicSettings(),
     getRoomTypes(),
+    getOffers(),
   ]);
   const today = muscatToday();
   const { query, fallback } = parseSearchQuery(
@@ -71,6 +74,9 @@ export default async function BookPage({ params, searchParams }: Props) {
     return { room: localizeRoom(rt, locale), taken, avail: row ? { ...row, available_count: Math.max(0, row.available_count - taken) } : null };
   });
   const canBook = (a: AvailabilityRow | null) => !!a && a.available_count > 0 && a.min_stay_ok && a.fits_capacity;
+  /** The offer that counts for a room on these dates, or null; the booking form asks the database for the same price. */
+  const offerOn = (a: AvailabilityRow) =>
+    offerFor(offers, { slug: a.slug, checkIn: query.checkin, checkOut: query.checkout, subtotal: a.nightly.reduce((s, x) => s + x.rate, 0), taxes: settings.taxes, bookedOn: today });
   // What the guest can book comes first; the rest waits in a short list below.
   const bookable = rooms.filter((r) => canBook(r.avail));
   const others = rooms.filter((r) => !canBook(r.avail));
@@ -179,6 +185,8 @@ export default async function BookPage({ params, searchParams }: Props) {
               )}
             </Reveal>
 
+            {!full && <OfferNotes offers={currentOffers(offers.list, today)} applied={bookable.flatMap((r) => (r.avail ? [offerOn(r.avail)?.id ?? ""] : []))} query={query} picks={picks} next={next} locale={locale} today={today} maxAdvanceDays={settings.booking.max_advance_days} />}
+
             {nothing && !tooSmall && (
               <Reveal className="g-card mt-8 p-6 sm:p-8">
                 {shifts.length > 0 && <h3 className="g-h3">{t("tryDates")}</h3>}
@@ -203,7 +211,9 @@ export default async function BookPage({ params, searchParams }: Props) {
             {!full && bookable.length > 0 && (
               <ul className="mt-10 space-y-12 lg:space-y-14">
                 {bookable.map(({ room, avail }, i) => {
-                  const quote = avail ? quoteFromNightly(avail.nightly, settings.taxes) : null;
+                  const usual = avail ? quoteFromNightly(avail.nightly, settings.taxes) : null;
+                  const offer = avail ? offerOn(avail) : null;
+                  const quote = avail && offer ? quoteWithOffer(avail.nightly, settings.taxes, offer) : usual;
                   const fewLeft = avail && avail.available_count <= 3;
                   // One quiet line of facts under the tagline: who it sleeps, then size, beds and view.
                   const facts = [
@@ -242,7 +252,12 @@ export default async function BookPage({ params, searchParams }: Props) {
                         </div>
 
                         <div className="flex flex-col px-1 md:col-span-2 md:px-0 lg:col-span-1 lg:border-s lg:border-ink-line lg:py-4 lg:ps-10">
-                          {quote ? <StayPrice quote={quote} /> : null}
+                          {offer && (
+                            <p className="g-tag-gold mb-5 w-fit" data-testid="room-offer">
+                              {locale === "ar" ? offer.title_ar : offer.title_en}
+                            </p>
+                          )}
+                          {quote ? <StayPrice quote={quote} before={offer && usual ? usual : undefined} /> : null}
                           <div className="mt-auto pt-6" data-keep-clear="">
                             <SelectLink href={selectHref(room.slug)} label={t("select")} />
                           </div>

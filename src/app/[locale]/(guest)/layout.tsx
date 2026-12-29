@@ -8,6 +8,10 @@ import { getSiteContent, safePublicSettings } from "@/components/guest/data";
 import { localizeRoom } from "@/components/guest/lib";
 import { getRoomTypes } from "@/lib/bk/catalogue";
 import { WhatsAppButton } from "@/components/guest/whatsapp-button";
+import { OfferPopup } from "@/components/guest/offer-popup";
+import { getOffers } from "@/lib/bk/settings";
+import { muscatToday } from "@/lib/booking-engine/dates";
+import { currentOffers } from "@/lib/booking-engine/offers";
 import { PageFade } from "@/components/guest/opening";
 import { AnalyticsTracker } from "@/components/guest/analytics-tracker";
 
@@ -18,7 +22,8 @@ export default async function GuestLayout({ children, params }: { children: Reac
   const locale = isLocale(params.locale) ? params.locale : "en";
   setRequestLocale(locale);
   // Room names only help the WhatsApp button open with the right room: no names, no harm.
-  const [site, settings, roomTypes] = await Promise.all([getSiteContent(), safePublicSettings(), getRoomTypes().catch(() => [])]);
+  const [site, settings, roomTypes, offers] = await Promise.all([getSiteContent(), safePublicSettings(), getRoomTypes().catch(() => []), getOffers()]);
+  const popups = currentOffers(offers.list, muscatToday()).filter((o) => o.popup);
   const roomNames = Object.fromEntries(roomTypes.map((rt) => [rt.slug, localizeRoom(rt, locale).name]));
   const announcement = siteCopy(site, "announcement", locale);
 
@@ -32,6 +37,7 @@ export default async function GuestLayout({ children, params }: { children: Reac
       <Suspense fallback={null}>
         <WhatsAppButton phone={settings.contact.whatsapp} rooms={roomNames} />
       </Suspense>
+      {popups.length > 0 && <OfferPopup offers={popups} />}
       <PageFade />
       <AnalyticsTracker />
     </div>

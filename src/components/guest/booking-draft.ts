@@ -52,6 +52,11 @@ function read(): Draft | null {
   }
 }
 
+/** The guest has opened the booking form in this tab. */
+export function hasBookingDraft(): boolean {
+  return read() !== null;
+}
+
 type RoomChoices = z.infer<typeof roomSchema>;
 
 /**

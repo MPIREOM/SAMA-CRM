@@ -20,6 +20,7 @@ const CRM_PREFIXES = [
   "/rooms",
   "/rates",
   "/addons",
+  "/offers",
   "/blocks",
   "/messaging",
   "/settings",

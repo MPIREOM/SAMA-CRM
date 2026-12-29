@@ -130,7 +130,8 @@ async function checkAvailability(raw: unknown, deps: ToolDeps): Promise<ToolOutc
       rooms_left: quote.web_available_count,
       nights: quote.nights,
       total_omr_including_taxes: formatTotal(quote.total),
-      room_rate_omr_before_taxes: quote.room_subtotal.toFixed(3),
+      room_rate_omr_before_taxes: (quote.room_subtotal - quote.discount).toFixed(3),
+      ...(quote.offer ? { offer: `${quote.offer.title_en} / ${quote.offer.title_ar}: already in the total` } : {}),
       booking_link: bookingLink(deps.siteOrigin, q.language, row.slug, q),
     });
   }

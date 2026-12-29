@@ -16,6 +16,7 @@ import { notifyStaffNewBooking } from "@/lib/messaging/staff-notify";
 import { normalizePhone } from "@/lib/phone";
 import { logger } from "@/lib/logger";
 import { muscatToday } from "@/lib/booking-engine/dates";
+import { offerOfBooking } from "@/lib/booking-engine/offers";
 import { addDays, nightsBetween, roundOmr, taxesOfBooking, type NightlyRate, type TaxSettings } from "@/lib/booking-engine/pricing";
 import { splitChannelTotal } from "@/lib/booking-engine/channels";
 import type { BkBookingAddonStatus, Json } from "@/lib/database.types";
@@ -316,14 +317,13 @@ export async function changeDates(input: unknown): Promise<ActionResult> {
     // Room-only re-quote; the booked add-on lines keep their stored unit prices
     // and are folded back into the money columns below (per_night lines are
     // re-priced for the new number of nights).
-    const { data: quoteJson, error: quoteErr } = await admin.rpc("bk_quote", {
-      p_room_type_id: before.room_type_id,
-      p_check_in: data.check_in,
-      p_check_out: data.check_out,
-      p_adults: data.adults,
-      p_children: data.children,
-      p_promo_code: before.promo_code ?? undefined,
-    });
+    // A guest who booked with an offer keeps it on the new dates if those are
+    // inside the offer, also after its last booking day (migration 0030).
+    const booked = offerOfBooking(before.offer);
+    const stay = { p_room_type_id: before.room_type_id, p_check_in: data.check_in, p_check_out: data.check_out, p_adults: data.adults, p_children: data.children };
+    const { data: quoteJson, error: quoteErr } = booked
+      ? await admin.rpc("bk_quote_at", { ...stay, p_promo_code: before.promo_code, p_addons: null, p_booked_on: muscatToday(new Date(before.created_at)), p_keep_offer: booked.id })
+      : await admin.rpc("bk_quote", { ...stay, p_promo_code: before.promo_code ?? undefined });
     if (quoteErr) return { ok: false, error: quoteErr.message };
     const q = quoteJson as unknown as QuoteResult;
     const nightly = (q.nightly ?? []).map((n) => ({ date: n.date, rate: Number(n.rate) }));
@@ -354,6 +354,7 @@ export async function changeDates(input: unknown): Promise<ActionResult> {
         nightly_rates: priced.nightly as unknown as Json,
         ...money,
         promo_code: q.promo_valid ? q.promo_code : null,
+        ...(channelTotal === null && q.offer !== undefined ? { offer: q.offer as unknown as Json } : {}),
       })
       .eq("id", data.bookingId);
     if (error) return { ok: false, error: error.message };

@@ -278,10 +278,12 @@ export function quoteFromNightly(
   nightly: NightlyRate[],
   taxes: TaxSettings = DEFAULT_TAXES,
   discountPct = 0,
-  addonInputs: AddonLineInput[] = []
+  addonInputs: AddonLineInput[] = [],
+  /** An amount off the room price first (an offer, see offers.ts); the percentage then counts on what is left. */
+  amountOff = 0
 ): Quote {
   const subtotal = roundOmr(nightly.reduce((s, n) => s + n.rate, 0));
-  const discount = discountPct > 0 ? roundOmr((subtotal * discountPct) / 100) : 0;
+  const discount = roundOmr(amountOff + (discountPct > 0 ? roundOmr(((subtotal - amountOff) * discountPct) / 100) : 0));
   const addons: AddonLine[] = addonInputs
     .filter((a) => a.quantity > 0)
     .map((a) => ({ ...a, total: addonLineTotal(a, nightly.length) }));
