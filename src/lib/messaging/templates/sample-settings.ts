@@ -69,4 +69,5 @@ export const SAMPLE_SETTINGS: AllSettings = {
   bot: { enabled: false, only_phones: "", extra_knowledge: "", pause_hours: 12, max_replies_per_day: 30 },
   site: SITE_DEFAULTS,
   channels: { list: DEFAULT_CHANNELS },
+  offers: { list: [] },
 };
