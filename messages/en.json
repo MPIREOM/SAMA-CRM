@@ -796,6 +796,7 @@
     "moreTitle": "More for your trip",
     "roadLink": "More about the road up",
     "names": {
+      "whats-on": "What's on",
       "getting-here": "Getting here",
       "families": "With kids",
       "things-to-do": "Things to do",
@@ -803,6 +804,7 @@
       "questions": "Hotel questions"
     },
     "hints": {
+      "whats-on": "The season now, what comes next, and events on the mountain",
       "getting-here": "The checkpoint, 4WD and electric cars, and our car from below",
       "families": "What children can do, and which room fits a family",
       "things-to-do": "The village walk, the zipline and Wadi Bani Habib",
@@ -818,5 +820,31 @@
       "rooms": "See the family rooms",
       "things": "Things to do"
     }
+  },
+  "whatsOn": {
+    "nowTitle": "On now",
+    "nextTitle": "Coming up",
+    "yearTitle": "The year on the mountain",
+    "yearHint": "Pick a season to read about it.",
+    "eventsTitle": "Events on the mountain",
+    "unannounced": "{year} dates not announced yet",
+    "rooms": "Rooms from {from} to {to}",
+    "notesTitle": "Good to know",
+    "everyDayTitle": "On any day",
+    "everyDay": {
+      "peak": {
+        "name": "The Peak",
+        "hint": "Coffee on the edge of the canyon, 07:00 to 22:00"
+      },
+      "zipline": {
+        "name": "APEX Zipline",
+        "hint": "310 metres across the canyon, starting inside the hotel"
+      },
+      "walk": {
+        "name": "The three villages",
+        "hint": "An easy walk of 2 to 3 hours there and back"
+      }
+    },
+    "months": "J F M A M J J A S O N D"
   }
 }

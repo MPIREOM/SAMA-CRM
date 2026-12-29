@@ -17,3 +17,7 @@ export const GUIDES = {
 
 export type GuideSlug = keyof typeof GUIDES;
 export const GUIDE_SLUGS = Object.keys(GUIDES) as GuideSlug[];
+
+/** Every page in the "Plan your trip" lists: What's on (src/content/whats-on.ts), then the pages above. */
+export const TRAVEL_SLUGS = ["whats-on", ...GUIDE_SLUGS] as const;
+export type TravelSlug = (typeof TRAVEL_SLUGS)[number];

@@ -3,7 +3,7 @@ import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link, isLocale, type Locale } from "@/i18n/routing";
-import { GUIDES, GUIDE_SLUGS, type GuideSlug } from "@/content/guides";
+import { GUIDES, TRAVEL_SLUGS, type GuideSlug, type TravelSlug } from "@/content/guides";
 import type { GuideAction } from "@/content/guides/types";
 import { getAddons } from "@/lib/bk/catalogue";
 import { faqJsonLd, parseGuide, parseInline, type GuideBlock, type GuideValues } from "@/lib/guides/parse";
@@ -75,7 +75,8 @@ async function guideValues(locale: Locale): Promise<GuideValues> {
   return values;
 }
 
-function Inline({ text }: { text: string }) {
+/** One line of text with its bold words and links. */
+export function Inline({ text }: { text: string }) {
   return (
     <>
       {parseInline(text).map((part, i) => {
@@ -273,11 +274,11 @@ export async function GuidePage({ slug, locale: rawLocale }: { slug: GuideSlug; 
 }
 
 /** The traveller pages as a hairline list: at the foot of each one and on the home page. */
-export async function GuideLinks({ current, className }: { current?: GuideSlug; className?: string }) {
+export async function GuideLinks({ current, className }: { current?: TravelSlug; className?: string }) {
   const t = await getTranslations("guides");
   return (
     <ul className={`border-b border-ink-line ${className ?? ""}`}>
-      {GUIDE_SLUGS.filter((slug) => slug !== current).map((slug) => (
+      {TRAVEL_SLUGS.filter((slug) => slug !== current).map((slug) => (
         <li key={slug} className="border-t border-ink-line">
           <Link href={`/${slug}`} className="g-focus group flex items-center justify-between gap-6 rounded-sm py-5">
             <span className="grid gap-1 sm:grid-cols-[13rem_1fr] sm:items-baseline sm:gap-6">

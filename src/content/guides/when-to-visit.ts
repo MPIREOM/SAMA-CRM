@@ -24,6 +24,8 @@ These are typical figures, and a single day can be warmer or colder.
 Usually from late March to early May, with the most flowers around the middle of April. The dates move a little with the weather each year. Farmers pick early in the morning, so stay the night before if you want to see it.
 ## When is the pomegranate season?
 The harvest usually starts in August and carries on into early autumn. You will find the fruit on the terraces and for sale in the villages.
+## What else is in season?
+Fruit trees flower from February, apricots and figs ripen in early summer, and olives are picked in autumn. [What's on](/whats-on) shows what is on now and what comes next.
 ## Does it snow in Jabal Al Akhdar?
 Very rarely. Frost on a winter night is more likely. Our rooms have heating, and the main pool is heated in winter.
 ## When does it rain?
@@ -56,6 +58,8 @@ For weekends, public holidays and the rose season in April. The mountain fills u
 عادةً من أواخر مارس إلى أوائل مايو، ويكثر الورد في منتصف أبريل تقريباً. تتغير المواعيد قليلاً كل عام بحسب الطقس. يقطف المزارعون الورد في الصباح الباكر، فأقيموا الليلة السابقة إن أردتم مشاهدة القطف.
 ## متى موسم الرمان؟
 يبدأ الحصاد عادةً في أغسطس ويستمر إلى أوائل الخريف. وستجدون الرمان على المدرجات ومعروضاً للبيع في القرى.
+## ما المواسم الأخرى في الجبل؟
+تزهر أشجار الفاكهة ابتداءً من فبراير، وينضج المشمش والتين في أوائل الصيف، ويُقطف الزيتون في الخريف. وفي صفحة [ماذا يحدث الآن](/whats-on) تجدون موسم هذه الأيام وما يأتي بعده.
 ## هل تتساقط الثلوج في الجبل الأخضر؟
 نادراً جداً. والأرجح أن تروا الصقيع في ليالي الشتاء. غرفنا مزودة بالتدفئة، والمسبح الرئيسي مدفأ شتاءً.
 ## متى تهطل الأمطار؟

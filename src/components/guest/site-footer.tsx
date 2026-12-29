@@ -2,7 +2,7 @@ import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "@/i18n/routing";
-import { GUIDE_SLUGS } from "@/content/guides";
+import { TRAVEL_SLUGS } from "@/content/guides";
 import { siteImage } from "@/lib/bk/site-content";
 import { getSiteContent, safePublicSettings } from "./data";
 import { prettyPhone, telLink, waLink } from "./lib";
@@ -104,7 +104,7 @@ export async function SiteFooter() {
             {tGuides("eyebrow")}
           </h2>
           <ul className="flex flex-wrap gap-x-7 gap-y-2.5 text-sm">
-            {GUIDE_SLUGS.map((slug) => (
+            {TRAVEL_SLUGS.map((slug) => (
               <li key={slug}>
                 <Link href={`/${slug}`} className={link}>
                   {tGuides(`names.${slug}`)}
