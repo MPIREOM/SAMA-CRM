@@ -669,7 +669,9 @@
   },
   "reviews": {
     "label": "التقييم {rating} من 5 في جوجل، وعدد التقييمات {n}. اقرؤوها في خرائط جوجل",
-    "count": "{count, plural, one {تقييم واحد} two {تقييمان} few {{n} تقييمات} many {{n} تقييماً} other {{n} تقييم}} في جوجل"
+    "count": "{count, plural, one {تقييم واحد} two {تقييمان} few {{n} تقييمات} many {{n} تقييماً} other {{n} تقييم}} في جوجل",
+    "outOfTen": "من 10",
+    "bookingComCount": "{count, plural, one {تقييم واحد} two {تقييمان} few {{n} تقييمات} many {{n} تقييماً} other {{n} تقييم}} في Booking.com"
   },
   "groups": {
     "heroAlt": "فندق سما وشاليهاته ومسبحه من الجو",

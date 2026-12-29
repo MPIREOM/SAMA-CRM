@@ -13,7 +13,7 @@ import { headlineRises, phoneStill } from "@/lib/bk/headline-rise";
 import { HERO_CLIP_SHADE } from "@/lib/bk/hero-video";
 import { siteCopy, siteImage, siteSectionShown, siteVideo } from "@/lib/bk/site-content";
 import { AvailabilityWidget } from "@/components/guest/availability-widget";
-import { GoogleRating } from "@/components/guest/google-rating";
+import { HotelRatings } from "@/components/guest/google-rating";
 import { HeroVideo } from "@/components/guest/hero-video";
 import { Reveal } from "@/components/guest/reveal";
 import { RoomCard } from "@/components/guest/room-card";
@@ -236,7 +236,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
             />
           </Reveal>
           <div className="mt-6 flex justify-center">
-            <GoogleRating />
+            <HotelRatings />
           </div>
         </div>
       </section>

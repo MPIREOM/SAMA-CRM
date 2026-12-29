@@ -13,7 +13,7 @@ import type { AvailabilityRow } from "@/lib/bk/types";
 import { cn } from "@/lib/utils";
 import { ChosenRooms, type ChosenRoom } from "@/components/guest/chosen-rooms";
 import { StayPrice } from "@/components/guest/price-summary";
-import { GoogleRating } from "@/components/guest/google-rating";
+import { HotelRatings } from "@/components/guest/google-rating";
 import { OfferNotes } from "@/components/guest/offer-notes";
 import { PhotoSwiper } from "@/components/guest/photo-swiper";
 import { Reveal } from "@/components/guest/reveal";
@@ -180,7 +180,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                     <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t("payAtHotel")}</span>
                   </p>
-                  <GoogleRating />
+                  <HotelRatings />
                 </div>
               )}
             </Reveal>

@@ -67,6 +67,14 @@ const STR = {
     en: "Shown on the website. Saving marks the figures as read today; the website hides them after 45 days without an update. Rating 0 hides them now.",
     ar: "يظهر على الموقع. الحفظ يؤكد أن الرقمين مأخوذان اليوم، ويخفيهما الموقع بعد 45 يوماً دون تحديث. التقييم 0 يخفيهما الآن.",
   },
+  bookingCom: { en: "Booking.com score", ar: "تقييم Booking.com" },
+  bookingComScore: { en: "Score (0 to 10)", ar: "التقييم (من 0 إلى 10)" },
+  bookingComCount: { en: "Number of reviews", ar: "عدد التقييمات" },
+  bookingComHint: {
+    en: "Shown on the website under the Google rating. Copy both figures from the hotel's page on Booking.com. Saving marks them as read today; the website hides them after 45 days without an update. Score 0 hides them now.",
+    ar: "يظهر على الموقع تحت تقييم جوجل. انسخوا الرقمين من صفحة الفندق في Booking.com. الحفظ يؤكد أنهما مأخوذان اليوم، ويخفيهما الموقع بعد 45 يوماً دون تحديث. التقييم 0 يخفيهما الآن.",
+  },
+  lastRead: { en: "Last read:", ar: "آخر قراءة:" },
   google: { en: "Google review link", ar: "رابط تقييم جوجل" },
   tripadvisor: { en: "TripAdvisor link", ar: "رابط تريب أدفايزر" },
   booking: { en: "Booking rules", ar: "قواعد الحجز" },
@@ -359,6 +367,33 @@ export function SettingsView({ env, taxes, times, cancellation, contact, reviews
                 <Label htmlFor="rv-t">{STR.tripadvisor[lang]}</Label>
                 <Input id="rv-t" type="url" dir="ltr" value={s.tripadvisor} onChange={(e) => set("tripadvisor", e.target.value)} />
               </div>
+            </div>
+          )}
+        </Section>
+
+        <Section<Pick<ReviewSettings, "bookingcom_score" | "bookingcom_count">>
+          title={STR.bookingCom[lang]}
+          settingsKey="reviews"
+          initial={{ bookingcom_score: reviews.bookingcom_score, bookingcom_count: reviews.bookingcom_count }}
+        >
+          {(s, set) => (
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="rv-bs">{STR.bookingComScore[lang]}</Label>
+                  <Input id="rv-bs" type="number" min={0} max={10} step={0.1} dir="ltr" value={s.bookingcom_score} onChange={(e) => set("bookingcom_score", num(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="rv-bc">{STR.bookingComCount[lang]}</Label>
+                  <Input id="rv-bc" type="number" min={0} step={1} dir="ltr" value={s.bookingcom_count} onChange={(e) => set("bookingcom_count", num(e.target.value))} />
+                </div>
+              </div>
+              <p className="text-xs text-maroon-500">{STR.bookingComHint[lang]}</p>
+              {reviews.bookingcom_checked && (
+                <p className="text-xs text-maroon-500">
+                  {STR.lastRead[lang]} <span dir="ltr">{reviews.bookingcom_checked}</span>
+                </p>
+              )}
             </div>
           )}
         </Section>

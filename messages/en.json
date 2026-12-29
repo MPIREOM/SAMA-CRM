@@ -669,7 +669,9 @@
   },
   "reviews": {
     "label": "Rated {rating} out of 5 from {n} Google reviews. Read them on Google Maps",
-    "count": "{n} Google reviews"
+    "count": "{n} Google reviews",
+    "outOfTen": "out of 10",
+    "bookingComCount": "{n} Booking.com reviews"
   },
   "groups": {
     "heroAlt": "Sama Hotel, its chalets and pool from the air",
