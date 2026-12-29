@@ -25,12 +25,14 @@ export async function WhatsOnPage({ locale, today = muscatToday() }: { locale: L
   const events = currentEvents(EVENTS, today);
   const month = Number(today.slice(5, 7));
 
+  // "Thu 15 Apr" inside a sentence: without the comma a date has on its own.
+  const day = (date: string) => formatShortDate(date, locale).replace(/[,،]/, "");
   const rooms = (season: Season) => {
     const stay = weekendIn(season, today, settings.booking.max_advance_days);
     if (!stay) return null;
     return (
       <Link href={{ pathname: "/book", query: searchParamsFor({ ...stay, adults: 2, children: 0 }) }} className="g-link" rel="nofollow">
-        {t("rooms", { from: formatShortDate(stay.checkin, locale), to: formatShortDate(stay.checkout, locale) })}
+        {t("rooms", { from: day(stay.checkin), to: day(stay.checkout) })}
         <ArrowRight className="g-arrow h-3.5 w-3.5" aria-hidden="true" />
       </Link>
     );
@@ -59,10 +61,10 @@ export async function WhatsOnPage({ locale, today = muscatToday() }: { locale: L
           {/* On now ------------------------------------------------------- */}
           {now.length > 0 && (
             <section aria-labelledby="on-now" className="mt-12 sm:mt-16">
-              <h2 id="on-now" className="g-eyebrow-gold">
+              <h2 id="on-now" className="g-h3">
                 {t("nowTitle")}
               </h2>
-              <div className="mt-6 space-y-12 sm:space-y-16">
+              <div className="mt-7 space-y-12 sm:space-y-16">
                 {now.map((season, i) => (
                   <article key={season.key} id={season.key} className="scroll-mt-28">
                     <Reveal delay={150} className="g-frame aspect-[4/3] sm:aspect-[5/2]">
@@ -70,7 +72,7 @@ export async function WhatsOnPage({ locale, today = muscatToday() }: { locale: L
                     </Reveal>
                     <div className="mt-7 grid gap-4 md:grid-cols-[17rem_1fr] md:gap-10">
                       <div>
-                        <h3 className="g-h3">{season.text[locale].title}</h3>
+                        <h3 className="g-h4">{season.text[locale].title}</h3>
                         <p className="g-small mt-2">{season.text[locale].when}</p>
                       </div>
                       <div>
@@ -108,7 +110,7 @@ export async function WhatsOnPage({ locale, today = muscatToday() }: { locale: L
                     <a href={`#${season.key}`} className="g-focus group grid items-center gap-3 rounded-sm py-4 sm:grid-cols-[17rem_1fr] sm:gap-10">
                       <span className="font-semibold text-ink transition-colors duration-300 group-hover:text-gold-800">
                         {season.text[locale].title}
-                        <span className="sr-only">, {season.text[locale].when}</span>
+                        <span className="sr-only">: {season.text[locale].when}</span>
                       </span>
                       <span className="grid grid-cols-12 gap-1" aria-hidden="true">
                         {t("months")
