@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Image, { getImageProps } from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -194,7 +195,15 @@ export default async function HomePage({ params }: { params: { locale: string } 
           <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-ink/25" aria-hidden="true" />
           <div className="g-container relative flex h-full flex-col justify-end pb-44 sm:pb-40 lg:pb-36">
             <p className="g-eyebrow g-hero-line g-fade-up text-gold-300" style={{ "--g-delay": "200ms" } as React.CSSProperties}>
-              {copy("hero_eyebrow", t("heroEyebrow"))}
+              {copy("hero_eyebrow", t("heroEyebrow"))
+                .split(/([,،]\s+)/)
+                .reduce<string[]>((parts, piece, i) => (i % 2 ? [...parts.slice(0, -1), parts[parts.length - 1] + piece.trim()] : [...parts, piece]), [])
+                .map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && " "}
+                    <span>{part}</span>
+                  </Fragment>
+                ))}
             </p>
             <h1
               className="g-rise-title g-h1 g-fade-up mt-5 max-w-4xl text-paper [text-wrap:balance]"

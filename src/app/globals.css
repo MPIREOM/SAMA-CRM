@@ -788,16 +788,12 @@
     animation: g-enter 600ms var(--g-ease) backwards;
     animation-delay: var(--g-delay, 0ms);
   }
-  /* The gold line of the home hero: height and coolness take one line on a
-     phone only with the letters closer together. A longer line breaks evenly. */
+  /* The gold line of the home hero. Where it needs two lines, it breaks at the comma. */
   .g-hero-line {
-    line-height: 1.6;
-    text-wrap: balance;
+    line-height: 1.7;
   }
-  @media (max-width: 520px) {
-    html:not([dir="rtl"]) .g-hero-line {
-      letter-spacing: 0.08em;
-    }
+  .g-hero-line > span {
+    display: inline-block;
   }
   /* ---- Home hero on phones (DECISIONS 78) ------------------------------ */
   /* The clip's first picture stands exactly where the clip will: same crop,
