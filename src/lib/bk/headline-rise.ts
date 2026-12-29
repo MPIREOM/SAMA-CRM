@@ -13,15 +13,27 @@ export const RISE_CLIP = {
   height: 1920,
 } as const;
 
-/** Screens tall enough for two lines between the header and the roof. Keep in step with `.g-rise-*`. */
+/** Screens tall enough for the words between the header and the ridge. Keep in step with `.g-rise-*`. */
 export const RISE_SCREEN = "(max-aspect-ratio: 4/5)";
 
-/** Seconds of the clip: the words start to move, and come to rest. */
-export const RISE_START = 0.8;
-export const RISE_END = 6.4;
+/** Seconds of the clip: the words start to climb, and come to rest where the clip cuts to its closer shot. */
+export const RISE_START = 1;
+export const RISE_END = 12.4;
+/** By now both languages stand clear of the roof, so nothing needs hiding any more. */
+export const RISE_CLEAR = 8;
 
-/** Longer lines would reach the header. */
-const MAX_LETTERS = 40;
+/** One line, as wide as the hotel from tower to tower (the owner's wish): share of the clip's width. */
+export const HOTEL_WIDTH = 0.635;
+/** A very short line would tower over the hotel at that width. */
+const MAX_SIZE = 0.16;
+
+/** Longer lines would be too small to read at the hotel's width. */
+const MAX_LETTERS = 30;
+
+/** The letter size, as a share of the clip's width, that makes a line now `width` wide at `size` as wide as the hotel. */
+export function fittedSize(size: number, width: number): number {
+  return width > 0 ? Math.min(MAX_SIZE, (size * HOTEL_WIDTH) / width) : size;
+}
 
 /** The clip's first picture when the phone slot holds our own clip, else "" (the photo stays). */
 export function phoneStill(phoneClip: string): string {
@@ -32,14 +44,25 @@ export function headlineRises(phoneClip: string, title: string): boolean {
   return phoneClip === RISE_CLIP.src && title.trim().length <= MAX_LETTERS;
 }
 
-/** How much of the way up is still to go at this second of the clip: 1 behind the building, 0 at rest. */
+/**
+ * How much of the way up is still to go at this second of the clip: 1 behind the building, 0 at rest.
+ * The words belong to the far distance: they climb as the mountains behind the hotel do, very slowly
+ * at first and a little faster later, and so stay just above the ridge, never on the white houses.
+ */
 export function riseLeft(seconds: number): number {
   const p = Math.min(1, Math.max(0, (seconds - RISE_START) / (RISE_END - RISE_START)));
-  return (1 + Math.cos(Math.PI * p)) / 2;
+  return 1 - (0.4 * p + 0.6 * p * p);
 }
 
-/** Top edge of the words when hidden, as a share of the clip's height: just under the roof terrace. */
-export const HIDDEN_TOP = 0.472;
+/** Where the tips of the hidden letters are, as a share of the clip's height: just under the roof terrace. */
+const HIDDEN_TOP = 0.474;
+/** From the top of the line box to the tips of the letters, in letter sizes (Cormorant Garamond, Amiri). */
+const TIPS = { ltr: 0.1, rtl: -0.12 } as const;
+
+/** How far below their resting place the words start, in pixels, from the page's own measures. */
+export function riseTravel(clipHeight: number, restTop: number, letterSize: number, dir: "ltr" | "rtl"): number {
+  return HIDDEN_TOP * clipHeight - TIPS[dir] * letterSize - restTop;
+}
 
 // The skyline from left to right, in pixels of the clip at second 1: x, y and
 // the part of the picture the corner belongs to. The camera climbs, so the

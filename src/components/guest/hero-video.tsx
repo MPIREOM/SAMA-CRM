@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { HIDDEN_TOP, RISE_SCREEN, riseLeft, skyClipPath } from "@/lib/bk/headline-rise";
+import { RISE_CLEAR, RISE_SCREEN, fittedSize, riseLeft, riseTravel, skyClipPath } from "@/lib/bk/headline-rise";
 import { HERO_CLIP_SHADE, mayPlayHeroVideo, pickHeroVideo, type HeroVideoSources } from "@/lib/bk/hero-video";
 
 // The silent, looping video behind the home-page headline. It sits on top of
@@ -17,12 +17,28 @@ import { HERO_CLIP_SHADE, mayPlayHeroVideo, pickHeroVideo, type HeroVideoSources
 /** What a browser accepts as the visitor's own action. A touch that scrolls does not count: the phone refuses again and we keep waiting. */
 const TAPS = ["touchend", "click", "keydown"] as const;
 
-/** The headline waits for the clip (`.g-rise-words`); this shows it where there is nothing to wait for. */
+const headlineOf = (box: HTMLElement | null) => ({
+  title: box?.querySelector<HTMLElement>("[data-rise-title]") ?? null,
+  words: box?.querySelector<HTMLElement>("[data-rise-words]") ?? null,
+});
+
+/** Make the line exactly as wide as the hotel, whatever staff typed. In shares of the clip, so it holds when the screen turns. */
+function fitHeadline(box: HTMLElement | null) {
+  const { title, words } = headlineOf(box);
+  if (!box || !title || !words || !window.matchMedia(RISE_SCREEN).matches) return;
+  const line = document.createRange();
+  line.selectNodeContents(words);
+  const clip = title.offsetWidth;
+  const size = parseFloat(getComputedStyle(words).fontSize) / clip;
+  box.style.setProperty("--rise-size", fittedSize(size, line.getBoundingClientRect().width / clip).toFixed(5));
+}
+
+/** The headline waits for the clip (`.g-rise-words`); this shows it, right above the roof, where there is nothing to wait for. */
 function showHeadline(box: HTMLElement | null) {
-  const words = box?.querySelector<HTMLElement>("[data-rise-words]");
-  if (!box || !words) return;
+  const { words } = headlineOf(box);
+  if (!box || !words || box.dataset.headline === "risen") return;
   // Already readable: leave it, a second fade would blink.
-  box.dataset.headline = Number(getComputedStyle(words).opacity) > 0.9 ? "plain" : "show";
+  box.dataset.headline = Number(getComputedStyle(words).opacity) > 0.9 ? "shown" : "show";
 }
 
 /** Give up waiting for a clip that stands still, so the words are never left half hidden. */
@@ -34,20 +50,21 @@ const STALLED_MS = 4000;
  * that the words rest in the sky, also when the clip starts over.
  */
 function riseHeadline(video: HTMLVideoElement, box: HTMLElement | null): () => void {
-  const title = box?.querySelector<HTMLElement>("[data-rise-title]");
-  const words = box?.querySelector<HTMLElement>("[data-rise-words]");
+  const { title, words } = headlineOf(box);
   if (!box || !title || !words || !window.matchMedia(RISE_SCREEN).matches) {
     showHeadline(box);
     return () => {};
   }
+  const dir = getComputedStyle(words).direction === "rtl" ? "rtl" : "ltr";
   // Words that were already showing (a clip started by a tap) fade first.
   const shown = Number(getComputedStyle(words).opacity);
-  box.dataset.headline = "plain";
+  box.dataset.headline = "shown";
   let frame = 0;
   let clock = -1;
   let movedAt = performance.now();
   const rest = () => {
     cancelAnimationFrame(frame);
+    box.dataset.headline = "risen";
     words.style.transform = "";
     words.style.opacity = "";
     words.style.willChange = "";
@@ -63,10 +80,10 @@ function riseHeadline(video: HTMLVideoElement, box: HTMLElement | null): () => v
     if (left === 0) return rest();
     if (left === 1) {
       words.style.opacity = String(Math.max(0, shown - seconds / 0.5));
-      words.style.transform = "";
     } else {
-      const travel = HIDDEN_TOP * title.offsetHeight - words.offsetTop;
-      title.style.clipPath = skyClipPath(seconds);
+      box.dataset.headline = "risen";
+      const travel = riseTravel(title.offsetHeight, words.offsetTop, parseFloat(getComputedStyle(words).fontSize), dir);
+      title.style.clipPath = seconds < RISE_CLEAR ? skyClipPath(seconds) : "";
       words.style.opacity = "1";
       words.style.transform = `translate3d(0, ${(travel * left).toFixed(2)}px, 0)`;
     }
@@ -105,6 +122,7 @@ export function HeroVideo({
       });
       const clip = allowed ? pickHeroVideo({ wide, phone }, upright.matches) : "";
       setSrc(clip);
+      fitHeadline(boxRef.current);
       if (!clip) showHeadline(boxRef.current);
     };
     let started = false;
@@ -116,6 +134,9 @@ export function HeroVideo({
       reduced.addEventListener("change", choose);
     };
     boxRef.current = document.querySelector<HTMLElement>("[data-hero-box]");
+    fitHeadline(boxRef.current);
+    // Again in the display face, should it arrive after the first paint.
+    document.fonts?.ready.then(() => fitHeadline(boxRef.current));
     const photo = boxRef.current?.querySelector("img");
     if (document.readyState === "complete" || photo?.complete) start();
     else {

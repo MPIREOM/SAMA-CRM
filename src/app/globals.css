@@ -798,8 +798,10 @@
     }
   }
   /* The headline as a box laid over the clip, cropped like object-cover, with
-     the words in the sky above the roof. hero-video.tsx slides them down behind
-     the building and lets them rise. Keep the query in step with RISE_SCREEN. */
+     one line as wide as the hotel. It stands right above the roof until the clip
+     plays; then hero-video.tsx lets it climb from behind the building to its
+     rest above the ridge. --rise-size is set there to fit the line; these two
+     fit our own headlines. Keep the query in step with RISE_SCREEN. */
   @media (max-aspect-ratio: 4/5) {
     .g-rise {
       --clip-h: max(100svh, 600px, 177.78vw);
@@ -815,19 +817,22 @@
       margin: 0;
       animation: none;
       pointer-events: none;
-      font-size: calc(var(--clip-w) * 0.118);
+      font-size: calc(var(--clip-w) * var(--rise-size, 0.0784));
       text-align: center;
     }
-    /* Arabic runs on one line: a little smaller, so it stays within the building's width. */
     [dir="rtl"] .g-rise .g-rise-title {
-      font-size: calc(var(--clip-w) * 0.104);
+      font-size: calc(var(--clip-w) * var(--rise-size, 0.1135));
     }
     .g-rise .g-rise-words {
       position: absolute;
-      left: 17%;
-      right: 17%;
-      bottom: 64.5%;
+      left: 0;
+      right: 0;
+      bottom: 57.4%;
+      white-space: nowrap;
       text-shadow: 0 0 0.5em rgb(34 20 22 / 0.35);
+    }
+    .g-rise[data-headline="risen"] .g-rise-words {
+      bottom: 71.5%;
     }
     .g-rise[data-headline="show"] .g-rise-words {
       animation: g-fade 800ms ease both;
