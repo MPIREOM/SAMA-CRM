@@ -11,7 +11,7 @@ export const whenToVisit: Guide = {
         "Month-by-month weather, the rose and pomegranate seasons, and what to wear at 2,000 metres in Jabal Al Akhdar, Oman.",
       title: "When to visit Jabal Al Akhdar",
       intro:
-        "Come in April for the roses, in August and September for the pomegranates, and from November to March for cold, clear mountain days. At 2,000 metres, Sama Hotel is about ten degrees cooler than the coast, so summer is a good time to come too.",
+        "Come in April for the roses, in August and September for the pomegranates, and from November to March for cold, clear mountain days. At 2,000 metres, Sama Hotel is up to 15 degrees cooler than Muscat, so summer is a good time to come too.",
       body: `
 ## What is the weather like?
 | Months | Daytime | Night | What to expect |
@@ -45,7 +45,7 @@ For weekends, public holidays and the rose season in April. The mountain fills u
         "الطقس حسب الأشهر، وموسم الورد والرمان، وماذا تلبسون على ارتفاع 2000 متر في الجبل الأخضر.",
       title: "أفضل وقت لزيارة الجبل الأخضر",
       intro:
-        "زوروا الجبل في أبريل لموسم الورد، وفي أغسطس وسبتمبر لموسم الرمان، ومن نوفمبر إلى مارس لأجواء جبلية باردة وصافية. ولأن فندق سما على ارتفاع 2000 متر، فهو أبرد من الساحل بنحو عشر درجات، ولهذا يطيب المجيء في الصيف أيضاً.",
+        "زوروا الجبل في أبريل لموسم الورد، وفي أغسطس وسبتمبر لموسم الرمان، ومن نوفمبر إلى مارس لأجواء جبلية باردة وصافية. ولأن فندق سما على ارتفاع 2000 متر، فهو أبرد من مسقط بما يصل إلى 15 درجة، ولهذا يطيب المجيء في الصيف أيضاً.",
       body: `
 ## كيف يكون الطقس؟
 | الأشهر | نهاراً | ليلاً | ماذا تتوقعون |
