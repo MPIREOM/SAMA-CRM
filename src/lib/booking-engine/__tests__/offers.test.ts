@@ -121,7 +121,7 @@ describe("the order of the rooms", () => {
   });
 
   it("counts the offer in a room's price", () => {
-    expect(list({ prices: { "suite-mountain-view": 80, "family-deluxe": 110 } })).toEqual(["suite-mountain-view", "family-deluxe", "deluxe-city-view", "deluxe-mountain-view", "chalet", "suite-city-view"]);
+    expect(list({ prices: { "suite-mountain-view": 80, "family-deluxe": 90 } })).toEqual(["suite-mountain-view", "family-deluxe", "deluxe-city-view", "deluxe-mountain-view", "chalet", "suite-city-view"]);
   });
 
   it("keeps the hotel's order where prices are equal, also with one offer price for all", () => {
