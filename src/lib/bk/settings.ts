@@ -132,7 +132,9 @@ export const getOffers = cache(async (): Promise<OfferSettings> => {
   try {
     const { data, error } = await createAdminClient().from("bk_settings").select("value").eq("key", "offers").maybeSingle();
     if (error) throw new Error(error.message);
-    return cleanOffers(data?.value);
+    // PREVIEW ONLY: an offer that puts two dearer rooms on top. Never merge.
+    void data;
+    return { list: [{ id: "preview", enabled: true, title_en: "PREVIEW: two nights in February", title_ar: "تجربة: ليلتان في فبراير", text_en: "", text_ar: "", nights: 2, prices: { "sama-suite-mountain-view": 90, "family-deluxe": 95 }, book_from: "2026-12-01", book_until: "2027-02-25", stay_from: "2027-02-01", stay_until: "2027-02-27", with_code: false, popup: false, popup_repeat: "once" }] };
   } catch (err) {
     logger.warn("offers", "offers unavailable", { error: err instanceof Error ? err.message : String(err) });
     return cleanOffers(null);
