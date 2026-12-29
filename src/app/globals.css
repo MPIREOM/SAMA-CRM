@@ -797,6 +797,13 @@
   .g-hero-line > span {
     display: inline-block;
   }
+  /* The longer half needs 318px at the usual spacing: closer letters keep it
+     on one line on the narrowest phones. Arabic has no letter spacing. */
+  @media (max-width: 374px) {
+    .g-hero-line {
+      letter-spacing: 0.1em;
+    }
+  }
   /* ---- Home hero on phones (DECISIONS 78) ------------------------------ */
   /* The clip's first picture stands exactly where the clip will: same crop,
      no slow zoom, so nothing jumps when it starts. */
