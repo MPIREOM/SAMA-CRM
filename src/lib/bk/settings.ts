@@ -9,6 +9,7 @@ import { DEFAULT_CHANNELS, cleanChannels } from "@/lib/booking-engine/channels";
 import { cleanOffers, type OfferSettings } from "@/lib/booking-engine/offers";
 import type { Json } from "@/lib/database.types";
 import type { AllSettings, PublicSettings, SettingsKey } from "./types";
+import { OFFERS_PREVIEW, SAMPLE_OFFERS } from "./offers-sample";
 import { SITE_DEFAULTS } from "./site-content";
 import { logger } from "@/lib/logger";
 
@@ -106,7 +107,7 @@ export const getSettings = cache(async (): Promise<AllSettings> => {
     bot: merge("bot", map.get("bot")),
     site: merge("site", map.get("site")),
     channels: { list: cleanChannels(map.get("channels")) },
-    offers: cleanOffers(map.get("offers")),
+    offers: OFFERS_PREVIEW ? SAMPLE_OFFERS : cleanOffers(map.get("offers")),
   };
 });
 
@@ -129,6 +130,7 @@ export const getSiteSettings = cache(async (): Promise<AllSettings["site"]> => {
  * comes from the database either way.
  */
 export const getOffers = cache(async (): Promise<OfferSettings> => {
+  if (OFFERS_PREVIEW) return SAMPLE_OFFERS;
   try {
     const { data, error } = await createAdminClient().from("bk_settings").select("value").eq("key", "offers").maybeSingle();
     if (error) throw new Error(error.message);

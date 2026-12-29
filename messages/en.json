@@ -308,7 +308,8 @@
       "sold_out_group": "Sorry, one of your rooms was booked by someone else a moment ago, so we booked none of them. Search again to see what is still free.",
       "too_many_rooms": "One booking holds up to {n} rooms. Remove a room, or message us on WhatsApp and we will arrange the rest.",
       "rooms_required": "Please choose your rooms again.",
-      "price_changed": "The price has changed since you opened this page, so nothing is booked yet. Please check the new total below and confirm again."
+      "price_changed": "The price has changed since you opened this page, so nothing is booked yet. Please check the new total below and confirm again.",
+      "test_version": "This is the test version, so no booking was made."
     },
     "offers": "Send me season news and offers from Sama Hotel on WhatsApp and email (optional).",
     "offersStop": "You can stop them at any time by replying STOP.",

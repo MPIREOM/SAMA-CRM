@@ -6,6 +6,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/routing";
 import { getAddons, getQuote, getRoomTypeBySlug } from "@/lib/bk/catalogue";
 import { createBooking, createGroupBooking, type CreateBookingError, type GroupRoomInput } from "@/lib/bk/bookings";
+import { OFFERS_PREVIEW } from "@/lib/bk/offers-sample";
 import { getPublicSettings } from "@/lib/bk/settings";
 import { checkRateLimit, clientIp } from "@/lib/bk/rate-limit";
 import type { AddonSelection, QuoteResult } from "@/lib/bk/types";
@@ -186,6 +187,9 @@ export async function createBookingAction(prev: CreateBookingState | FormData, m
 
   const phone = toE164(data.countryCode, data.phone);
   if (!phone) return { error: "invalid_phone" };
+
+  // The test version shares the hotel's real database: it never books.
+  if (OFFERS_PREVIEW) return { error: "test_version" };
 
   let ref: string;
   let bookingIds: string[];

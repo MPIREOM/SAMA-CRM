@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaff, FRONT_DESK_ROLES } from "@/lib/bk/staff";
 import { audit } from "@/lib/bk/audit";
+import { OFFERS_PREVIEW } from "@/lib/bk/offers-sample";
 import { getSettings, updateSetting } from "@/lib/bk/settings";
 import { POPUP_REPEATS, type Offer } from "@/lib/booking-engine/offers";
 import { addDays } from "@/lib/booking-engine/pricing";
@@ -43,6 +44,9 @@ const OfferSchema = z
 const MAX_OFFERS = 50;
 const CODES = ["no_prices", "book_dates", "stay_dates"];
 
+/** The test version shares the hotel's real database: it saves nothing. */
+const TEST = "This is the test version, so nothing was saved. | هذه نسخة تجريبية، لم يُحفظ شيء.";
+
 async function write(list: Offer[], userId: string | null) {
   await updateSetting("offers", { list }, userId);
   for (const p of ["/offers", "/reservations/new"]) revalidatePath(p);
@@ -50,6 +54,7 @@ async function write(list: Offer[], userId: string | null) {
 
 export async function saveOffer(input: unknown): Promise<ActionResult> {
   return runAction("offer.save", async () => {
+    if (OFFERS_PREVIEW) return { ok: false, error: TEST };
     const { actor } = await requireStaff(FRONT_DESK_ROLES);
     const parsed = OfferSchema.safeParse(input);
     if (!parsed.success) {
@@ -73,6 +78,7 @@ const EnabledSchema = z.object({ id: z.string().uuid(), enabled: z.boolean() });
 /** Off takes it off the website at once. Guests who booked with it keep their price. */
 export async function setOfferEnabled(input: unknown): Promise<ActionResult> {
   return runAction("offer.set_enabled", async () => {
+    if (OFFERS_PREVIEW) return { ok: false, error: TEST };
     const { actor } = await requireStaff(FRONT_DESK_ROLES);
     const { id, enabled } = EnabledSchema.parse(input);
     const list = (await getSettings()).offers.list;

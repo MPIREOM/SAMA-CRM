@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
+import { withSampleOffer } from "./offers-sample";
 import { offerOfBooking } from "@/lib/booking-engine/offers";
 import { roundingOf } from "@/lib/booking-engine/pricing";
 import type { BkAddon, BkRoomType, Json } from "@/lib/database.types";
@@ -114,7 +115,7 @@ export async function getQuote(params: {
     total: Number(q.total),
   });
   return {
-    quote: {
+    quote: withSampleOffer({
       ...q,
       rounding,
       offer: offerOfBooking(q.offer),
@@ -140,7 +141,7 @@ export async function getQuote(params: {
       web_available_count: Number(q.web_available_count ?? q.available_count),
       min_stay: Number(q.min_stay),
       nightly: (q.nightly ?? []).map((n) => ({ date: n.date, rate: Number(n.rate) })),
-    },
+    }),
     error: null,
   };
 }
