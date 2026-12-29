@@ -94,6 +94,7 @@ export type BookingErrorKey =
   | CreateBookingError
   | "rate_limited"
   | "price_changed"
+  | "test_version"
   | "validation";
 
 export interface CreateBookingState {
