@@ -193,7 +193,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
           )}
           <HeroVideo wide={siteVideo(site, "home_hero")} phone={phoneClip} still={still} />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-ink/25" aria-hidden="true" />
-          <div className="g-container relative flex h-full flex-col justify-end pb-44 sm:pb-40 lg:pb-36 lg:rtl:pb-52">
+          <div className="g-container relative flex h-full flex-col justify-end pb-44 sm:pb-40 lg:pb-36 lg:rtl:pb-44">
             <p className="g-eyebrow g-hero-line g-fade-up text-gold-300" style={{ "--g-delay": "200ms" } as React.CSSProperties}>
               {copy("hero_eyebrow", t("heroEyebrow"))
                 .split(/([,،]\s+)/)

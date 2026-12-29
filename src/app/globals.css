@@ -791,6 +791,8 @@
   /* The gold line of the home hero. Where it needs two lines, it breaks at the comma. */
   .g-hero-line {
     line-height: 1.7;
+    /* Small gold letters over pale paving on computers need their own ground. */
+    text-shadow: 0 0 2px rgb(34 20 22 / 0.85), 0 1px 5px rgb(34 20 22 / 0.75), 0 0 16px rgb(34 20 22 / 0.6);
   }
   .g-hero-line > span {
     display: inline-block;
