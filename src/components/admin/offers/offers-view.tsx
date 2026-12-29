@@ -115,8 +115,8 @@ export function OffersView({ offers, rooms, plans, taxes, today }: OffersViewPro
                         <Badge variant={s.variant}>{s.label}</Badge>
                         {o.popup && <Badge variant="outline">{STR.popup[lang]}</Badge>}
                       </div>
-                      <p className="mt-0.5 text-sm text-maroon-400" dir="auto">
-                        {lang === "ar" ? o.title_en : o.title_ar}
+                      <p className="mt-0.5 text-sm text-maroon-400">
+                        <bdi>{lang === "ar" ? o.title_en : o.title_ar}</bdi>
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
