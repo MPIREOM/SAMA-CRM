@@ -794,7 +794,7 @@
     line-height: 1.6;
     text-wrap: balance;
   }
-  @media (max-width: 480px) {
+  @media (max-width: 520px) {
     html:not([dir="rtl"]) .g-hero-line {
       letter-spacing: 0.08em;
     }
