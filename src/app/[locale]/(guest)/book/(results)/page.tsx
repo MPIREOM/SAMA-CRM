@@ -7,7 +7,7 @@ import { getRoomTypes, searchAvailability } from "@/lib/bk/catalogue";
 import { getOffers, getPublicSettings } from "@/lib/bk/settings";
 import { formatLongDate, muscatToday } from "@/lib/booking-engine/dates";
 import { maxRoomsOf, splitParty, type RoomPick } from "@/lib/booking-engine/groups";
-import { currentOffers, offerFor, quoteWithOffer } from "@/lib/booking-engine/offers";
+import { cheapestFirst, currentOffers, offerFor, quoteWithOffer } from "@/lib/booking-engine/offers";
 import { addDays, nightsBetween, quoteFromNightly } from "@/lib/booking-engine/pricing";
 import type { AvailabilityRow } from "@/lib/bk/types";
 import { cn } from "@/lib/utils";
@@ -77,8 +77,15 @@ export default async function BookPage({ params, searchParams }: Props) {
   /** The offer that counts for a room on these dates, or null; the booking form asks the database for the same price. */
   const offerOn = (a: AvailabilityRow) =>
     offerFor(offers, { slug: a.slug, checkIn: query.checkin, checkOut: query.checkout, subtotal: a.nightly.reduce((s, x) => s + x.rate, 0), taxes: settings.taxes, bookedOn: today });
-  // What the guest can book comes first; the rest waits in a short list below.
-  const bookable = rooms.filter((r) => canBook(r.avail));
+  // What the guest can book comes first, the lowest price on top as the calendar
+  // promised (owner, 29 Dec); the rest waits in a short list below.
+  const bookable = cheapestFirst(
+    rooms.flatMap(({ room, avail }) => {
+      if (!avail || !canBook(avail)) return [];
+      const offer = offerOn(avail);
+      return [{ room, avail, offer, quote: quoteWithOffer(avail.nightly, settings.taxes, offer) }];
+    })
+  );
   const others = rooms.filter((r) => !canBook(r.avail));
   const nothing = result.error === null && !full && bookable.length === 0;
   // Rooms are free, only none is large enough for the whole group.
@@ -185,7 +192,7 @@ export default async function BookPage({ params, searchParams }: Props) {
               )}
             </Reveal>
 
-            {!full && <OfferNotes offers={currentOffers(offers.list, today)} applied={bookable.flatMap((r) => (r.avail ? [offerOn(r.avail)?.id ?? ""] : []))} query={query} picks={picks} next={next} locale={locale} today={today} maxAdvanceDays={settings.booking.max_advance_days} />}
+            {!full && <OfferNotes offers={currentOffers(offers.list, today)} applied={bookable.map((r) => r.offer?.id ?? "")} query={query} picks={picks} next={next} locale={locale} today={today} maxAdvanceDays={settings.booking.max_advance_days} />}
 
             {nothing && !tooSmall && (
               <Reveal className="g-card mt-8 p-6 sm:p-8">
@@ -210,11 +217,8 @@ export default async function BookPage({ params, searchParams }: Props) {
 
             {!full && bookable.length > 0 && (
               <ul className="mt-10 space-y-12 lg:space-y-14">
-                {bookable.map(({ room, avail }, i) => {
-                  const usual = avail ? quoteFromNightly(avail.nightly, settings.taxes) : null;
-                  const offer = avail ? offerOn(avail) : null;
-                  const quote = avail && offer ? quoteWithOffer(avail.nightly, settings.taxes, offer) : usual;
-                  const fewLeft = avail && avail.available_count <= 3;
+                {bookable.map(({ room, avail, offer, quote }, i) => {
+                  const fewLeft = avail.available_count <= 3;
                   // One quiet line of facts under the tagline: who it sleeps, then size, beds and view.
                   const facts = [
                     t("capacity", { adults: room.maxAdults, a: n(room.maxAdults), children: room.maxChildren, c: n(room.maxChildren) }),
@@ -232,7 +236,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                           sizes="(min-width: 1024px) 420px, (min-width: 768px) 42vw, 100vw"
                           className="g-arch aspect-[5/4] md:min-h-[260px]"
                         >
-                          {fewLeft && avail && (
+                          {fewLeft && (
                             <span className="g-tag-gold absolute inset-x-0 top-4 mx-auto w-max">{t("leftOnly", { count: avail.available_count, n: n(avail.available_count) })}</span>
                           )}
                         </PhotoSwiper>
@@ -248,7 +252,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                           </h3>
                           {room.tagline && <p className="g-body mt-3">{room.tagline}</p>}
                           <p className="g-small mt-4">{facts.join(" · ")}</p>
-                          {avail && avail.min_stay > 1 && <p className="g-small mt-3">{t("minStay", { count: avail.min_stay, n: n(avail.min_stay) })}</p>}
+                          {avail.min_stay > 1 && <p className="g-small mt-3">{t("minStay", { count: avail.min_stay, n: n(avail.min_stay) })}</p>}
                         </div>
 
                         <div className="flex flex-col px-1 md:col-span-2 md:px-0 lg:col-span-1 lg:border-s lg:border-ink-line lg:py-4 lg:ps-10">
@@ -257,7 +261,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                               {locale === "ar" ? offer.title_ar : offer.title_en}
                             </p>
                           )}
-                          {quote ? <StayPrice quote={quote} before={offer && usual ? usual : undefined} /> : null}
+                          <StayPrice quote={quote} before={offer ? quoteFromNightly(avail.nightly, settings.taxes) : undefined} />
                           <div className="mt-auto pt-6" data-keep-clear="">
                             <SelectLink href={selectHref(room.slug)} label={t("select")} />
                           </div>

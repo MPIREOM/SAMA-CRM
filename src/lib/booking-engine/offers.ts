@@ -193,6 +193,12 @@ export function quoteWithOffer(
   return { ...quoteFromNightly(nightly, taxes, code.valid ? code.percent : 0, addons), offer: null, promo_applied: code.valid };
 }
 
+/** Rooms as a guest reads them: the lowest price of the stay first, its offer counted; equal prices keep the hotel's own order. */
+export function cheapestFirst<T extends { quote: Pick<Quote, "room_subtotal" | "discount"> }>(rooms: T[]): T[] {
+  const price = (r: T) => roundOmr(r.quote.room_subtotal - r.quote.discount);
+  return [...rooms].sort((a, b) => price(a) - price(b));
+}
+
 /** The offer saved with a booking, or null. */
 export function offerOfBooking(value: unknown): OfferHit | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;

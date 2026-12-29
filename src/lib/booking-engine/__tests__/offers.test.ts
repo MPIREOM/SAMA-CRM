@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TAXES, quoteFromNightly, roundOmr } from "../pricing";
-import { cleanOffers, currentOffers, discountName, firstStay, lastArrival, lastDay, offerFor, quoteWithOffer, stayWith, type Offer } from "../offers";
+import { cheapestFirst, cleanOffers, currentOffers, discountName, firstStay, lastArrival, lastDay, offerFor, quoteWithOffer, stayWith, type Offer } from "../offers";
 
 const offer: Offer = {
   id: "o1",
@@ -102,5 +102,30 @@ describe("what guests see", () => {
   it("leaves out a record that is not a whole offer", () => {
     expect(cleanOffers(null).list).toEqual([]);
     expect(cleanOffers({ list: [{ ...offer, prices: {} }, { ...offer, book_from: "soon" }, null, offer] }).list).toEqual([offer]);
+  });
+});
+
+describe("the order of the rooms", () => {
+  const rates: Record<string, number> = { "deluxe-mountain-view": 50, "deluxe-city-view": 40, "family-deluxe": 70, chalet: 65, "suite-city-view": 90, "suite-mountain-view": 95 };
+  const list = (o: Partial<Offer> | null, change: Record<string, number> = {}) =>
+    cheapestFirst(
+      Object.entries({ ...rates, ...change }).map(([slug, rate]) => {
+        const nights = nightly.map((night) => ({ ...night, rate }));
+        const hit = o ? find(o, { slug, subtotal: rate * 2 }) : null;
+        return { slug, quote: quoteWithOffer(nights, DEFAULT_TAXES, hit) };
+      })
+    ).map((r) => r.slug);
+
+  it("starts with the lowest price", () => {
+    expect(list(null)).toEqual(["deluxe-city-view", "deluxe-mountain-view", "chalet", "family-deluxe", "suite-city-view", "suite-mountain-view"]);
+  });
+
+  it("counts the offer in a room's price", () => {
+    expect(list({ prices: { "suite-mountain-view": 80, "family-deluxe": 110 } })).toEqual(["suite-mountain-view", "family-deluxe", "deluxe-city-view", "deluxe-mountain-view", "chalet", "suite-city-view"]);
+  });
+
+  it("keeps the hotel's order where prices are equal, also with one offer price for all", () => {
+    expect(list(null, { chalet: 50, "deluxe-city-view": 50 }).slice(0, 3)).toEqual(["deluxe-mountain-view", "deluxe-city-view", "chalet"]);
+    expect(list({ prices: Object.fromEntries(Object.keys(rates).map((slug) => [slug, 79])) })).toEqual(Object.keys(rates));
   });
 });
