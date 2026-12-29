@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { mayPlayHeroVideo, pickHeroVideo, type HeroVideoSources } from "@/lib/bk/hero-video";
+import { HIDDEN_TOP, RISE_SCREEN, riseLeft, skyClipPath } from "@/lib/bk/headline-rise";
+import { HERO_CLIP_SHADE, mayPlayHeroVideo, pickHeroVideo, type HeroVideoSources } from "@/lib/bk/hero-video";
 
 // The silent, looping video behind the home-page headline. It sits on top of
 // the hero photo, which the server renders as before: the photo is what paints
 // first, and what stays when the clip cannot or should not play. The clip is
-// only requested once the page itself has finished loading.
+// only requested once that photo has arrived.
 //
 // It has no play or pause button (the owner's choice, DECISIONS 52). Where the
 // phone refuses to start a clip by itself (an iPhone in Low Power Mode), it
@@ -16,14 +17,82 @@ import { mayPlayHeroVideo, pickHeroVideo, type HeroVideoSources } from "@/lib/bk
 /** What a browser accepts as the visitor's own action. A touch that scrolls does not count: the phone refuses again and we keep waiting. */
 const TAPS = ["touchend", "click", "keydown"] as const;
 
+/** The headline waits for the clip (`.g-rise-words`); this shows it where there is nothing to wait for. */
+function showHeadline(box: HTMLElement | null) {
+  const words = box?.querySelector<HTMLElement>("[data-rise-words]");
+  if (!box || !words) return;
+  // Already readable: leave it, a second fade would blink.
+  box.dataset.headline = Number(getComputedStyle(words).opacity) > 0.9 ? "plain" : "show";
+}
+
+/** Give up waiting for a clip that stands still, so the words are never left half hidden. */
+const STALLED_MS = 4000;
+
+/**
+ * Bring the headline up from behind the building, in step with the clip's own
+ * clock, so words and drone climb together and pause together. Once: after
+ * that the words rest in the sky, also when the clip starts over.
+ */
+function riseHeadline(video: HTMLVideoElement, box: HTMLElement | null): () => void {
+  const title = box?.querySelector<HTMLElement>("[data-rise-title]");
+  const words = box?.querySelector<HTMLElement>("[data-rise-words]");
+  if (!box || !title || !words || !window.matchMedia(RISE_SCREEN).matches) {
+    showHeadline(box);
+    return () => {};
+  }
+  // Words that were already showing (a clip started by a tap) fade first.
+  const shown = Number(getComputedStyle(words).opacity);
+  box.dataset.headline = "plain";
+  let frame = 0;
+  let clock = -1;
+  let movedAt = performance.now();
+  const rest = () => {
+    cancelAnimationFrame(frame);
+    words.style.transform = "";
+    words.style.opacity = "";
+    words.style.willChange = "";
+    title.style.clipPath = "";
+  };
+  const step = (now: number) => {
+    const seconds = video.currentTime;
+    if (seconds !== clock) movedAt = now;
+    // Started over, or stuck while it should be playing.
+    if (seconds < clock - 0.5 || (!video.paused && now - movedAt > STALLED_MS)) return rest();
+    clock = seconds;
+    const left = riseLeft(seconds);
+    if (left === 0) return rest();
+    if (left === 1) {
+      words.style.opacity = String(Math.max(0, shown - seconds / 0.5));
+      words.style.transform = "";
+    } else {
+      const travel = HIDDEN_TOP * title.offsetHeight - words.offsetTop;
+      title.style.clipPath = skyClipPath(seconds);
+      words.style.opacity = "1";
+      words.style.transform = `translate3d(0, ${(travel * left).toFixed(2)}px, 0)`;
+    }
+    frame = requestAnimationFrame(step);
+  };
+  words.style.willChange = "transform";
+  step(performance.now());
+  return rest;
+}
+
 type NetworkInformation = { saveData?: boolean; effectiveType?: string };
 
-export function HeroVideo({ wide, phone }: HeroVideoSources) {
+export function HeroVideo({
+  wide,
+  phone,
+  still = "",
+}: HeroVideoSources & {
+  /** The phone clip's own first picture, when the page shows it in place of the photo; "" otherwise. */
+  still?: string;
+}) {
   const [src, setSrc] = useState("");
   const [showing, setShowing] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const boxRef = useRef<HTMLElement | null>(null);
 
-  // Choose the clip after the page has loaded, and again when the screen is turned.
+  // Choose the clip once the photo is in, and again when the screen is turned.
   useEffect(() => {
     const upright = window.matchMedia("(max-aspect-ratio: 1/1)");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -34,16 +103,27 @@ export function HeroVideo({ wide, phone }: HeroVideoSources) {
         saveData: connection?.saveData,
         effectiveType: connection?.effectiveType,
       });
-      setSrc(allowed ? pickHeroVideo({ wide, phone }, upright.matches) : "");
+      const clip = allowed ? pickHeroVideo({ wide, phone }, upright.matches) : "";
+      setSrc(clip);
+      if (!clip) showHeadline(boxRef.current);
     };
+    let started = false;
     const start = () => {
+      if (started) return;
+      started = true;
       choose();
       upright.addEventListener("change", choose);
       reduced.addEventListener("change", choose);
     };
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
+    boxRef.current = document.querySelector<HTMLElement>("[data-hero-box]");
+    const photo = boxRef.current?.querySelector("img");
+    if (document.readyState === "complete" || photo?.complete) start();
+    else {
+      photo?.addEventListener("load", start, { once: true });
+      window.addEventListener("load", start, { once: true });
+    }
     return () => {
+      photo?.removeEventListener("load", start);
       window.removeEventListener("load", start);
       upright.removeEventListener("change", choose);
       reduced.removeEventListener("change", choose);
@@ -60,11 +140,19 @@ export function HeroVideo({ wide, phone }: HeroVideoSources) {
     video.muted = true;
     let onScreen = true;
     let closed = false;
+    let settle = () => {};
+    const onFirstPlaying = () => {
+      settle = riseHeadline(video, boxRef.current);
+    };
+    video.addEventListener("playing", onFirstPlaying, { once: true });
     const attempt = () => {
       video.play().catch((err: unknown) => {
         // Refused: the photo stays until the visitor's first tap. Any other
         // failure (the clip was paused while starting) is settled by the next try.
-        if (err instanceof DOMException && err.name === "NotAllowedError" && !closed) waitForTap();
+        if (err instanceof DOMException && err.name === "NotAllowedError" && !closed) {
+          waitForTap();
+          showHeadline(boxRef.current);
+        }
       });
     };
     const play = () => {
@@ -91,6 +179,8 @@ export function HeroVideo({ wide, phone }: HeroVideoSources) {
     document.addEventListener("visibilitychange", play);
     return () => {
       closed = true;
+      settle();
+      video.removeEventListener("playing", onFirstPlaying);
       stopWaiting();
       observer.disconnect();
       video.removeEventListener("canplay", play);
@@ -114,10 +204,14 @@ export function HeroVideo({ wide, phone }: HeroVideoSources) {
         aria-hidden="true"
         className="h-full w-full object-cover [&::-webkit-media-controls-start-playback-button]:!hidden"
         onPlaying={() => setShowing(true)}
-        onError={() => setSrc("")}
+        onError={() => {
+          setSrc("");
+          showHeadline(boxRef.current);
+        }}
       />
-      {/* A clip changes under the words, so the lower part, where they sit, is shaded a little more. */}
-      <div className="absolute inset-0 bg-gradient-to-t from-ink/35 from-0% via-ink/35 via-40% to-transparent to-60%" aria-hidden="true" />
+      {/* A clip changes under the words, so the lower part, where they sit, is shaded a little more.
+          Over its own still the page has that shade already: twice would darken the picture as the clip starts. */}
+      {!(still && src === phone) && <div className={HERO_CLIP_SHADE} aria-hidden="true" />}
     </div>
   );
 }
