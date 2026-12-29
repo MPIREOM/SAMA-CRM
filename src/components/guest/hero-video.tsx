@@ -41,6 +41,14 @@ function showHeadline(box: HTMLElement | null) {
   box.dataset.headline = Number(getComputedStyle(words).opacity) > 0.9 ? "shown" : "show";
 }
 
+/** Tells the offer popup to hold back while the words are on their way (offer-popup.tsx, busy). */
+const RISING = "data-rising";
+/** As long as the page itself waits for the clip (.g-rise-words): then the headline shows, and nothing holds back any more. */
+const LATE_MS = 4500;
+
+/** The opening logo still covers the page; from the moment it fades, the clip may run. */
+const underSplash = () => document.documentElement.classList.contains("splash-open") && !document.querySelector("#g-splash[data-leaving]");
+
 /** Give up waiting for a clip that stands still, so the words are never left half hidden. */
 const STALLED_MS = 4000;
 
@@ -69,6 +77,7 @@ function riseHeadline(video: HTMLVideoElement, box: HTMLElement | null): () => v
     words.style.opacity = "";
     words.style.willChange = "";
     title.style.clipPath = "";
+    box.removeAttribute(RISING);
   };
   const step = (now: number) => {
     const seconds = video.currentTime;
@@ -78,6 +87,7 @@ function riseHeadline(video: HTMLVideoElement, box: HTMLElement | null): () => v
     clock = seconds;
     const left = riseLeft(seconds);
     if (left === 0) return rest();
+    box.toggleAttribute(RISING, !video.paused && seconds < RISE_CLEAR);
     if (left === 1) {
       words.style.opacity = String(Math.max(0, shown - seconds / 0.5));
     } else {
@@ -162,8 +172,16 @@ export function HeroVideo({
     let onScreen = true;
     let closed = false;
     let settle = () => {};
+    const box = boxRef.current;
+    let late = 0;
+    const holdPopup = () => {
+      if (!box?.querySelector("[data-rise-words]") || box.dataset.headline || !window.matchMedia(RISE_SCREEN).matches) return;
+      box.setAttribute(RISING, "");
+      late = window.setTimeout(() => box.removeAttribute(RISING), LATE_MS);
+    };
     const onFirstPlaying = () => {
-      settle = riseHeadline(video, boxRef.current);
+      window.clearTimeout(late);
+      settle = riseHeadline(video, box);
     };
     video.addEventListener("playing", onFirstPlaying, { once: true });
     const attempt = () => {
@@ -172,13 +190,27 @@ export function HeroVideo({
         // failure (the clip was paused while starting) is settled by the next try.
         if (err instanceof DOMException && err.name === "NotAllowedError" && !closed) {
           waitForTap();
-          showHeadline(boxRef.current);
+          window.clearTimeout(late);
+          box?.removeAttribute(RISING);
+          showHeadline(box);
         }
       });
     };
     const play = () => {
-      if (onScreen && !document.hidden) attempt();
+      if (onScreen && !document.hidden && !underSplash()) attempt();
     };
+    // First visit: start as the opening logo leaves, not behind it.
+    const splash = new MutationObserver(() => {
+      if (underSplash()) return;
+      splash.disconnect();
+      holdPopup();
+      play();
+    });
+    if (underSplash()) {
+      const logo = document.getElementById("g-splash");
+      if (logo) splash.observe(logo, { attributes: true });
+      splash.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    } else holdPopup();
     const onTap = () => {
       stopWaiting();
       // Asked for inside the tap itself, which is what lifts the refusal. Below
@@ -201,6 +233,9 @@ export function HeroVideo({
     return () => {
       closed = true;
       settle();
+      splash.disconnect();
+      window.clearTimeout(late);
+      box?.removeAttribute(RISING);
       video.removeEventListener("playing", onFirstPlaying);
       stopWaiting();
       observer.disconnect();

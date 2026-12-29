@@ -52,13 +52,13 @@ function markSeen(o: Offer) {
   }
 }
 
-/** The guest is in the middle of something: a date, a field, a photo, a second room; or the page is still coming. */
+/** The guest is in the middle of something: a date, a field, a photo, a second room; or the page is still coming, or the home page's headline still rising (hero-video.tsx). */
 function busy(): boolean {
   const at = document.activeElement;
   return (
     document.hidden ||
     document.documentElement.classList.contains("splash-open") ||
-    document.querySelector('[role="dialog"], dialog[open], .g-page[aria-busy="true"]') !== null ||
+    document.querySelector('[role="dialog"], dialog[open], .g-page[aria-busy="true"], [data-rising]') !== null ||
     !!at?.matches("input, textarea, select") ||
     !!at?.closest("#availability") ||
     hasBookingDraft() ||

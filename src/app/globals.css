@@ -842,6 +842,11 @@
       .g-rise:not([data-headline]) .g-rise-words {
         animation: g-fade-late 800ms ease 4s both;
       }
+      /* Counted from the moment the opening logo is gone. */
+      .splash-open .g-rise:not([data-headline]) .g-rise-words {
+        animation: none;
+        opacity: 0;
+      }
     }
   }
   /* The hero box's own measure, where known: free of scroll bars and rounding. */
