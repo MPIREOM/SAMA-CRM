@@ -14,9 +14,9 @@ import { ANSWERED, answerMeta, canKeepAnswer, dropWaiting, metaAnswer, reportPag
 // sent before "Allow", both answers weigh the same, and an unanswered question
 // means no. It lets the headline, an offer popup and a guest who is typing go first.
 
-const WAIT_MS = 5000;
-/** The booking page: right after the moment an offer popup would have come up. */
-const WAIT_BOOKING_MS = 2500;
+/** Quiet seconds in a row before the question: longer than an offer popup waits (offer-popup.tsx), so the offer always goes first. */
+const WAIT_S = 5;
+const WAIT_BOOKING_S = 3;
 const LEAVE_MS = 300;
 
 function busy(): boolean {
@@ -44,11 +44,13 @@ export function MetaConsent() {
   const atBooking = /^\/(en|ar)\/book$/.test(pathname);
   useEffect(() => {
     if (!ask || open || metaAnswer() || !canKeepAnswer()) return;
+    let quiet = 0;
     const timer = window.setInterval(() => {
-      if (busy()) return;
+      quiet = busy() ? 0 : quiet + 1;
+      if (quiet < (atBooking ? WAIT_BOOKING_S : WAIT_S)) return;
       window.clearInterval(timer);
       setOpen(true);
-    }, atBooking ? WAIT_BOOKING_MS : WAIT_MS);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [ask, atBooking, open]);
 
