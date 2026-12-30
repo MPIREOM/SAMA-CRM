@@ -41,7 +41,7 @@ export default async function PrivacyPage({ params }: { params: { locale: string
           </Reveal>
           <div className="mt-12 border-b border-ink-line sm:mt-16">
             {items.map((item) => (
-              <article key={item.question} className="grid gap-3 border-t border-ink-line py-8 md:grid-cols-[17rem_1fr] md:gap-10">
+              <article key={item.question} id={item.question === META_HEADING[locale] ? "ads" : undefined} className="grid scroll-mt-28 gap-3 border-t border-ink-line py-8 md:grid-cols-[17rem_1fr] md:gap-10">
                 <h2 className="g-h4">{item.question}</h2>
                 <div className="space-y-4">
                   {item.blocks.map((block, i) => (
