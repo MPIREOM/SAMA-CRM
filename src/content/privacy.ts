@@ -27,7 +27,7 @@ Nothing from this website, unless you allow it. If you do, we tell Meta, the com
 - **The pages you open:** with the dates and number of guests in your search
 - **A booking form you open:** with the room and its price
 - **A booking you make:** with its price and the number of rooms
-Meta also receives your IP address and the type of your browser, and sets cookies (_fbp and _fbc) that last up to 90 days. If you have a Facebook or Instagram account, Meta can link the visit to it. We use this to see which ads bring guests and to show our ads to people who may like to stay with us. Meta keeps this data outside Oman and also uses it under its own [privacy policy](https://www.facebook.com/privacy/policy/).
+Meta also receives your IP address and the type of your browser and device, and sets cookies (_fbp and _fbc) that last up to 90 days. If you have a Facebook or Instagram account, Meta can link the visit to it. We use this to see which ads bring guests and to show our ads to people who may like to stay with us. Meta keeps this data outside Oman and also uses it under its own [privacy policy](https://www.facebook.com/privacy/policy/).
 We don't send Meta your name, phone number, email, booking number or requests with it. We ask again after six months, and you can change your answer here at any time:
 ## Who else handles your data?
 Companies that work for us: they host the website and the bookings, send our emails, and carry and help answer our WhatsApp messages. The website and the bookings are kept on servers outside Oman.
@@ -57,7 +57,7 @@ You can also take back a yes you gave us. What happened before that stays lawful
 - **الصفحات التي تفتحونها:** ومعها تواريخ بحثكم وعدد الضيوف
 - **نموذج الحجز عند فتحه:** ومعه الغرفة وسعرها
 - **الحجز عند إتمامه:** ومعه السعر وعدد الغرف
-وتتلقى ميتا أيضاً عنوان الإنترنت (IP) ونوع المتصفح، وتضع ملفات تعريف ارتباط (_fbp و_fbc) تبقى حتى 90 يوماً. وإذا كان لديكم حساب في فيسبوك أو إنستغرام، فيمكن لميتا ربط الزيارة به. نستخدم ذلك لنعرف أي إعلان يأتي بالضيوف، ولنعرض إعلاناتنا على من قد يرغب في الإقامة لدينا. وتحفظ ميتا هذه البيانات خارج سلطنة عُمان، وتستخدمها أيضاً وفق [سياسة الخصوصية](https://www.facebook.com/privacy/policy/) الخاصة بها.
+وتتلقى ميتا أيضاً عنوان الإنترنت (IP) ونوع المتصفح والجهاز، وتضع ملفات تعريف ارتباط (_fbp و_fbc) تبقى حتى 90 يوماً. وإذا كان لديكم حساب في فيسبوك أو إنستغرام، فيمكن لميتا ربط الزيارة به. نستخدم ذلك لنعرف أي إعلان يأتي بالضيوف، ولنعرض إعلاناتنا على من قد يرغب في الإقامة لدينا. وتحفظ ميتا هذه البيانات خارج سلطنة عُمان، وتستخدمها أيضاً وفق [سياسة الخصوصية](https://www.facebook.com/privacy/policy/) الخاصة بها.
 ولا نرسل معها إلى ميتا اسمكم أو رقم هاتفكم أو بريدكم الإلكتروني أو رقم حجزكم أو طلباتكم. نسألكم مجدداً بعد ستة أشهر، ويمكنكم تغيير إجابتكم هنا في أي وقت:
 ## من يتعامل مع بياناتكم أيضاً؟
 شركات تعمل لحسابنا: تستضيف الموقع والحجوزات، وترسل رسائل البريد الإلكتروني، وتنقل رسائل واتساب وتساعد في الرد عليها. ويُحفظ الموقع والحجوزات على خوادم خارج سلطنة عُمان.
