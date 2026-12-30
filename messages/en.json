@@ -23,7 +23,9 @@
     "homeShareTitle": "Sama Hotel | Your stay in Jabal Al Akhdar",
     "homeShareDescription": "At 2,000 metres, with a pool heated in winter. Book now and pay on arrival.",
     "groupsTitle": "Groups & companies",
-    "groupsDescription": "Rooms, meals and a banquet hall for tour groups, companies and government teams at Sama Hotel, Jabal Al Akhdar, about two hours from Muscat. Ask for a quotation."
+    "groupsDescription": "Rooms, meals and a banquet hall for tour groups, companies and government teams at Sama Hotel, Jabal Al Akhdar, about two hours from Muscat. Ask for a quotation.",
+    "privacyTitle": "Privacy",
+    "privacyDescription": "What Sama Hotel knows about you when you visit the website or book, who else sees it, and how to change or delete it."
   },
   "nav": {
     "home": "Home",
@@ -614,7 +616,8 @@
     "visit": "Visit",
     "talk": "Talk to us",
     "directions": "Directions",
-    "groups": "Groups & companies"
+    "groups": "Groups & companies",
+    "privacy": "Privacy"
   },
   "errors": {
     "notFoundTitle": "This page has wandered off the mountain",
@@ -865,5 +868,16 @@
     "someRooms": "The rooms with this offer are marked below.",
     "otherDates": "See rooms from {from} to {to}",
     "close": "Close the offer"
+  },
+  "metaAds": {
+    "title": "May Facebook and Instagram know about your visit?",
+    "body": "If you allow it, Meta, the company behind them, learns which pages you open here and whether you book, so our ads reach the right people. Meta keeps this outside Oman. We don't send your name, phone number or email.",
+    "more": "More about privacy",
+    "yes": "Allow",
+    "no": "Don't allow",
+    "nowYes": "You allow Meta to know about your visits.",
+    "nowNo": "This website tells Meta nothing about your visits.",
+    "turnOff": "Stop allowing it",
+    "turnOn": "Allow it"
   }
 }

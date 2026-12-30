@@ -20,6 +20,7 @@ import { AddonPicker, countsChoice, quantityIn, type AddonChoice, type AddonSele
 import { PriceSummary, type PriceLines } from "./price-summary";
 import { useTryAgain } from "./use-try-again";
 import { trackEvent } from "./analytics-tracker";
+import { reportFormOpened } from "./meta-tracking";
 import { loadBookingDraft, saveBookingDraft, takeOutOfDraft } from "./booking-draft";
 import { formatRate, groupAddonLines, n, waLink, type LocalizedAddon, type LocalizedRoom } from "./lib";
 import { ADDON_NOTE_MAX, bookingFormHref, fieldErrors, guestDetailsSchema, searchParamsFor, splitPhone, type AddonSelectionInput } from "./schemas";
@@ -262,6 +263,10 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
     counted.current = true;
     trackEvent("booking_review", { room: first.room.slug });
   }, [complete, first.room.slug]);
+
+  // Meta hears that the form was opened, from guests who allow it (lib/meta/pixel.ts).
+  const openedAt = useRef(sumMoney(rooms.map((r) => r.quote)).total);
+  useEffect(() => reportFormOpened(roomsKey.split("~").map((p) => p.split(".")[0]), openedAt.current), [roomsKey]);
 
   // A code typed and left alone applies itself, so Confirm never waits for a second tap.
   const typedPromo = details.promoCode.trim().toUpperCase();

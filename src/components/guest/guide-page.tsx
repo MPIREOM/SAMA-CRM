@@ -103,7 +103,7 @@ export function Inline({ text }: { text: string }) {
   );
 }
 
-function Block({ block }: { block: GuideBlock }) {
+export function Block({ block }: { block: GuideBlock }) {
   if (block.type === "p")
     return (
       <p className="g-body">

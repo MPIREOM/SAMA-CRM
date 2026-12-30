@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const Body = z.object({
-  kind: z.enum(["pageview", "booking_review"]).default("pageview"),
+  kind: z.enum(["pageview", "booking_review", "meta_yes", "meta_no"]).default("pageview"),
   path: z.string().min(1).max(300).startsWith("/"),
   referrer: z.string().max(500).nullish(),
   sid: z.string().min(8).max(64),

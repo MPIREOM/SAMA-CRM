@@ -47,6 +47,11 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      {
+        // These addresses carry the key to a guest's booking: no other page or site is told them.
+        source: "/:locale(en|ar)/booking/:path*",
+        headers: [{ key: "Referrer-Policy", value: "strict-origin" }],
+      },
     ];
   },
 };

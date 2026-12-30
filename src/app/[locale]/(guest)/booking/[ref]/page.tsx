@@ -7,8 +7,11 @@ import { getBookingByRef, type BookingWithRelations } from "@/lib/bk/bookings";
 import { countedRooms, groupRef, isLiveRoom, roomsOf } from "@/lib/booking-engine/groups";
 import { verifyBookingToken } from "@/lib/booking-engine/tokens";
 import { logger } from "@/lib/logger";
+import { metaEventId } from "@/lib/meta/event-id";
+import { purchaseOf } from "@/lib/meta/pixel";
 import { BookingAddons } from "@/components/guest/booking-addons";
 import { BookingDetails } from "@/components/guest/booking-details";
+import { MetaPurchase } from "@/components/guest/meta-purchase";
 import { Reveal } from "@/components/guest/reveal";
 import { safePublicSettings } from "@/components/guest/data";
 import { pageMetadata } from "@/components/guest/metadata";
@@ -90,10 +93,12 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   const addons = rooms.flatMap((r) => r.addons ?? []);
   const transferUp = !cancelled && hasAddon(addons, TRANSFER_UP_SLUG);
   // A booked pickup gets its own note below the list, so it is not also a step here.
+  const purchase = purchaseOf(roomsOf(booking), metaEventId(shownRef), Date.now());
   const nextSteps = [t("next1"), t("next2"), t("next3")];
 
   return (
     <div className="g-page pb-24 sm:pb-32">
+      {purchase && <MetaPurchase purchase={purchase} locale={locale} />}
       <div className="g-container max-w-4xl">
         <Reveal>
           <p className={cancelled ? "g-eyebrow" : "g-eyebrow-gold"}>{cancelled ? t("cancelledEyebrow") : t("eyebrow")}</p>

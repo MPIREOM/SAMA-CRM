@@ -13,6 +13,7 @@ import { getOffers } from "@/lib/bk/settings";
 import { muscatToday } from "@/lib/booking-engine/dates";
 import { currentOffers } from "@/lib/booking-engine/offers";
 import { PageFade } from "@/components/guest/opening";
+import { MetaConsent } from "@/components/guest/meta-consent";
 import { AnalyticsTracker } from "@/components/guest/analytics-tracker";
 
 // Guest-site chrome: fixed header (transparent over a page hero), page,
@@ -40,6 +41,7 @@ export default async function GuestLayout({ children, params }: { children: Reac
       {popups.length > 0 && <OfferPopup offers={popups} />}
       <PageFade />
       <AnalyticsTracker />
+      <MetaConsent />
     </div>
   );
 }

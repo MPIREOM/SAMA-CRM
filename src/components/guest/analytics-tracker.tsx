@@ -32,7 +32,7 @@ function landing(): Landing | null {
 }
 
 /** Send one event. Safe to call anywhere on the guest site; never throws. */
-export function trackEvent(kind: "pageview" | "booking_review", extra: { path?: string; room?: string } = {}): void {
+export function trackEvent(kind: "pageview" | "booking_review" | "meta_yes" | "meta_no", extra: { path?: string; room?: string } = {}): void {
   try {
     const l = landing();
     if (!l) return;

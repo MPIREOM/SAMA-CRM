@@ -87,6 +87,7 @@ export async function SiteFooter() {
                   ["/groups", t("groups")],
                   ["/contact", tNav("contact")],
                   ["/policies", t("policies")],
+                  ["/privacy", t("privacy")],
                 ] as const
               ).map(([href, label]) => (
                 <li key={href}>

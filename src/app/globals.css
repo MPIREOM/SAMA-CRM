@@ -828,6 +828,25 @@
     animation: g-enter 600ms var(--g-ease) backwards;
     animation-delay: var(--g-delay, 0ms);
   }
+  /* The question about Meta (meta-consent.tsx): a small card at the foot of the
+     page that covers nothing a guest has to press. Under the offer popup. */
+  .g-ask {
+    @apply fixed inset-x-3 z-[60] rounded-[26px] border border-ink-line bg-paper p-5 shadow-float;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    animation: g-enter 600ms var(--g-ease) backwards;
+  }
+  @media (max-width: 767.98px) {
+    body[data-bottom-bar] .g-ask {
+      bottom: calc(1.5rem + 62px + env(safe-area-inset-bottom));
+    }
+  }
+  @media (min-width: 768px) {
+    .g-ask {
+      @apply inset-x-auto w-[26rem] p-6;
+      inset-inline-start: 1.5rem;
+      bottom: 1.5rem;
+    }
+  }
   /* The gold line of the home hero. Where it needs two lines, it breaks at the comma. */
   .g-hero-line {
     line-height: 1.7;
@@ -1169,6 +1188,7 @@
     .g-kenburns,
     .g-fade-up,
     .g-fade,
+    .g-ask,
     .g-enter,
     .g-backdrop,
     .g-leaving {
