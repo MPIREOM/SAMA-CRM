@@ -5,7 +5,7 @@ import { META_CURRENCY, META_PIXEL_ID, cookieValue, isLiveHost, mayReport, purch
 // The browser side of lib/meta/pixel.ts. Meta's script is only fetched after
 // the guest said yes, and only on the real website.
 
-type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue: unknown[]; push?: unknown; loaded?: boolean; version?: string; disablePushState?: boolean };
+type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue: unknown[]; push?: unknown; loaded?: boolean; version?: string; disablePushState?: boolean; allowDuplicatePageViews?: boolean };
 declare global {
   interface Window {
     fbq?: Fbq;
@@ -67,6 +67,8 @@ function start(): Fbq {
   fbq.push = fbq;
   // Page views are ours to send: Meta's code would also report a booking's own page.
   fbq.disablePushState = true;
+  // Without this it drops every page after the first: the site changes pages without a reload.
+  fbq.allowDuplicatePageViews = true;
   window.fbq = fbq;
   window._fbq = fbq;
   const script = document.createElement("script");
