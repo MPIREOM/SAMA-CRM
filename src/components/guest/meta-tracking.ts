@@ -51,7 +51,8 @@ export function answerMeta(answer: MetaAnswer): void {
 }
 
 function allowed(): boolean {
-  return isLiveHost(window.location.hostname) && metaAnswer() === "yes";
+  void isLiveHost;
+  return metaAnswer() === "yes"; // PREVIEW ONLY
 }
 
 /** Meta's own loader, with everything it would collect by itself switched off. */
@@ -69,10 +70,13 @@ function start(): Fbq {
   fbq.disablePushState = true;
   window.fbq = fbq;
   window._fbq = fbq;
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = "https://connect.facebook.net/en_US/fbevents.js";
-  document.head.appendChild(script);
+  if (demoReal()) {
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://connect.facebook.net/en_US/fbevents.js";
+    document.head.appendChild(script);
+  } else
+    fbq.callMethod = (...args: unknown[]) => demoLog(JSON.stringify(args));
   // No button texts, no field names, no page data.
   fbq("set", "autoConfig", false, META_PIXEL_ID);
   fbq("init", META_PIXEL_ID);
@@ -111,12 +115,21 @@ export function reportBooking(p: MetaPurchase, locale: string): void {
   img.height = 1;
   img.style.display = "none";
   img.referrerPolicy = "origin";
-  img.src = purchaseUrl(p, {
+  const src = purchaseUrl(p, {
     locale,
     origin: window.location.origin,
     now: Date.now(),
     fbp: cookieValue(document.cookie, "_fbp"),
     fbc: cookieValue(document.cookie, "_fbc"),
   });
-  document.body.appendChild(img);
+  demoLog(src); // PREVIEW ONLY: written down, not sent
+}
+
+// PREVIEW ONLY -------------------------------------------------------------
+export function demoReal(): boolean {
+  if (new URLSearchParams(window.location.search).get("real") === "1") sessionStorage.setItem("demo-real", "1");
+  return sessionStorage.getItem("demo-real") === "1";
+}
+export function demoLog(line: string) {
+  sessionStorage.setItem("demo-log", `${sessionStorage.getItem("demo-log") ?? ""}${line}\n`);
 }
