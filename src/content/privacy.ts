@@ -23,7 +23,7 @@ We never ask for card details on this website. You pay at the hotel.
 ## What do we count when you visit?
 We count which pages are opened, from which country and on what kind of device, and which website or ad a visit came from. This count uses no cookies, and we don't keep your IP address.
 ## ${META_HEADING.en}
-Nothing from this website, unless you allow it. If you do, we tell Meta, the company behind them, three things:
+Nothing from this website, unless you allow cookies for our ads. If you do, we tell Meta, our advertising partner and the company behind Facebook and Instagram, three things:
 - **The pages you open:** with the dates and number of guests in your search
 - **A booking form you open:** with the room and its price
 - **A booking you make:** with its price and the number of rooms
@@ -53,7 +53,7 @@ You can also take back a yes you gave us. What happened before that stays lawful
 ## ماذا نحصي عند زيارتكم؟
 نحصي الصفحات التي تُفتح، ومن أي بلد وعلى أي نوع من الأجهزة، والموقع أو الإعلان الذي جاءت منه الزيارة. لا يستخدم هذا الإحصاء ملفات تعريف الارتباط، ولا نحتفظ بعنوان الإنترنت (IP) الخاص بكم.
 ## ${META_HEADING.ar}
-لا شيء من هذا الموقع ما لم تسمحوا بذلك. وإذا سمحتم، نخبر شركة ميتا المالكة لهما بثلاثة أمور:
+لا شيء من هذا الموقع ما لم تسمحوا بملفات تعريف الارتباط لإعلاناتنا. وإذا سمحتم، نخبر شريكنا الإعلاني ميتا، الشركة المالكة لفيسبوك وإنستغرام، بثلاثة أمور:
 - **الصفحات التي تفتحونها:** ومعها تواريخ بحثكم وعدد الضيوف
 - **نموذج الحجز عند فتحه:** ومعه الغرفة وسعرها
 - **الحجز عند إتمامه:** ومعه السعر وعدد الغرف

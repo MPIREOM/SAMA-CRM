@@ -12,7 +12,9 @@ import { ANSWERED, answerMeta, canKeepAnswer, dropWaiting, metaAnswer, reportPag
 // and reports the pages of those who allow it. Oman's data protection law wants
 // a clear yes before personal data is used or leaves the country, so nothing is
 // sent before "Allow", both answers weigh the same, and an unanswered question
-// means no. It lets the headline, an offer popup and a guest who is typing go first.
+// means no. The card speaks of cookies and an advertising partner (the owner's
+// wish); its link opens the part of the privacy page that names Meta, so keep
+// that name there. It lets the headline, an offer popup and a guest who is typing go first.
 
 /** Quiet seconds in a row before the question: longer than an offer popup waits (offer-popup.tsx), so the offer always goes first. */
 const WAIT_S = 5;
@@ -90,7 +92,7 @@ export function MetaConsent() {
       </h2>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
         {t("body")}{" "}
-        <Link href="/privacy" className="g-inline">
+        <Link href="/privacy#ads" className="g-inline">
           {t("more")}
         </Link>
       </p>
