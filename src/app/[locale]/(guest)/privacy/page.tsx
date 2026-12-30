@@ -28,7 +28,7 @@ export default async function PrivacyPage({ params }: { params: { locale: string
   const items = parseGuide(text.body, {
     email: `[${contact.email}](mailto:${contact.email})`,
     // Kept in one piece, left to right, inside Arabic text.
-    whatsapp: `[\u2066${prettyPhone(contact.whatsapp)}\u2069](${waLink(contact.whatsapp)})`,
+    whatsapp: `[\u2066${prettyPhone(contact.whatsapp).replace(/ /g, "\u00a0")}\u2069](${waLink(contact.whatsapp)})`,
   }).flatMap((g) => g.items);
 
   return (
