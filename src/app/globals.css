@@ -48,6 +48,33 @@
   }
 }
 
+/* Staff app on a phone: 100vh in Safari counts the strip behind its own bars,
+   so a page that tall slides under the clock. dvh is what is really visible;
+   the vh line stays for browsers without it. */
+@layer components {
+  .staff-screen {
+    height: 100vh;
+    height: 100dvh;
+  }
+  /* What is left for the inbox: less the top bar (65px, below lg) and the page's padding. */
+  .inbox-height {
+    height: calc(100vh - 6.125rem);
+    height: calc(100dvh - 6.125rem);
+  }
+  @media (min-width: 640px) {
+    .inbox-height {
+      height: calc(100vh - 7.125rem);
+      height: calc(100dvh - 7.125rem);
+    }
+  }
+  @media (min-width: 1024px) {
+    .inbox-height {
+      height: calc(100vh - 6rem);
+      height: calc(100dvh - 6rem);
+    }
+  }
+}
+
 /* ===========================================================================
    Guest site (src/app/[locale]) — editorial, quiet, photographic.
 

@@ -6,6 +6,7 @@ import { useLang } from "@/components/providers/lang-provider";
 import { COMMON, type Strings } from "@/lib/i18n";
 import { cn, formatDateTime } from "@/lib/utils";
 import { parsePictureRecord } from "@/lib/bot/picture-record";
+import { photoOfMessage } from "@/lib/inbox/guest-photo";
 import type { Contact, Message } from "@/lib/database.types";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -100,7 +101,7 @@ export function ConversationList({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={STR.searchPlaceholder[lang]}
-            className="h-9 ps-9 text-xs"
+            className="h-9 ps-9 text-xs max-md:text-base"
             aria-label={COMMON.search[lang]}
           />
         </div>
@@ -132,10 +133,10 @@ export function ConversationList({
             {filtered.map((conv) => {
               const active = conv.contact.id === activeId;
               const outbound = conv.last.direction === "outbound";
-              const picture = parsePictureRecord(conv.last.body);
+              const picture = photoOfMessage(conv.last) ?? (outbound ? parsePictureRecord(conv.last.body) : null);
               const preview = `${
                 outbound ? `${STR.youPrefix[lang]} ` : ""
-              }${outbound && picture ? `[${STR.picture[lang]}] ${picture.caption}` : (conv.last.body ?? "")}`;
+              }${picture ? `[${STR.picture[lang]}] ${picture.caption}` : (conv.last.body ?? "")}`;
               return (
                 <li key={conv.contact.id}>
                   <button

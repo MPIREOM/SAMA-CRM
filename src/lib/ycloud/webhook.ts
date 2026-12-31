@@ -47,6 +47,7 @@ export interface YCloudOutboundMessage {
   to?: string;
   type?: string;
   text?: { body?: string };
+  image?: { link?: string; caption?: string };
   status?: string;
   sendTime?: string;
   createTime?: string;
@@ -76,6 +77,7 @@ export function inboundToValue(m: YCloudInboundMessage): WaValue {
         text: m.text,
         button: m.button,
         interactive: m.interactive,
+        image: m.image,
         ...(Number.isFinite(ms) ? { timestamp: String(Math.floor(ms / 1000)) } : {}),
       },
     ],

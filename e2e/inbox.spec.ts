@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { LANG_COOKIE } from "../src/lib/i18n";
 import { MOCK_URL, MockDb, loginAs } from "./helpers";
 
 // Photos from the WhatsApp inbox. No provider is configured in this run (see
@@ -64,4 +65,31 @@ test.describe("inbox photos", () => {
     await expect(page.getByPlaceholder("Search name or phone…")).toBeInViewport();
     await expect(page.getByRole("button", { name: "Add a photo" })).toBeHidden();
   });
+
+  test("a message missed while the phone showed another app appears on return", async ({ page }) => {
+    await page.goto(`/inbox?contact=${open}`);
+    await expect(page.getByPlaceholder("Type a message…")).toBeVisible();
+    await db.insert("messages", [{ contact_id: open, direction: "inbound", channel: "whatsapp", status: "received", body: "We will arrive late", sent_at: hoursAgo(0) }]);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(page.getByText("We will arrive late").last()).toBeVisible({ timeout: 5_000 });
+  });
+
+  for (const lang of ["en", "ar"]) {
+    test(`on a phone the label covers neither the name nor the number, and the page fits (${lang})`, async ({ page, context, baseURL }) => {
+      await context.addCookies([{ name: LANG_COOKIE, value: lang, url: baseURL! }]);
+      const [guest] = await db.insert<{ id: string }>("contacts", [
+        { name: "Abdulrahman bin Mohammed Al Nabhani Al Kharusi", phone: "+971500000003", lang, consent: false, last_inbound_at: hoursAgo(1) },
+      ]);
+      for (const width of [320, 390, 430, 768, 1100]) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto(`/inbox?contact=${guest.id}`);
+        const box = async (l: ReturnType<typeof page.locator>) => (await l.first().boundingBox())!;
+        const phone = await box(page.locator("p span[dir=ltr]").filter({ hasText: "+971500000003" }));
+        const label = await box(page.getByText(/Window open|النافذة مفتوحة/));
+        const apart = phone.x + phone.width <= label.x || label.x + label.width <= phone.x || phone.y + phone.height <= label.y;
+        expect(apart, `at ${width}`).toBe(true);
+        expect(await page.evaluate(() => [document.documentElement, document.querySelector("main")!].map((e) => e.scrollHeight - e.clientHeight))).toEqual([0, 0]);
+      }
+    });
+  }
 });

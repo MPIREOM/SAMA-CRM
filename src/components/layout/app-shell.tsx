@@ -45,7 +45,7 @@ export function AppShell({
   }, [open]);
 
   return (
-    <div className="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
+    <div className="staff-screen flex overflow-hidden print:block print:h-auto print:overflow-visible">
       {/* Desktop sidebar */}
       <div className="hidden lg:block print:!hidden">
         <Sidebar role={role} fullName={fullName} />

@@ -5,6 +5,8 @@ import { logger } from "@/lib/logger";
 import { getSettings } from "@/lib/bk/settings";
 import { fromWaId } from "@/lib/phone";
 import { ycloudEnv } from "@/lib/whatsapp-env";
+import { photoPlaceholder } from "@/lib/inbox/guest-photo";
+import { savePhoto } from "@/lib/inbox/save-photo";
 import { processWhatsAppValue } from "@/lib/whatsapp-events";
 import { EXTERNAL_ID_PREFIX } from "@/lib/ycloud/client";
 import { inboundToValue, outboundToStatuses, verifyYCloudSignature, type YCloudEvent, type YCloudOutboundMessage } from "@/lib/ycloud/webhook";
@@ -20,7 +22,7 @@ import { respondToInbound } from "@/lib/bot/respond";
 // guest's message is not lost.
 
 export const dynamic = "force-dynamic";
-// The assistant answers after the response has gone out (waitUntil).
+// The assistant answers, and photos are fetched, after the response has gone out (waitUntil).
 export const maxDuration = 60;
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -49,11 +51,12 @@ async function recordStaffReply(admin: Admin, m: YCloudOutboundMessage): Promise
     direction: "outbound",
     channel: "whatsapp",
     status: "sent",
-    body: m.type === "text" && m.text?.body ? m.text.body : `[${m.type ?? "message"}]`,
+    body: m.type === "text" && m.text?.body ? m.text.body : m.type === "image" ? photoPlaceholder(m.image?.caption) : `[${m.type ?? "message"}]`,
     provider_msg_id: ids[0],
     sent_at: m.sendTime ?? m.createTime ?? new Date().toISOString(),
   });
   if (error) throw error;
+  if (m.type === "image" && m.image?.link) waitUntil(savePhoto(admin, ids[0], m.image.link));
 
   // Templates are campaigns, not a person answering.
   if (m.type === "template") return;
@@ -88,7 +91,11 @@ export async function POST(req: Request) {
 
     // One YCloud account can hold several numbers: only the hotel's counts.
     if (inbound && fromWaId(inbound.to ?? "") === env.from) {
-      const refs = await processWhatsAppValue(createAdminClient(), inboundToValue(inbound));
+      const admin = createAdminClient();
+      const refs = await processWhatsAppValue(admin, inboundToValue(inbound));
+      // Also on a redelivery: a photo that is already there is left alone.
+      const photoOf = inbound.wamid ?? inbound.id;
+      if (inbound.type === "image" && inbound.image?.link && photoOf) waitUntil(savePhoto(admin, photoOf, inbound.image.link));
       // respondToInbound never throws, and does nothing while the assistant is off.
       for (const ref of refs) waitUntil(respondToInbound(ref));
     } else if (outbound && (!outbound.from || fromWaId(outbound.from) === env.from)) {

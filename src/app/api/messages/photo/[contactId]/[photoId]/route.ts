@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CHAT_PHOTO_BUCKET, chatPhotoPath, isUuid } from "@/lib/inbox/chat-photo";
+import { CHAT_PHOTO_BUCKET, chatPhotoPath, isUuid, photoType } from "@/lib/inbox/chat-photo";
 
-// A photo staff sent to a guest, for the inbox. The bucket is private, so this
+// A photo in a guest's chat, sent by staff or by the guest, for the inbox. The bucket is private, so this
 // address works only for a signed-in account that may see the guest.
 
 export const dynamic = "force-dynamic";
@@ -25,8 +25,11 @@ export async function GET(_req: Request, { params }: { params: { contactId: stri
 
     const { data: file } = await createAdminClient().storage.from(CHAT_PHOTO_BUCKET).download(chatPhotoPath(params.contactId, params.photoId));
     if (!file) return notFound();
-    return new NextResponse(file, {
-      headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" },
+    const type = photoType(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+    if (!type) return notFound();
+    // Streamed: Vercel limits a whole answer to 4.5 MB, below WhatsApp's 5 MB.
+    return new NextResponse(file.stream(), {
+      headers: { "Content-Type": type, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" },
     });
   } catch (err) {
     console.error("GET /api/messages/photo failed:", err);

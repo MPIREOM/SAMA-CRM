@@ -8,6 +8,7 @@
 import { lastDay, type Offer, type OfferSettings } from "@/lib/booking-engine/offers";
 import type { BkAddon, BkRoomType, Message } from "@/lib/database.types";
 import type { AllSettings } from "@/lib/bk/types";
+import { photoTextForAssistant } from "@/lib/inbox/guest-photo";
 import { TRANSFER_DOWN_SLUG, TRANSFER_UP_SLUG, addonNameOf } from "@/lib/booking-engine/transfers";
 import { EXTRA_BED_SLUG, extraBedOf } from "@/lib/booking-engine/extra-bed";
 import { GROUP_DISCOUNT_MIN_ROOMS, GROUP_DISCOUNT_PCT } from "@/lib/booking-engine/group-plan";
@@ -215,7 +216,7 @@ export function buildHistory(messages: HistoryMessage[], maxTurns = 24): ChatTur
   const turns: ChatTurn[] = [];
   for (const m of messages) {
     const picture = m.direction === "outbound" ? parsePictureRecord(m.body) : null;
-    const body = picture ? pictureNote(picture.caption) : (m.body ?? "").trim();
+    const body = picture ? pictureNote(picture.caption) : photoTextForAssistant((m.body ?? "").trim());
     if (!body) continue;
     if (m.channel && m.channel !== "whatsapp") continue;
     if (m.direction === "outbound" && m.status === "failed") continue;

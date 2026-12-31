@@ -10,6 +10,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { mergeMessages } from "@/lib/inbox/merge-messages";
 import type { Contact, Message } from "@/lib/database.types";
 import {
   ConversationList,
@@ -23,6 +24,10 @@ import { GuestPanel } from "@/components/inbox/guest-panel";
 // optimistic sending.
 
 const RECENT_LIMIT = 500;
+// While the page is open: how often to look for missed messages, and how far back.
+const CHECK_MS = 30_000;
+const CHECK_LIMIT = 50;
+const STUCK_MS = 10_000;
 
 function bySentAtAsc(a: Message, b: Message): number {
   return (a.sent_at ?? "").localeCompare(b.sent_at ?? "");
@@ -61,45 +66,99 @@ export function InboxClient() {
     [updateContacts]
   );
 
-  // ---- Initial load: recent messages + their contacts in one pass ---------
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      setLoading(true);
-      const { data: msgs } = await supabase
+  // ---- Reading: the newest messages and their contacts ---------------------
+  // Used for the first load and to catch up. Rows are laid over what is shown,
+  // so a message that arrives by realtime meanwhile is not lost.
+  const readNewest = useCallback(
+    async (limit: number) => {
+      const { data: msgs, error } = await supabase
         .from("messages")
         .select("*")
         .eq("channel", "whatsapp")
         .order("sent_at", { ascending: false })
-        .limit(RECENT_LIMIT);
-      const recent = msgs ?? [];
+        .limit(limit);
+      if (error || !msgs) return;
 
-      const ids = Array.from(
-        new Set(
-          recent
-            .map((m) => m.contact_id)
-            .filter((id): id is string => Boolean(id))
-        )
-      );
+      const ids = Array.from(new Set(msgs.map((m) => m.contact_id).filter((id): id is string => Boolean(id))));
       const map: Record<string, Contact> = {};
       if (ids.length > 0) {
-        const { data: cts } = await supabase
-          .from("contacts")
-          .select("*")
-          .in("id", ids);
+        const { data: cts } = await supabase.from("contacts").select("*").in("id", ids);
         for (const c of cts ?? []) map[c.id] = c;
       }
+      updateContacts((prev) => ({ ...prev, ...map }));
+      setMessages((prev) => mergeMessages(prev, msgs));
+    },
+    [supabase, updateContacts]
+  );
 
-      if (cancelled) return;
-      setMessages(recent);
-      updateContacts((prev) => ({ ...map, ...prev }));
-      setLoading(false);
-    }
-    void load();
+  useEffect(() => {
+    let cancelled = false;
+    void readNewest(RECENT_LIMIT)
+      .catch(() => {})
+      .then(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [supabase, updateContacts]);
+  }, [readNewest]);
+
+  // ---- Catching up -----------------------------------------------------------
+  // A phone cuts the realtime line as soon as staff look at another app, and
+  // what came in meanwhile is not sent again. So read the messages again when
+  // the page comes back to the front, the network returns or the line is
+  // reopened, and every CHECK_MS in between in case the line died unnoticed.
+  const catchingUpSince = useRef(0);
+  const catchUp = useCallback(
+    async (limit: number) => {
+      // One at a time, unless the last one hangs: a phone can freeze a request
+      // together with the page.
+      if (Date.now() - catchingUpSince.current < STUCK_MS || document.visibilityState !== "visible") return;
+      catchingUpSince.current = Date.now();
+      try {
+        await readNewest(limit);
+      } catch {
+        // No network yet: the next event or check tries again.
+      } finally {
+        catchingUpSince.current = 0;
+      }
+    },
+    [readNewest]
+  );
+
+  useEffect(() => {
+    const back = () => void catchUp(RECENT_LIMIT);
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("pageshow", back);
+    window.addEventListener("online", back);
+    const timer = setInterval(() => void catchUp(CHECK_LIMIT), CHECK_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("pageshow", back);
+      window.removeEventListener("online", back);
+      clearInterval(timer);
+    };
+  }, [catchUp]);
+
+  // The newest RECENT_LIMIT messages can start in the middle of a chat: read
+  // the open guest's own messages too.
+  useEffect(() => {
+    if (!activeId) return;
+    let cancelled = false;
+    void supabase
+      .from("messages")
+      .select("*")
+      .eq("contact_id", activeId)
+      .eq("channel", "whatsapp")
+      .order("sent_at", { ascending: false })
+      .limit(RECENT_LIMIT)
+      .then(({ data }) => {
+        if (!cancelled && data) setMessages((prev) => mergeMessages(prev, data));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId, supabase]);
 
   // ---- Deep link: /inbox?contact=<id> --------------------------------------
   useEffect(() => {
@@ -124,7 +183,7 @@ export function InboxClient() {
     };
   }, [activeId, supabase, mergeContact]);
 
-  // ---- Realtime: INSERT appends, UPDATE patches status ----------------------
+  // ---- Realtime: INSERT appends, UPDATE patches status and text -------------
   useEffect(() => {
     const channel = supabase
       .channel("inbox")
@@ -174,20 +233,24 @@ export function InboxClient() {
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "messages" },
         (payload) => {
+          // Realtime leaves out a long text that did not change.
           const updated = payload.new as Message;
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === updated.id ? { ...m, status: updated.status } : m
+              m.id === updated.id ? { ...m, status: updated.status, body: updated.body ?? m.body } : m
             )
           );
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        // Also after a dropped line comes back: what it missed is not repeated.
+        if (status === "SUBSCRIBED") void catchUp(RECENT_LIMIT);
+      });
 
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [supabase, mergeContact, updateContacts]);
+  }, [supabase, mergeContact, updateContacts, catchUp]);
 
   // ---- Optimistic send -------------------------------------------------------
   const sendMessage = useCallback(
@@ -327,7 +390,7 @@ export function InboxClient() {
   // On a phone the list and the chat take turns: side by side, the chat had no
   // room left for its buttons.
   return (
-    <div className="flex h-[calc(100vh-6rem)] gap-4">
+    <div className="inbox-height flex gap-4">
       <ConversationList
         conversations={conversations}
         activeId={activeId}

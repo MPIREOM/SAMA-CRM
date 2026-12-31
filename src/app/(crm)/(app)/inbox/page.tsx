@@ -10,7 +10,7 @@ export default function InboxPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-[calc(100vh-6rem)] items-center justify-center">
+        <div className="inbox-height flex items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-maroon-300" />
         </div>
       }

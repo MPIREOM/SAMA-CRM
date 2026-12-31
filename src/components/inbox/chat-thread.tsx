@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ImagePlus, Loader2, MessageCircle, Send, X } from "lucide-react";
+import { ArrowLeft, Image as ImageIcon, ImagePlus, Loader2, MessageCircle, Send, X } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { type Localized, type Strings } from "@/lib/i18n";
 import { cn, formatDateTime, isWithin24h, WHATSAPP_WINDOW_MS } from "@/lib/utils";
@@ -14,7 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ContactAvatar } from "@/components/inbox/conversation-list";
 import { SentPicture } from "@/components/inbox/sent-picture";
 import { parsePictureRecord } from "@/lib/bot/picture-record";
-import { CHAT_PHOTO_MAX_CAPTION, parseChatPhotoRecord } from "@/lib/inbox/chat-photo";
+import { CHAT_PHOTO_MAX_CAPTION } from "@/lib/inbox/chat-photo";
+import { photoOfMessage } from "@/lib/inbox/guest-photo";
 import { preparePhoto } from "@/lib/inbox/prepare-photo";
 
 /** Outcome of a send attempt, produced by the inbox orchestrator. */
@@ -81,6 +82,11 @@ const STR = {
     en: "A caption can have up to 1,024 characters. Shorten it, or send the text on its own.",
     ar: "الحد الأقصى للتعليق 1024 حرفاً. اختصره أو أرسل النص وحده.",
   },
+  photoArriving: { en: "Photo arriving…", ar: "الصورة في الطريق…" },
+  photoNotHere: {
+    en: "A photo that isn't saved here. You can see it in YCloud.",
+    ar: "صورة غير محفوظة هنا. يمكنك رؤيتها في YCloud.",
+  },
   noTemplateNotice: {
     en: "The 24-hour window is closed and no approved Meta template is configured. Set WHATSAPP_REENGAGE_TEMPLATE to an approved template name to re-engage this guest.",
     ar: "نافذة الـ24 ساعة مغلقة ولا يوجد قالب معتمد من ميتا. اضبط WHATSAPP_REENGAGE_TEMPLATE باسم قالب معتمد لإعادة التواصل مع هذا الضيف.",
@@ -98,6 +104,13 @@ const STATUS_LABELS: Record<string, Localized> = {
   read: { en: "Read", ar: "تمت القراءة" },
   failed: { en: "Failed", ar: "فشل الإرسال" },
 };
+
+/** Fetching a photo from WhatsApp takes seconds; after this it is not coming. */
+const PHOTO_ARRIVES_WITHIN_MS = 2 * 60_000;
+
+function mayStillArrive(sentAt: string | null): boolean {
+  return Boolean(sentAt) && Date.now() - new Date(sentAt!).getTime() < PHOTO_ARRIVES_WITHIN_MS;
+}
 
 function remainingWindowHours(lastInboundAt: string): number {
   const elapsed = Date.now() - new Date(lastInboundAt).getTime();
@@ -155,11 +168,12 @@ export function ChatThread({
     return () => URL.revokeObjectURL(photo.url);
   }, [photo]);
 
-  // Auto-scroll to the newest message.
+  // Auto-scroll to the newest message, and again when its photo comes in.
+  const newestBody = messages[messages.length - 1]?.body;
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length, contact?.id]);
+  }, [messages.length, newestBody, contact?.id]);
 
   async function pickPhoto(file: File) {
     const guest = contact?.id;
@@ -238,15 +252,17 @@ export function ChatThread({
           <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
         </Button>
         <ContactAvatar name={contact.name} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-maroon-900">
-            {contact.name}
+        {/* The basis is what the name keeps for itself: when the label does not
+            fit beside it, the label takes the next line instead of covering it. */}
+        <div className="min-w-0 grow basis-28">
+          <p className="line-clamp-2 break-words text-sm font-bold text-maroon-900">
+            <bdi>{contact.name}</bdi>
           </p>
-          <p className="text-xs text-maroon-400" dir="ltr">
-            {contact.phone}
+          <p className="whitespace-nowrap text-xs text-maroon-400">
+            <span dir="ltr">{contact.phone}</span>
           </p>
         </div>
-        <Badge variant={windowOpen ? "green" : "gray"} className="shrink-0">
+        <Badge variant={windowOpen ? "green" : "gray"}>
           {windowOpen && contact.last_inbound_at
             ? STR.windowOpen[lang].replace(
                 "{h}",
@@ -271,7 +287,8 @@ export function ChatThread({
               const outbound = m.direction === "outbound";
               const status = m.status ?? "";
               const statusLabel = STATUS_LABELS[status];
-              const picture = outbound && (m.sent_by === "bot" || parseChatPhotoRecord(m.body)) ? parsePictureRecord(m.body) : null;
+              const photo = photoOfMessage(m);
+              const picture = photo?.url ? { url: photo.url, caption: photo.caption } : outbound && m.sent_by === "bot" ? parsePictureRecord(m.body) : null;
               return (
                 <div
                   key={m.id}
@@ -289,7 +306,19 @@ export function ChatThread({
                         : "rounded-ss-md border border-maroon-100 bg-white text-maroon-900"
                     )}
                   >
-                    {picture ? <SentPicture {...picture} /> : m.body}
+                    {picture ? (
+                      <SentPicture {...picture} />
+                    ) : photo ? (
+                      <>
+                        <span className="flex items-center gap-2 text-xs opacity-80">
+                          <ImageIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          {(mayStillArrive(m.sent_at) ? STR.photoArriving : STR.photoNotHere)[lang]}
+                        </span>
+                        {photo.caption && <span className="mt-1.5 block">{photo.caption}</span>}
+                      </>
+                    ) : (
+                      m.body
+                    )}
                   </div>
                   <div
                     className={cn(
@@ -398,7 +427,7 @@ export function ChatThread({
             rows={rows}
             placeholder={(photo ? STR.captionPlaceholder : STR.composerPlaceholder)[lang]}
             title={STR.composerHint[lang]}
-            className="resize-none"
+            className="resize-none max-md:text-base"
             disabled={sending}
           />
           <Button

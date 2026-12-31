@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** A picture the assistant or staff sent, as staff see it in the inbox and in the "Try it" box. */
+/** A picture in a chat, whoever sent it, as staff see it in the inbox and in the "Try it" box. */
 export function SentPicture({ url, caption, note }: { url: string; caption: string; note?: string }) {
   return (
     <>

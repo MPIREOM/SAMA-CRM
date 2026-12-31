@@ -41,7 +41,9 @@ function table(name: string) {
   };
   return q;
 }
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: (name: string) => table(name) }) }));
+const files: string[] = [];
+const storage = { from: () => ({ upload: async (path: string) => (files.push(path), { error: null }) }) };
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: (name: string) => table(name), storage }) }));
 
 const bot = { enabled: false, pause_hours: 12 };
 vi.mock("@/lib/bk/settings", () => ({ getSettings: async () => ({ bot }) }));
@@ -173,5 +175,47 @@ describe("POST /api/webhooks/ycloud", () => {
     db.contacts = [{ id: "c1", phone: GUEST }];
     await post(updated({ id: "y6", wamid: "wamid.6", externalId: "sama-crm:abc", status: "sent", type: "text", text: { body: "Hi" } }));
     expect(db.messages ?? []).toHaveLength(0);
+  });
+
+  describe("photos", () => {
+    const image = { link: "https://api.ycloud.com/media/1", caption: "Our booking" };
+    const fetchMock = vi.fn(async () => new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])));
+    beforeEach(() => {
+      files.length = 0;
+      fetchMock.mockClear();
+      vi.stubGlobal("fetch", fetchMock);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("puts a guest's photo and its caption in the inbox, once", async () => {
+      expect((await post(inbound({ type: "image", text: undefined, image }))).status).toBe(200);
+      expect(db.messages[0]).toMatchObject({ direction: "inbound", provider_msg_id: "wamid.in" });
+      await vi.waitFor(() => expect(db.messages[0].body).toMatch(/^\[photo\] \/api\/messages\/photo\/\S+\nOur booking$/));
+      expect(respondToInbound).toHaveBeenCalledTimes(1);
+      await post(inbound({ type: "image", text: undefined, image }));
+      expect(db.messages).toHaveLength(1);
+      expect(files).toHaveLength(1);
+    });
+
+    it("says that a photo came, with its caption, when the file cannot be fetched", async () => {
+      fetchMock.mockResolvedValueOnce(new Response("", { status: 404 }));
+      expect((await post(inbound({ type: "image", text: undefined, image }))).status).toBe(200);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      expect(db.messages[0].body).toBe("[image]\nOur booking");
+      expect(files).toHaveLength(0);
+    });
+
+    it("takes a guest who writes STOP under a photo off offers", async () => {
+      db.contacts = [{ id: "c1", phone: GUEST, consent: true, consent_source: "import" }];
+      await post(inbound({ type: "image", text: undefined, image: { ...image, caption: "STOP" } }));
+      expect(db.contacts[0]).toMatchObject({ consent: false, consent_source: "whatsapp_stop" });
+    });
+
+    it("copies a photo staff sent from YCloud's inbox", async () => {
+      db.contacts = [{ id: "c1", phone: GUEST }];
+      await post(updated({ id: "y7", wamid: "wamid.7", type: "image", image, status: "sent" }));
+      await vi.waitFor(() => expect(db.messages[0].body).toMatch(/^\[photo\] /));
+      expect(db.messages[0]).toMatchObject({ direction: "outbound" });
+    });
   });
 });

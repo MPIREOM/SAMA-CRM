@@ -3,6 +3,7 @@ import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { InboundRef } from "@/lib/bot/respond";
 import { stopOffers } from "@/lib/marketing-consent";
+import { photoPlaceholder } from "@/lib/inbox/guest-photo";
 import { readOptOut } from "@/lib/opt-out";
 import { fromWaId } from "@/lib/phone";
 
@@ -23,6 +24,8 @@ export interface WaMessage {
   type?: string;
   text?: { body?: string };
   button?: { text?: string };
+  /** `link` comes from YCloud only; the Cloud API sends an id instead. */
+  image?: { caption?: string; link?: string };
   interactive?: {
     type?: string;
     button_reply?: { title?: string };
@@ -218,6 +221,8 @@ async function handleInboundMessage(
 
   // Extract a text body for the supported message types.
   let body: string;
+  // What the guest wrote, for the request to stop offers below.
+  let written: string | null = null;
   switch (msg.type) {
     case "text":
       body = msg.text?.body ?? "[text]";
@@ -231,6 +236,11 @@ async function handleInboundMessage(
         msg.interactive?.list_reply?.title ??
         "[interactive]";
       break;
+    case "image":
+      // The file follows: the webhook fetches it (lib/inbox/save-photo.ts).
+      body = photoPlaceholder(msg.image?.caption);
+      written = msg.image?.caption ?? "";
+      break;
     default:
       body = `[${msg.type ?? "unknown"}]`;
   }
@@ -242,7 +252,7 @@ async function handleInboundMessage(
   // A request to stop offers revokes marketing consent. Written before the
   // message itself: if either write fails the provider delivers the event again,
   // and a stored message would make that second try end early.
-  const { optOut, only } = readOptOut(body);
+  const { optOut, only } = readOptOut(written ?? body);
   if (optOut) await stopOffers(admin, contactId, now);
 
   const { error: storeErr } = await admin.from("messages").insert({
