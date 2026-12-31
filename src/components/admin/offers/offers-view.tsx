@@ -53,6 +53,7 @@ const STR = {
   to: { en: "to", ar: "إلى" },
   inAll: { en: "taxes and fees included", ar: "شاملة الضرائب والرسوم" },
   popup: { en: "Popup", ar: "نافذة منبثقة" },
+  breakfast: { en: "Breakfast included", ar: "يشمل الإفطار" },
   toggle: { en: "Show this offer and use its price", ar: "إظهار هذا العرض واستخدام سعره" },
 } satisfies Strings;
 
@@ -113,6 +114,7 @@ export function OffersView({ offers, rooms, plans, taxes, today }: OffersViewPro
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-bold text-maroon-900">{lang === "ar" ? o.title_ar : o.title_en}</h2>
                         <Badge variant={s.variant}>{s.label}</Badge>
+                        {o.breakfast && <Badge variant="outline">{STR.breakfast[lang]}</Badge>}
                         {o.popup && <Badge variant="outline">{STR.popup[lang]}</Badge>}
                       </div>
                       <p className="mt-0.5 text-sm text-maroon-400">

@@ -10,7 +10,7 @@ import type { TemplateContext } from "../types";
 import { itemisedRows } from "./confirmation";
 import { whatsappLink } from "./context";
 import { renderEmail, type Block } from "./email-shell";
-import { addonLines, addonNote, addonQuantityLabel, bedChoice, bedOf, friendlyTime, guestName, longDate, messageRooms, nightsOf, roomName, typeName } from "./shared";
+import { addonLines, addonNote, addonQuantityLabel, bedChoice, bedOf, friendlyTime, guestName, isIncluded, longDate, messageRooms, nightsOf, roomName, typeName } from "./shared";
 
 export interface StaffEmail {
   subject: string;
@@ -215,7 +215,9 @@ export function buildStaffNewBooking(
       type: "details",
       rows: addons.map((a) => ({
         label: addonQuantityLabel(a, "en"),
-        value: `${addonNote(a, "en") ? `${addonNote(a, "en")} · ` : ""}${ADDON_STATUS_LABEL[a.row.status] ?? a.row.status} · OMR ${formatOmr(a.total)}`,
+        value: isIncluded(a.row)
+          ? `included in the offer, the guest pays nothing for it${a.row.status === "requested" ? "" : ` · ${ADDON_STATUS_LABEL[a.row.status] ?? a.row.status}`}`
+          : `${addonNote(a, "en") ? `${addonNote(a, "en")} · ` : ""}${ADDON_STATUS_LABEL[a.row.status] ?? a.row.status} · OMR ${formatOmr(a.total)}`,
       })),
     });
   }

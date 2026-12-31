@@ -33,6 +33,7 @@ const OfferSchema = z
     stay_from: isoDate,
     stay_until: isoDate,
     with_code: z.boolean(),
+    breakfast: z.boolean(),
     popup: z.boolean(),
     popup_repeat: z.enum(POPUP_REPEATS),
   })

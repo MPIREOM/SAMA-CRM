@@ -332,8 +332,11 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
     addons: groupAddonLines(quotes.map((q) => q.addons ?? []), locale, nights),
     ...(several ? { rooms: rooms.map(({ room }, i) => ({ name: room.name, amount: quotes[i].room_subtotal, nightly: quotes[i].nightly })) } : {}),
   };
+  // Breakfast in an offer's price: the quote has it as a line at no charge (migration 0032).
+  const included: Record<string, number[]> = {};
+  quotes.forEach((q, i) => q.addons?.forEach((a) => a.unit_price === 0 && (included[a.slug] ??= []).push(i)));
   const chosen = joinTransfers(
-    addons.filter((a) => (addonSel[a.slug]?.quantity ?? 0) > 0),
+    addons.filter((a) => (addonSel[a.slug]?.quantity ?? 0) > 0 || included[a.slug]),
     (a) => a.slug,
     () => true,
     (up) => ({ ...up, name: TRANSFER_WAY_NAMES.both[locale] })
@@ -572,7 +575,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
                 open={extrasOpen}
                 onToggle={setExtrasOpen}
               >
-                <AddonPicker addons={addons} nights={nights} roomNames={rooms.map(({ room }) => room.name)} selection={addonSel} onChange={updateAddon} errors={addonErrors} />
+                <AddonPicker addons={addons} nights={nights} roomNames={rooms.map(({ room }) => room.name)} selection={addonSel} onChange={updateAddon} errors={addonErrors} included={included} />
               </Fold>
             )}
 

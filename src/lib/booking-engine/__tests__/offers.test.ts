@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TAXES, quoteFromNightly, roundOmr } from "../pricing";
-import { cheapestFirst, cleanOffers, currentOffers, discountName, firstStay, lastArrival, lastDay, offerFor, quoteWithOffer, stayWith, type Offer } from "../offers";
+import { cheapestFirst, cleanOffers, currentOffers, discountName, firstStay, lastArrival, lastDay, offerFor, offerOfBooking, quoteWithOffer, stayWith, type Offer } from "../offers";
 
 const offer: Offer = {
   id: "o1",
@@ -16,6 +16,7 @@ const offer: Offer = {
   stay_from: "2027-02-01",
   stay_until: "2027-02-27",
   with_code: false,
+  breakfast: false,
   popup: true,
   popup_repeat: "once",
 };
@@ -47,6 +48,21 @@ describe("the offer a stay gets", () => {
   it("never makes a stay dearer, and the one that takes off most wins", () => {
     expect(find({ prices: { chalet: 500 } })).toBeNull();
     expect(offerFor({ list: [offer, { ...offer, id: "o2", prices: { chalet: 90 } }] }, stay)?.id).toBe("o2");
+  });
+});
+
+describe("an offer with breakfast", () => {
+  it("says so on the stay that has it and on the booking saved with it; one saved before the switch has none", () => {
+    expect(find({ breakfast: true })?.breakfast).toBe(true);
+    expect(find({})?.breakfast).toBeUndefined();
+    const { breakfast: _none, ...older } = offer;
+    expect(cleanOffers({ list: [older] }).list[0].breakfast).toBe(false);
+    expect(cleanOffers({ list: [{ ...offer, breakfast: true }] }).list[0].breakfast).toBe(true);
+    expect(offerOfBooking({ id: "o1", title_en: "Two nights", breakfast: true, discount: 5 })?.breakfast).toBe(true);
+  });
+
+  it("costs the guest nothing more", () => {
+    expect(quoteWithOffer(nightly, DEFAULT_TAXES, find({ breakfast: true })).total).toBe(99);
   });
 });
 

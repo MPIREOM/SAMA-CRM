@@ -173,6 +173,8 @@ export interface AddonPriceLine {
   counted?: boolean;
   /** Priced before taxes: listed above the tax lines, which already count it. */
   taxable?: boolean;
+  /** In the offer's price: shown as included, without an amount. */
+  included?: boolean;
   total: number;
 }
 
@@ -188,6 +190,7 @@ export function quoteAddonLines(addons: QuoteAddonLine[], locale: Locale, nights
       ...(a.unit === "per_night" && nights ? { nights } : {}),
       ...(a.slug === EXTRA_BED_SLUG ? { counted: true } : {}),
       ...(a.taxable ? { taxable: true } : {}),
+      ...(a.unit_price === 0 ? { included: true } : {}),
       total: a.total,
     }));
   return carsAsOne(lines, locale);
@@ -204,7 +207,7 @@ function carsAsOne(lines: (AddonPriceLine & { slug?: string })[], locale: Locale
 }
 
 /** The rooms' lines as one list: the same extra in several rooms is one line with the sum. */
-function joinRooms(rooms: AddonPriceLine[][], keyOf: (a: AddonPriceLine) => string = (a) => a.key): AddonPriceLine[] {
+function joinRooms(rooms: AddonPriceLine[][], keyOf: (a: AddonPriceLine) => string = (a) => (a.included ? `${a.key}|included` : a.key)): AddonPriceLine[] {
   if (rooms.length <= 1) return rooms[0] ?? [];
   const lines = new Map<string, AddonPriceLine>();
   for (const line of rooms.flat()) {
@@ -240,6 +243,7 @@ export function bookingAddonLines(addons: BookingAddonRow[] | undefined | null, 
     ...(a.addon?.unit === "per_night" && nights ? { nights } : {}),
     ...(a.addon?.slug === EXTRA_BED_SLUG ? { counted: true } : {}),
     ...(a.taxable ? { taxable: true } : {}),
+    ...(Number(a.unit_price_omr) === 0 ? { included: true } : {}),
     total: Number(a.total_omr),
   }));
   return carsAsOne(lines, locale);
@@ -249,7 +253,7 @@ export function bookingAddonLines(addons: BookingAddonRow[] | undefined | null, 
 export function groupBookingAddonLines(bookings: { addons?: BookingAddonRow[]; nights: number | null }[], locale: Locale): AddonPriceLine[] {
   return joinRooms(
     bookings.map((b) => bookingAddonLines(b.addons, locale, Number(b.nights))),
-    (a) => [a.name, a.nights ?? 0, a.nights && !a.counted ? a.quantity : 0, a.taxable ? 1 : 0].join("|")
+    (a) => [a.name, a.nights ?? 0, a.nights && !a.counted ? a.quantity : 0, a.taxable ? 1 : 0, a.included ? 1 : 0].join("|")
   );
 }
 

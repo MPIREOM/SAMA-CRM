@@ -43,6 +43,7 @@ const STR = {
   taxableTag: { en: "taxable", ar: "خاضع للضريبة" },
   total: { en: "Add-ons total", ar: "إجمالي الإضافات" },
   hint: { en: "Priced from the catalogue; the booking total is recalculated.", ar: "يُسعّر من القائمة ويُعاد احتساب إجمالي الحجز." },
+  included: { en: "Included in the offer", ar: "مشمول في العرض" },
   pickup: { en: "4WD pickup", ar: "استقبال بالدفع الرباعي" },
 } satisfies Strings;
 
@@ -122,8 +123,14 @@ export function BookingAddonsCard({
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-maroon-900">{name}</p>
                     <p className="text-xs text-maroon-500">
-                      {l.quantity} × {fmtMoney(l.unit_price_omr, lang)} {l.addon ? `(${addonUnitLabel(l.addon.unit, lang, l.addon.kind)})` : ""}
-                      {l.taxable ? ` · ${STR.taxableTag[lang]}` : ""}
+                      {l.unit_price_omr === 0 ? (
+                        STR.included[lang]
+                      ) : (
+                        <>
+                          {l.quantity} × {fmtMoney(l.unit_price_omr, lang)} {l.addon ? `(${addonUnitLabel(l.addon.unit, lang, l.addon.kind)})` : ""}
+                          {l.taxable ? ` · ${STR.taxableTag[lang]}` : ""}
+                        </>
+                      )}
                     </p>
                     {l.note && (
                       <p className="mt-0.5 rounded bg-gold-50 px-2 py-1 text-xs text-maroon-800" dir="auto">

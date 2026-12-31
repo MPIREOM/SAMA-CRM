@@ -43,6 +43,8 @@ const STR = {
   visit: { en: "Once on every visit", ar: "مرة في كل زيارة" },
   withCode: { en: "Promo codes work on top of this offer", ar: "رموز الخصم تعمل مع هذا العرض" },
   withCodeHint: { en: "Off: the guest gets the offer or the code, whichever is cheaper.", ar: "عند الإيقاف: يحصل النزيل على العرض أو الرمز، أيهما أرخص." },
+  breakfast: { en: "Breakfast is included", ar: "يشمل الإفطار" },
+  breakfastHint: { en: "Every booking with this offer gets breakfast for all its nights at no extra charge. Guests and the front desk see it on the booking.", ar: "يحصل كل حجز بهذا العرض على الإفطار لجميع الليالي من دون رسوم إضافية، ويظهر ذلك للنزيل وللاستقبال في الحجز." },
   enabled: { en: "On: show this offer and use its price", ar: "مفعّل: إظهار العرض واستخدام سعره" },
   no_prices: { en: "Add a price for at least one room.", ar: "أضيفوا سعراً لغرفة واحدة على الأقل." },
   book_dates: { en: "The last day to book is before the first one.", ar: "آخر يوم للحجز يسبق أول يوم." },
@@ -60,7 +62,7 @@ function toForm(o: Offer | null, today: string): Form {
     return {
       enabled: true, title_en: "", title_ar: "", text_en: "", text_ar: "", nights: 2, prices: {},
       book_from: today, book_until: addDays(today, 14), stay_from: today, stay_to: addDays(today, 30),
-      with_code: false, popup: true, popup_repeat: "once",
+      with_code: false, breakfast: false, popup: true, popup_repeat: "once",
     };
   }
   const { id: _id, stay_until, prices, ...rest } = o;
@@ -203,6 +205,13 @@ export function OfferDialog({
         </div>
 
         <div className="space-y-4 border-t border-maroon-100 pt-5">
+          <div className="flex items-start gap-3">
+            <Switch checked={form.breakfast} onCheckedChange={(v) => set("breakfast", v)} label={STR.breakfast[lang]} />
+            <span className="text-sm text-maroon-800">
+              {STR.breakfast[lang]}
+              <span className="block text-[11px] text-maroon-400">{STR.breakfastHint[lang]}</span>
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <Switch checked={form.popup} onCheckedChange={(v) => set("popup", v)} label={STR.popup[lang]} />
             <span className="text-sm text-maroon-800">{STR.popup[lang]}</span>

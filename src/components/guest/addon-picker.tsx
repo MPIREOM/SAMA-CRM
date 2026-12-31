@@ -51,6 +51,7 @@ export function AddonPicker({
   selection,
   onChange,
   errors,
+  included = {},
 }: {
   addons: LocalizedAddon[];
   /** Length of the stay: per-night add-ons (meals, extra bed) are charged for every night. */
@@ -60,6 +61,8 @@ export function AddonPicker({
   selection: AddonSelectionMap;
   onChange: (slug: string, choice: AddonChoice) => void;
   errors?: Record<string, string>;
+  /** Meals an offer already includes: by slug, the rooms (from 0) that have them. They are said, not sold. */
+  included?: Record<string, number[]>;
 }) {
   const t = useTranslations("addons");
   const tc = useTranslations("common");
@@ -89,15 +92,37 @@ export function AddonPicker({
           const noteError = errors?.[addon.slug];
           const perNight = addon.unit === "per_night";
           const perRoom = isPerRoom(addon) && !bed && roomCount > 1;
-          const inRooms = roomsWith(addon, choice, roomCount);
-          const times = perRoom ? (selected ? inRooms.length : roomCount) : 1;
+          const has = included[addon.slug] ?? [];
+          const payable = Array.from({ length: roomCount }, (_, i) => i).filter((i) => !has.includes(i));
+          const inRooms = roomsWith(addon, choice, roomCount).filter((i) => payable.includes(i));
+          const times = perRoom ? (selected ? inRooms.length : payable.length) : 1;
           const nightsText = tc("nights", { count: nights, n: n(nights) });
+          if (payable.length === 0) {
+            return (
+              <li key={addon.slug} className="relative border-t border-ink-line py-6" data-testid="addon-included">
+                <span aria-hidden="true" className="g-select-bar is-on" />
+                <div className="flex gap-5">
+                  <div className="g-frame hidden h-20 w-24 rounded-[14px] shrink-0 sm:block">
+                    <Image src={addon.image} alt="" fill sizes="96px" className="object-cover" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="g-h4">{addon.name}</p>
+                    {addon.tagline && <p className="g-body mt-2">{addon.tagline}</p>}
+                    <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-jabal-700">
+                      <Check className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                      {t("includedOffer")} · {nightsText}
+                    </p>
+                  </div>
+                </div>
+              </li>
+            );
+          }
           const roomsText = perRoom ? `${tc("rooms", { count: times, n: n(times) })}${locale === "ar" ? "،" : ","} ` : "";
           const lineTotal = formatRate(addon.price * Math.max(1, choice.quantity) * (perNight ? nights : 1) * times);
           const toggleRoom = (i: number) => {
             const without = inRooms.includes(i) ? [...(choice.without ?? []), i] : (choice.without ?? []).filter((x) => x !== i);
             // The last room taken out takes the extra out.
-            onChange(addon.slug, without.length >= roomCount ? { ...choice, quantity: 0, without: [] } : { ...choice, without });
+            onChange(addon.slug, payable.every((x) => without.includes(x)) ? { ...choice, quantity: 0, without: [] } : { ...choice, without });
           };
           // One per room (a meal plan): a single add / added button instead of a 0–1 stepper.
           const single = addon.maxQuantity === 1 && !bed;
@@ -191,9 +216,15 @@ export function AddonPicker({
                     </ul>
                   )}
 
+                  {has.length > 0 && (
+                    <p className="mt-3 text-sm font-semibold text-jabal-700">
+                      {has.map((i) => tr("roomNo", { n: n(i + 1) })).join(locale === "ar" ? "، " : ", ")}: {t("includedOffer")}
+                    </p>
+                  )}
+
                   {perRoom && selected && (
                     <div className="g-enter mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={tr("mealRooms", { name: addon.name })}>
-                      {Array.from({ length: roomCount }, (_, i) => (
+                      {payable.map((i) => (
                         <button key={i} type="button" aria-pressed={inRooms.includes(i)} onClick={() => toggleRoom(i)} className="g-toggle g-toggle-sm">
                           {tr("roomNo", { n: n(i + 1) })}
                         </button>

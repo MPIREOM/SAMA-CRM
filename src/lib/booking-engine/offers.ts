@@ -30,6 +30,8 @@ export interface Offer {
   stay_until: string;
   /** A promo code counts on top of it. */
   with_code: boolean;
+  /** Breakfast for every night is in the price (migration 0032). */
+  breakfast: boolean;
   popup: boolean;
   popup_repeat: PopupRepeat;
 }
@@ -45,6 +47,8 @@ export interface OfferHit {
   title_ar: string;
   nights: number;
   with_code: boolean;
+  /** Breakfast is in the price: the quote then has it as a line at no charge. */
+  breakfast?: boolean;
   /** Taken off the room subtotal, before taxes. */
   discount: number;
 }
@@ -88,6 +92,7 @@ function cleanList(value: unknown): Offer[] {
         stay_from: o.stay_from as string,
         stay_until: o.stay_until as string,
         with_code: o.with_code === true,
+        breakfast: o.breakfast === true,
         popup: o.popup === true,
         popup_repeat: POPUP_REPEATS.find((r) => r === o.popup_repeat) ?? "once",
       },
@@ -164,6 +169,7 @@ export function offerFor(offers: OfferSettings, s: OfferStay): OfferHit | null {
       title_ar: o.title_ar,
       nights: o.nights,
       with_code: o.with_code,
+      ...(o.breakfast ? { breakfast: true } : {}),
       discount,
     };
   }
@@ -210,6 +216,7 @@ export function offerOfBooking(value: unknown): OfferHit | null {
     title_ar: text(o.title_ar) || text(o.title_en),
     nights: Number(o.nights) || 1,
     with_code: o.with_code === true,
+    ...(o.breakfast === true ? { breakfast: true } : {}),
     discount: Number(o.discount) || 0,
   };
 }

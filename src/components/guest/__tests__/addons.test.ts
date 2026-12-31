@@ -249,5 +249,9 @@ describe("meals (per room, per night, before taxes)", () => {
     expect(quoted).toEqual([{ key: "breakfast", name: "الإفطار", quantity: 1, nights: 2, taxable: true, total: 10 }]);
     const row: BookingAddonRow = { id: "r9", booking_id: "b", addon_id: "m1", quantity: 1, unit_price_omr: 5, total_omr: 15, taxable: true, note: null, status: "requested", created_at: now, updated_at: now, addon: BREAKFAST };
     expect(bookingAddonLines([row], "en", 3)).toEqual([{ key: "r9", name: "Breakfast", quantity: 1, nights: 3, taxable: true, total: 15 }]);
+    // In an offer's price: a line at no charge, never mixed with a paid one of another room.
+    const free = { ...row, id: "r10", unit_price_omr: 0, total_omr: 0 };
+    expect(bookingAddonLines([free], "en", 2)).toEqual([{ key: "r10", name: "Breakfast", quantity: 1, nights: 2, taxable: true, included: true, total: 0 }]);
+    expect(groupBookingAddonLines([{ nights: 2, addons: [free] }, { nights: 2, addons: [row] }], "en")).toHaveLength(2);
   });
 });

@@ -130,3 +130,14 @@ describe("staff new-booking email", () => {
     expect(backOfficeBookingUrl("abc", "https://sama-crm.vercel.app/")).toBe("https://sama-crm.vercel.app/reservations/abc");
   });
 });
+
+describe("an offer that includes breakfast", () => {
+  it("tells the desk that the guest has it and pays nothing for it", () => {
+    const base = sampleBooking("en").addons![0];
+    const breakfast = { ...base, quantity: 1, unit_price_omr: 0, total_omr: 0, taxable: true, note: null, addon: { ...base.addon!, slug: "breakfast", kind: "meal", unit: "per_night", taxable: true, name_en: "Breakfast" } } as typeof base;
+    const { text } = buildStaffNewBooking(ctxWith({ addons: [breakfast], offer: { id: "o1", title_en: "HOLIDAY OFFER", breakfast: true, discount: 7 } }), backOfficeBookingUrl("b", BASE));
+    expect(text).toMatch(/Breakfast · 2 nights: included in the offer, the guest pays nothing for it/);
+    expect(text).toMatch(/Breakfast · 2 nights: Included/);
+    expect(text).toContain("HOLIDAY OFFER");
+  });
+});

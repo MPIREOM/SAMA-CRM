@@ -329,6 +329,13 @@ export async function changeDates(input: unknown): Promise<ActionResult> {
     const nightly = (q.nightly ?? []).map((n) => ({ date: n.date, rate: Number(n.rate) }));
     const lines = await loadAddonLines(data.bookingId);
     const nights = nightsBetween(data.check_in, data.check_out);
+    // New dates outside the offer: its free breakfast goes with its price (migration 0032).
+    const lost = booked?.breakfast && !offerOfBooking(q.offer)?.breakfast ? lines.find((l) => l.addon?.slug === "breakfast" && l.unit_price_omr === 0 && l.status !== "cancelled") : undefined;
+    if (lost) {
+      const { error: lostErr } = await admin.from("bk_booking_addons").update({ status: "cancelled" }).eq("id", lost.id);
+      if (lostErr) return { ok: false, error: lostErr.message };
+      lost.status = "cancelled";
+    }
     for (const line of lines) {
       if (line.status === "cancelled" || line.addon?.unit !== "per_night") continue;
       const total = addonLineOmr(line.unit_price_omr, line.quantity, "per_night", nights);

@@ -173,7 +173,7 @@ function offerLine(o: Offer, k: BotKnowledge): string {
   const nameOf = (slug: string) => k.roomTypes.find((r) => r.slug === slug)?.name_en ?? slug;
   const what = `a stay of exactly ${o.nights} ${o.nights === 1 ? "night" : "nights"} costs, for the room with all taxes and fees: ${Object.entries(o.prices).map(([slug, price]) => `${nameOf(slug)} OMR ${price}`).join(", ")}`;
   const words = o.text_en ? ` ${o.text_en.replace(/\s+/g, " ").trim()}` : "";
-  return `- ${o.title_en} / ${o.title_ar}: ${what}. For nights from ${o.stay_from} to ${o.stay_until}, booked by ${lastDay(o)}.${words}`;
+  return `- ${o.title_en} / ${o.title_ar}: ${what}. For nights from ${o.stay_from} to ${o.stay_until}, booked by ${lastDay(o)}.${o.breakfast ? " Breakfast is included for every night at no extra charge: never add it to the price." : ""}${words}`;
 }
 
 /** Guests add the bed themselves in the booking form; only a booking already made, or a bed that is off in the form, needs the team. */

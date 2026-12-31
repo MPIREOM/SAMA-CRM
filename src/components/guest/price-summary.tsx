@@ -120,7 +120,7 @@ export function PriceSummary({
           <div className="space-y-2">
             {discount > 0 && <Row label={quote.discount_name || t("discount", { pct: pct(discountPct) })} amount={money(discount)} negative accent testId="price-discount" />}
             {taxed.map((a) => (
-              <Row key={a.key} label={addonLabel(a)} amount={money(a.total)} testId="price-addon" />
+              <Row key={a.included ? `${a.key}-included` : a.key} label={addonLabel(a)} amount={money(a.total)} text={a.included ? ta("included") : undefined} testId="price-addon" />
             ))}
           </div>
         )}
@@ -265,6 +265,7 @@ function OpenLine({ label, hint, amount, testId, children }: { label: string; hi
 function Row({
   label,
   amount,
+  text,
   negative,
   muted,
   accent,
@@ -273,6 +274,8 @@ function Row({
 }: {
   label: string;
   amount: string;
+  /** Said in place of the amount. */
+  text?: string;
   negative?: boolean;
   muted?: boolean;
   accent?: boolean;
@@ -284,8 +287,8 @@ function Row({
   return (
     <p className="flex items-baseline justify-between gap-4 tabular-nums" data-testid={testId}>
       <span className={cn(muted ? "text-ink-mute" : "text-ink-soft", accent && "text-jabal-700", labelClassName)}>{label}</span>
-      <span dir="ltr" data-amount="" className={cn("shrink-0", muted ? "text-ink-soft" : "text-ink", accent && "text-jabal-700")}>
-        {negative ? `− ${value}` : value}
+      <span dir={text ? undefined : "ltr"} data-amount="" className={cn("shrink-0", muted ? "text-ink-soft" : "text-ink", accent && "text-jabal-700")}>
+        {text ?? (negative ? `− ${value}` : value)}
       </span>
     </p>
   );

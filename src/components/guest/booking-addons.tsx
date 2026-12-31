@@ -41,6 +41,8 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
           const oneWay = back ? null : transferWay(addon?.slug);
           const unitPrice = Number(row.unit_price_omr) + Number(back?.unit_price_omr ?? 0);
           const cancelled = status === "cancelled";
+          // Breakfast that is in an offer's price (migration 0032).
+          const included = unitPrice === 0;
           const qty = Number(row.quantity);
           const counted = t("priceLine", { name, qty: n(qty) });
           const nightsText = tc("nights", { count: nights, n: n(nights) });
@@ -51,11 +53,11 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
             <li key={row.id} className={cn("border-t border-ink-line py-5", cancelled && "opacity-60")}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <p className="font-semibold text-ink">{label}</p>
-                <p dir="ltr" className="g-price text-lg">
-                  {tc("omrAmount", { amount: formatOmr(total) })}
+                <p dir={included ? undefined : "ltr"} className="g-price text-lg">
+                  {included ? t("included") : tc("omrAmount", { amount: formatOmr(total) })}
                 </p>
               </div>
-              {addon && (
+              {addon && !included && (
                 <p className="g-small mt-0.5 text-xs tabular-nums">
                   {tc("omrAmount", { amount: formatRate(unitPrice) })} {t(`unit.${addonUnitKey(addon.unit, addon.kind, addon.slug)}`)}
                   {row.taxable && ` · ${t("beforeTaxes")}`}
@@ -73,7 +75,8 @@ export async function BookingAddons({ rooms, locale, className }: { rooms: Addon
                     </p>
                   )
               )}
-              <p className={cn("mt-3 text-xs font-semibold", statusClass(status))}>{t(`status.${status}`)}</p>
+              {/* Nothing to wait for: "Requested" would sound as if it could be refused. */}
+              {!(included && status === "requested") && <p className={cn("mt-3 text-xs font-semibold", statusClass(status))}>{t(`status.${status}`)}</p>}
               {!cancelled && addon?.slug === TRANSFER_UP_SLUG && <p className="g-body mt-3">{t("transferUpInstruction")}</p>}
               {!cancelled && (back || addon?.slug === TRANSFER_DOWN_SLUG) && <p className="g-body mt-3">{t("transferDownInstruction")}</p>}
               {!cancelled && oneWay && <p className="mt-3 text-sm font-semibold leading-relaxed text-ink">{TRANSFER_NOT_INCLUDED[oneWay][locale]}</p>}
@@ -107,7 +110,7 @@ function joinSame(rooms: AddonRoom[]): Entry[] {
     for (const row of room.addons ?? []) {
       const nights = Number(room.nights);
       const no = Number(room.group_no ?? i + 1);
-      const key = row.addon && isPerRoom(row.addon) && row.addon.slug !== EXTRA_BED_SLUG ? [row.addon_id, row.status, row.quantity, nights, row.note ?? ""].join("|") : row.id;
+      const key = row.addon && isPerRoom(row.addon) && row.addon.slug !== EXTRA_BED_SLUG ? [row.addon_id, Number(row.unit_price_omr) === 0, row.status, row.quantity, nights, row.note ?? ""].join("|") : row.id;
       const seen = out.get(key);
       if (seen) out.set(key, { ...seen, roomNos: [...seen.roomNos, no], total: seen.total + Number(row.total_omr) });
       else out.set(key, { row, nights, roomNos: [no], total: Number(row.total_omr) });

@@ -46,11 +46,15 @@ export async function OfferNotes({
               {words.title} · {words.price}
             </p>
             {has > 0 ? (
-              <p>{t(has === applied.length ? "inPrices" : "someRooms")}</p>
+              <p>
+                {t(has === applied.length ? "inPrices" : "someRooms")}
+                {o.breakfast && ` ${t("breakfast")}`}
+              </p>
             ) : (
               <>
                 <p>
-                  {t("inAll")}. {words.stay}. {words.until}.
+                  {t("inAll")}. {o.breakfast && `${t("breakfast")} `}
+                  {words.stay}. {words.until}.
                 </p>
                 {!same && stay.checkin <= addDays(today, maxAdvanceDays) && (
                   <StayLink href={{ pathname: "/book", query: searchParamsFor({ ...query, ...stay }, picks, next) }} className="g-link mt-2">

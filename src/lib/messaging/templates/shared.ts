@@ -202,7 +202,7 @@ export function addonLines(rooms: BookingWithRelations[], keep: (row: BookingAdd
     for (const row of (b.addons ?? []).filter(keep)) {
       const bed = row.addon?.slug === EXTRA_BED_SLUG;
       const nightly = row.addon?.unit === "per_night" && !bed;
-      const key = nightly ? [row.addon_id, row.quantity, row.status, row.taxable, nights, row.note ?? ""].join("|") : row.id;
+      const key = nightly ? [row.addon_id, Number(row.unit_price_omr) === 0, row.quantity, row.status, row.taxable, nights, row.note ?? ""].join("|") : row.id;
       const seen = lines.get(key);
       if (seen) lines.set(key, { ...seen, rooms: seen.rooms + 1, total: roundOmr(seen.total + Number(row.total_omr)) });
       else lines.set(key, { row, nights, rooms: rooms.length > 1 && nightly ? 1 : 0, ...(bed && rooms.length > 1 ? { roomNo: Number(b.group_no ?? i + 1) } : {}), total: Number(row.total_omr) });
@@ -254,7 +254,18 @@ export function hasTransferUp(ctx: TemplateContext): boolean {
 export function taxedAddonItemRows(ctx: TemplateContext, locale: Locale): { label: string; value: string }[] {
   return addonLines(messageRooms(ctx))
     .filter((l) => l.row.taxable)
-    .map((l) => ({ label: addonLineLabel(l, locale), value: `OMR ${formatOmr(l.total)}` }));
+    .map((l) => ({ label: addonLineLabel(l, locale), value: isIncluded(l.row) ? pick(locale, { en: "Included", ar: "مشمول" }) : `OMR ${formatOmr(l.total)}` }));
+}
+
+/** Breakfast that is in an offer's price (migration 0032): a line at no charge. */
+export function isIncluded(row: Pick<BookingAddonWithAddon, "unit_price_omr">): boolean {
+  return Number(row.unit_price_omr) === 0;
+}
+
+/** It in the WhatsApp confirmation, behind the room: "Breakfast included". */
+export function includedMealLine(ctx: TemplateContext, locale: Locale): string {
+  const meals = bookingAddons(ctx).filter((a, i, all) => isIncluded(a) && a.addon?.kind === "meal" && all.findIndex((x) => x.addon_id === a.addon_id && isIncluded(x)) === i);
+  return meals.map((a) => pick(locale, { en: `${addonName(a, "en")} included`, ar: `${addonName(a, "ar")} مشمول` })).join(" + ");
 }
 
 /** Untaxed add-on lines + subtotal, after the tax lines (empty when there are none). */

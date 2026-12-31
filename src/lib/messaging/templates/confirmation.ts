@@ -15,6 +15,7 @@ import {
   emailFooter,
   firstName,
   friendlyTime,
+  includedMealLine,
   guestName,
   hasTransferUp,
   hotelName,
@@ -43,7 +44,7 @@ export function confirmationParams(ctx: TemplateContext, locale: Locale): string
     guestName(ctx),
     cleanParam(groupRef(b)),
     // One plain line: "Deluxe Room, Mountain & Sunset View, Twin beds", and the extra bed and the car if booked.
-    [roomNameWithBeds(ctx, locale).replace(/\s+[—·]\s+/g, pick(locale, { en: ", ", ar: "، " })), extraBedLine(ctx, locale), carLine(ctx, locale)].filter(Boolean).join(" + "),
+    [roomNameWithBeds(ctx, locale).replace(/\s+[—·]\s+/g, pick(locale, { en: ", ", ar: "، " })), includedMealLine(ctx, locale), extraBedLine(ctx, locale), carLine(ctx, locale)].filter(Boolean).join(" + "),
     longDate(b.check_in, locale),
     longDate(b.check_out, locale),
     String(nightsOf(ctx)),

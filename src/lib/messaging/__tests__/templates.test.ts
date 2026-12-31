@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildMessage,
+  confirmationParams,
   DEFAULT_TEMPLATE_NAMES,
   renderPreview,
   sampleContext,
@@ -358,6 +359,17 @@ describe("meals in the emails", () => {
     expect(text.indexOf("OMR 10.000")).toBeLessThan(text.indexOf("Service charge"));
     expect(text).not.toContain("Add-ons (paid at the hotel)");
     expect(text).not.toContain("Breakfast × 1");
+  });
+
+  it("breakfast in an offer's price reads as included, in the email and on WhatsApp", () => {
+    for (const [locale, line, short] of [["en", /Breakfast · \d+ nights?: Included/, "Breakfast included"], ["ar", /الإفطار · .+: مشمول/, "الإفطار مشمول"]] as const) {
+      const ctx = withBreakfast(locale);
+      ctx.booking.addons = ctx.booking.addons!.map((a) => ({ ...a, unit_price_omr: 0, total_omr: 0 }));
+      expect(mail("confirmation", ctx, locale).text).toMatch(line);
+      expect(confirmationParams(ctx, locale)[2]).toContain(short);
+      // A paid one stays as it was: in the email with its price, not on WhatsApp.
+      expect(confirmationParams(withBreakfast(locale), locale)[2].includes(short)).toBe(false);
+    }
   });
 
   it("an extra bed is a line of its own in the email and named behind the room on WhatsApp, in both languages", () => {
