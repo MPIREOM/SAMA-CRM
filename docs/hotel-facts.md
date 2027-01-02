@@ -16,7 +16,7 @@ reviewed by the owner before launch.
 ## Room types (6) — canonical values match the CRM `ROOM_TYPES`
 | slug | CRM value | EN name | AR name | size | bed | capacity | units* | base OMR* |
 |---|---|---|---|---|---|---|---|---|
-| chalet | Chalet | Chalet | شاليه | — | King | 2 adults + 1 child | 14 | 65 |
+| chalet | Chalet | Chalet | شاليه | — | King | 2 adults + 2 children (owner, 2027-01-02) | 14 | 65 |
 | deluxe-mountain-view | Deluxe Room Mountain View | Deluxe Room — Mountain & Sunset View | غرفة ديلوكس بإطلالة على الجبل | 27 m² | Twin or king (guest's choice) | 2 + 1 | 14 | 55 |
 | deluxe-city-view | Deluxe Room City View | Deluxe Room — City & Sunrise View | غرفة ديلوكس بإطلالة على المدينة | 27 m² | Twin or king (guest's choice) | 2 + 1 | 14 | 50 |
 | family-deluxe | Family Deluxe | Family Deluxe Room | غرفة عائلية ديلوكس | 27 m² | King | 2 + 2 | 4 | 70 |

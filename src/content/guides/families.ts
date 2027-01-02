@@ -30,7 +30,7 @@ APEX Zipline starts inside the hotel and flies 310 metres over the terraces. Rid
 - **Family Deluxe Room:** 2 adults and 2 children, with a king bed and extra beds if you add them
 - **Sama Suite:** 4 adults and 2 children, with two bedrooms
 - **Deluxe Room:** 2 adults and 1 child
-- **Chalet:** 2 adults and 1 child, on the ground floor with its own garden. It is next to the pool, so keep an eye on little ones.
+- **Chalet:** 2 adults and 2 children, on the ground floor with its own garden. It is next to the pool, so keep an eye on little ones.
 ## Do children stay free?
 Children under {childAge} stay free in their parents' room when they use the beds already there. A cot for a baby is free.
 You can add up to {bedMax} extra beds to a room for {bedPrice} per bed, per night, before taxes and fees.
@@ -62,7 +62,7 @@ Bring a warm layer for the evening in any month, and proper jackets from Novembe
 - **الغرفة العائلية ديلوكس:** بالغان وطفلان، بسرير كينغ مع إمكانية إضافة أسرّة
 - **جناح سما:** 4 بالغين وطفلان، بغرفتي نوم
 - **غرفة ديلوكس:** بالغان وطفل
-- **الشاليه:** بالغان وطفل، في الطابق الأرضي وله حديقته الخاصة. وهو بجوار المسبح، فانتبهوا للصغار.
+- **الشاليه:** بالغان وطفلان، في الطابق الأرضي وله حديقته الخاصة. وهو بجوار المسبح، فانتبهوا للصغار.
 ## هل يقيم الأطفال مجاناً؟
 يقيم الأطفال دون {childAge} سنوات مجاناً في غرفة والديهم باستخدام الأسرّة الموجودة. وسرير الرضّع مجاني.
 ويمكنكم إضافة أسرّة إلى الغرفة (الحد الأقصى {bedMax}) بقيمة {bedPrice} للسرير في الليلة، قبل الضرائب والرسوم.
