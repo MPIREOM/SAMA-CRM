@@ -513,6 +513,7 @@
     "beforeTaxes": "قبل الضرائب",
     "add": "إضافة",
     "included": "مشمول",
+    "includedName": "{name} مشمول",
     "includedOffer": "مشمول في العرض",
     "added": "أُضيفت",
     "toggle": "إضافة {name}",

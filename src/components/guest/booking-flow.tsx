@@ -84,6 +84,7 @@ const MORE_FIELDS = ["email", "specialRequests", "promoCode"];
 export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes, times, cancellationPolicy, maxAdvanceDays, whatsapp, addons, actions }: BookingFlowProps) {
   const t = useTranslations("booking");
   const ts = useTranslations("search");
+  const ta = useTranslations("addons");
   const tc = useTranslations("common");
   const uid = useId();
   const nights = nightsBetween(checkin, checkout);
@@ -316,11 +317,15 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
   const soldOut = state.error === "sold_out";
   const quote = quotes[0];
   const codeUsed = quotes.find((q) => q.promo_applied);
+  // Breakfast in an offer's price: the quote has it as a line at no charge (migration 0032).
+  const included: Record<string, number[]> = {};
+  quotes.forEach((q, i) => q.addons?.forEach((a) => a.unit_price === 0 && (included[a.slug] ??= []).push(i)));
+  const inOffer = addons.filter((a) => included[a.slug]).map((a) => ta("includedName", { name: a.name }));
   // Shown with the stay on phones, where the price details start closed.
   const offerName = discountName(quotes.map((q) => q.offer), null, locale);
   const offerTag = offerName && (
     <p className="mt-3 w-fit rounded-[14px] bg-gold-500 px-3.5 py-1 text-[13px] font-semibold leading-snug text-ink" data-testid="booking-offer">
-      {offerName}
+      {[offerName, ...inOffer].join(" · ")}
     </p>
   );
   const priceLines: PriceLines = {
@@ -332,9 +337,6 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
     addons: groupAddonLines(quotes.map((q) => q.addons ?? []), locale, nights),
     ...(several ? { rooms: rooms.map(({ room }, i) => ({ name: room.name, amount: quotes[i].room_subtotal, nightly: quotes[i].nightly })) } : {}),
   };
-  // Breakfast in an offer's price: the quote has it as a line at no charge (migration 0032).
-  const included: Record<string, number[]> = {};
-  quotes.forEach((q, i) => q.addons?.forEach((a) => a.unit_price === 0 && (included[a.slug] ??= []).push(i)));
   const chosen = joinTransfers(
     addons.filter((a) => (addonSel[a.slug]?.quantity ?? 0) > 0 || included[a.slug]),
     (a) => a.slug,
@@ -567,7 +569,7 @@ export function BookingFlow({ locale, checkin, checkout, rooms, maxRooms, taxes,
                 label={t("extras")}
                 hint={
                   chosen.length > 0 ? (
-                    <span className="font-semibold text-ink">{chosen.map((a) => a.name).join(locale === "ar" ? "، " : ", ")}</span>
+                    <span className="font-semibold text-ink">{chosen.map((a) => (included[a.slug]?.length === rooms.length ? ta("includedName", { name: a.name }) : a.name)).join(locale === "ar" ? "، " : ", ")}</span>
                   ) : (
                     t("extrasFrom", { amount: formatRate(Math.min(...addons.map((a) => a.price))) })
                   )

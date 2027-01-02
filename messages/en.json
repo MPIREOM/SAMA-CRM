@@ -513,6 +513,7 @@
     "beforeTaxes": "before taxes",
     "add": "Add",
     "included": "Included",
+    "includedName": "{name} included",
     "includedOffer": "Included in your offer",
     "added": "Added",
     "toggle": "Add {name}",
